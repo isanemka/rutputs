@@ -1,0 +1,125 @@
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import type { DB } from '@/db';
+import { cleaners, loginCodes, sessions, users, type User } from '@/db/schema';
+import { randomCode, randomToken, sha256 } from './crypto';
+import { env } from './env';
+import { FlowError, quietHours } from './notify';
+import { processOutbox, queueMessage } from './messaging/outbox';
+import { getSettings } from './settings';
+import { tpl } from './templates';
+import { hours, minutes } from './time';
+import { normalizePhone } from './validation';
+
+/**
+ * Inloggning utan lösenord: mobilnummer → engångskod via SMS → session-cookie.
+ * Admin skapas automatiskt första gången för nummer i ADMIN_PHONES.
+ */
+
+export const SESSION_COOKIE = 'rp_session';
+export const SESSION_DAYS = 30;
+const CODE_TTL_MINUTES = 10;
+const MAX_CODES_PER_HOUR = 5;
+const MAX_ATTEMPTS = 5;
+
+const codeHash = (phone: string, code: string) => sha256(`${env.appSecret}:login:${phone}:${code}`);
+
+async function findOrBootstrapUser(db: DB, phone: string): Promise<User | null> {
+  const [user] = await db.select().from(users).where(eq(users.phone, phone));
+  if (user) {
+    if (user.role === 'cleaner') {
+      const [c] = await db.select().from(cleaners).where(eq(cleaners.userId, user.id));
+      if (!c || c.status === 'rejected') return null;
+    }
+    return user;
+  }
+  const adminPhones = env.adminPhones.map(normalizePhone).filter(Boolean);
+  if (adminPhones.includes(phone)) {
+    const [created] = await db.insert(users).values({ role: 'admin', phone, name: 'Admin' }).returning();
+    return created;
+  }
+  return null;
+}
+
+/** Skickar en kod om numret har ett konto. Svarar likadant oavsett, så att man inte kan pröva vilka nummer som finns. */
+export async function requestLoginCode(db: DB, phoneInput: string, now = new Date()) {
+  const phone = normalizePhone(phoneInput);
+  if (!phone) throw new FlowError('Ange ett giltigt mobilnummer');
+
+  const [{ count }] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(loginCodes)
+    .where(and(eq(loginCodes.phone, phone), gt(loginCodes.createdAt, new Date(now.getTime() - hours(1)))));
+  if (count >= MAX_CODES_PER_HOUR) throw new FlowError('För många försök. Vänta en stund och försök igen.');
+
+  const user = await findOrBootstrapUser(db, phone);
+  if (!user) return { phone, sent: false };
+
+  const code = randomCode();
+  await db.insert(loginCodes).values({
+    phone,
+    codeHash: codeHash(phone, code),
+    expiresAt: new Date(now.getTime() + minutes(CODE_TTL_MINUTES)),
+    createdAt: now,
+  });
+  const settings = await getSettings(db);
+  const msg = await queueMessage(
+    db,
+    { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true },
+    now,
+    quietHours(settings)
+  );
+  await processOutbox(db, now, { ids: [msg.id] });
+  return { phone, sent: true };
+}
+
+export async function verifyLoginCode(db: DB, phoneInput: string, codeInput: string, now = new Date()) {
+  const phone = normalizePhone(phoneInput);
+  const code = codeInput.replace(/\D/g, '');
+  if (!phone || code.length !== 6) throw new FlowError('Fel kod');
+
+  const [row] = await db
+    .select()
+    .from(loginCodes)
+    .where(and(eq(loginCodes.phone, phone), isNull(loginCodes.consumedAt), gt(loginCodes.expiresAt, now)))
+    .orderBy(desc(loginCodes.createdAt))
+    .limit(1);
+  if (!row || row.attempts >= MAX_ATTEMPTS) throw new FlowError('Koden har gått ut. Begär en ny kod.');
+
+  if (row.codeHash !== codeHash(phone, code)) {
+    await db.update(loginCodes).set({ attempts: row.attempts + 1 }).where(eq(loginCodes.id, row.id));
+    throw new FlowError('Fel kod');
+  }
+  const [consumed] = await db
+    .update(loginCodes)
+    .set({ consumedAt: now })
+    .where(and(eq(loginCodes.id, row.id), isNull(loginCodes.consumedAt)))
+    .returning();
+  if (!consumed) throw new FlowError('Koden har redan använts');
+
+  const user = await findOrBootstrapUser(db, phone);
+  if (!user) throw new FlowError('Kontot är inte aktivt');
+
+  const token = randomToken();
+  await db.insert(sessions).values({
+    userId: user.id,
+    tokenHash: sha256(token),
+    expiresAt: new Date(now.getTime() + hours(24 * SESSION_DAYS)),
+    createdAt: now,
+  });
+  await db.update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));
+  return { token, user };
+}
+
+export async function userForSessionToken(db: DB, token: string | undefined, now = new Date()) {
+  if (!token) return null;
+  const [row] = await db
+    .select({ user: users })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, now)));
+  return row?.user ?? null;
+}
+
+export async function deleteSession(db: DB, token: string | undefined) {
+  if (token) await db.delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
+}

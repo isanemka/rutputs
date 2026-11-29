@@ -1,0 +1,20 @@
+import { AppHeader } from '@/components/AppHeader';
+import { requireAdmin } from '@/lib/session';
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await requireAdmin();
+  return (
+    <>
+      <AppHeader
+        home="/admin"
+        nav={[
+          { href: '/admin', label: 'Jobb' },
+          { href: '/admin/putsare', label: 'Putsare' },
+          { href: '/admin/meddelanden', label: 'Meddelanden' },
+          { href: '/admin/installningar', label: 'Inställningar' },
+        ]}
+      />
+      {children}
+    </>
+  );
+}

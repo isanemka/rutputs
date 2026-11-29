@@ -1,0 +1,899 @@
+import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import type { DB, Executor } from '@/db';
+import {
+  bidSlots,
+  bids,
+  cleaners,
+  customers,
+  jobInvitations,
+  jobs,
+  properties,
+  type Bid,
+  type BidSlot,
+  type Cleaner,
+  type Customer,
+  type Job,
+  type JobInvitation,
+  type JobStatus,
+  type Property,
+  type RutBuyer,
+} from '@/db/schema';
+import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
+import { formatKr } from './money';
+import { addEvent, FlowError, notifyAdmins, quietHours } from './notify';
+import { queueMessage } from './messaging/outbox';
+import { bidLevel, customerPrice, riktprisOre, suggestedMarkupOre } from './pricing';
+import { getSettings, type AppSettings } from './settings';
+import { tpl, type JobSummary } from './templates';
+import { formatSlot, hours, minutes } from './time';
+import { adminJobLink, invitationLink, offerLink } from './urls';
+import {
+  isAdultForRut,
+  normalizePhone,
+  normalizePostalCode,
+  parsePersonnummer,
+  postalCodeMatches,
+} from './validation';
+
+export { FlowError };
+
+// ---------------------------------------------------------------------------
+// Inläsning
+// ---------------------------------------------------------------------------
+
+export function summarize(job: Job, property: Property): JobSummary {
+  return {
+    id: job.id,
+    windowCount: job.windowCount,
+    cleaningSides: job.cleaningSides,
+    hasSprojs: job.hasSprojs,
+    propertyType: property.propertyType,
+    city: property.city,
+  };
+}
+
+async function loadJob(db: Executor, jobId: number) {
+  const [row] = await db
+    .select({ job: jobs, property: properties, customer: customers })
+    .from(jobs)
+    .innerJoin(properties, eq(properties.id, jobs.propertyId))
+    .innerJoin(customers, eq(customers.id, jobs.customerId))
+    .where(eq(jobs.id, jobId));
+  if (!row) throw new FlowError('Jobbet finns inte');
+  return row;
+}
+
+async function loadBidWithSlots(db: Executor, bidId: number) {
+  const [bid] = await db.select().from(bids).where(eq(bids.id, bidId));
+  if (!bid) return null;
+  const slots = await db.select().from(bidSlots).where(eq(bidSlots.bidId, bidId)).orderBy(asc(bidSlots.startsAt));
+  return { bid, slots };
+}
+
+async function invitationFor(db: Executor, jobId: number, cleanerId: number) {
+  const [inv] = await db
+    .select()
+    .from(jobInvitations)
+    .where(and(eq(jobInvitations.jobId, jobId), eq(jobInvitations.cleanerId, cleanerId)));
+  return inv ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Ny förfrågan
+// ---------------------------------------------------------------------------
+
+export const intakeSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().max(200),
+  phone: z.string().trim().min(6).max(60),
+  street: z.string().trim().min(2).max(200),
+  postalCode: z.string().trim().min(5).max(10),
+  city: z.string().trim().min(1).max(100),
+  propertyType: z.enum(['house', 'apartment']),
+  windowCount: z.number().int().positive().max(500),
+  cleaningSides: z.enum(['outside', 'both', 'all']),
+  hasSprojs: z.boolean().optional().default(false),
+  message: z.string().trim().max(10000).optional().nullable(),
+  sourcePage: z.string().trim().max(500).optional().nullable(),
+});
+
+export type IntakeInput = z.input<typeof intakeSchema>;
+
+export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Date()) {
+  const input = intakeSchema.parse(raw);
+  const phone = normalizePhone(input.phone);
+  if (!phone) throw new FlowError('Ogiltigt telefonnummer');
+  const postalCode = normalizePostalCode(input.postalCode);
+  if (!postalCode) throw new FlowError('Ogiltigt postnummer');
+  const settings = await getSettings(db);
+
+  const created = await db.transaction(async (tx) => {
+    let [customer] = await tx.select().from(customers).where(eq(customers.phone, phone)).limit(1);
+    if (customer) {
+      [customer] = await tx
+        .update(customers)
+        .set({ name: input.name, email: input.email })
+        .where(eq(customers.id, customer.id))
+        .returning();
+    } else {
+      [customer] = await tx.insert(customers).values({ name: input.name, email: input.email, phone }).returning();
+    }
+
+    let [property] = await tx
+      .select()
+      .from(properties)
+      .where(
+        and(
+          eq(properties.customerId, customer.id),
+          eq(properties.postalCode, postalCode),
+          sql`lower(${properties.street}) = lower(${input.street})`
+        )
+      )
+      .limit(1);
+    if (property) {
+      if (property.propertyType !== input.propertyType || property.city !== input.city) {
+        [property] = await tx
+          .update(properties)
+          .set({ propertyType: input.propertyType, city: input.city })
+          .where(eq(properties.id, property.id))
+          .returning();
+      }
+    } else {
+      [property] = await tx
+        .insert(properties)
+        .values({
+          customerId: customer.id,
+          street: input.street,
+          postalCode,
+          city: input.city,
+          propertyType: input.propertyType,
+        })
+        .returning();
+    }
+
+    // Samma förfrågan två gånger inom 10 minuter (t.ex. dubbelklick eller omförsök) blir ett jobb.
+    const [duplicate] = await tx
+      .select()
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.customerId, customer.id),
+          eq(jobs.propertyId, property.id),
+          eq(jobs.windowCount, input.windowCount),
+          gt(jobs.createdAt, new Date(now.getTime() - minutes(10)))
+        )
+      )
+      .limit(1);
+    if (duplicate) return { job: duplicate, property, customer, duplicate: true };
+
+    const [job] = await tx
+      .insert(jobs)
+      .values({
+        customerId: customer.id,
+        propertyId: property.id,
+        windowCount: input.windowCount,
+        cleaningSides: input.cleaningSides,
+        hasSprojs: input.hasSprojs,
+        customerMessage: input.message || null,
+        sourcePage: input.sourcePage || null,
+        riktprisOre: riktprisOre(input, settings.pricing),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    await addEvent(tx, job.id, 'created', 'Förfrågan inkom från rutputs.nu', 'customer');
+    return { job, property, customer, duplicate: false };
+  });
+
+  if (created.duplicate) {
+    return { jobId: created.job.id, propertyId: created.property.id, invited: 0, duplicate: true };
+  }
+
+  let invited = 0;
+  if (settings.autoSendInvitations) {
+    const eligible = await eligibleCleaners(db, postalCode);
+    invited = (await sendInvitations(db, created.job.id, eligible.map((c) => c.id), now)).length;
+  }
+
+  await notifyAdmins(
+    db,
+    settings,
+    'admin_new_job',
+    tpl.adminNewJob(summarize(created.job, created.property), invited, adminJobLink(created.job.id)),
+    created.job.id,
+    now
+  );
+
+  return { jobId: created.job.id, propertyId: created.property.id, invited, duplicate: false };
+}
+
+/** Aktiva putsare som täcker postnumret. */
+export async function eligibleCleaners(db: Executor, postalCode: string) {
+  const active = await db.select().from(cleaners).where(eq(cleaners.status, 'active'));
+  return active.filter((c) => c.coversAllAreas || postalCodeMatches(postalCode, c.postalPrefixes));
+}
+
+// ---------------------------------------------------------------------------
+// 2. Förfrågan till putsare
+// ---------------------------------------------------------------------------
+
+const OPEN_FOR_BIDS: JobStatus[] = ['new', 'awaiting_bids', 'offer_sent', 'needs_new_times'];
+
+export async function sendInvitations(db: DB, jobId: number, cleanerIds: number[], now = new Date(), actor = 'system') {
+  const { job, property } = await loadJob(db, jobId);
+  if (!OPEN_FOR_BIDS.includes(job.status)) throw new FlowError('Jobbet tar inte emot fler bud');
+  if (!cleanerIds.length) return [];
+
+  const settings = await getSettings(db);
+  const quiet = quietHours(settings);
+  const existing = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+  const newIds = cleanerIds.filter((id) => !existing.some((e) => e.cleanerId === id));
+  if (!newIds.length) return [];
+  const targets = await db
+    .select()
+    .from(cleaners)
+    .where(and(inArray(cleaners.id, newIds), eq(cleaners.status, 'active')));
+
+  const summary = summarize(job, property);
+  const created: JobInvitation[] = [];
+  let firstSend: Date | null = null;
+
+  for (const cleaner of targets) {
+    const [inv] = await db
+      .insert(jobInvitations)
+      .values({ jobId, cleanerId: cleaner.id, tokenSalt: randomSalt() })
+      .returning();
+    const link = invitationLink(inv);
+    const sms = await queueMessage(
+      db,
+      { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerInvitationSms(summary, link), kind: 'cleaner_invitation', jobId, cleanerId: cleaner.id },
+      now,
+      quiet
+    );
+    const mail = tpl.cleanerInvitationEmail(summary, property.street, link);
+    await queueMessage(
+      db,
+      { channel: 'email', recipient: cleaner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_invitation_email', jobId, cleanerId: cleaner.id, notBefore: sms.sendAfter },
+      now,
+      quiet
+    );
+    const [updated] = await db
+      .update(jobInvitations)
+      .set({ sentAt: sms.sendAfter })
+      .where(eq(jobInvitations.id, inv.id))
+      .returning();
+    created.push(updated);
+    if (!firstSend || sms.sendAfter < firstSend) firstSend = sms.sendAfter;
+  }
+
+  if (created.length) {
+    if (job.status === 'new' || !job.bidDeadline) {
+      await db
+        .update(jobs)
+        .set({
+          status: job.status === 'new' ? 'awaiting_bids' : job.status,
+          bidDeadline: new Date((firstSend ?? now).getTime() + hours(settings.timing.bidWindowHours)),
+          updatedAt: now,
+        })
+        .where(eq(jobs.id, jobId));
+    }
+    await addEvent(
+      db,
+      jobId,
+      'invited',
+      `Förfrågan skickad till ${targets.map((c) => c.companyName).join(', ')}`,
+      actor
+    );
+  }
+  return created;
+}
+
+export async function getInvitationByToken(db: Executor, token: string) {
+  const parsed = parseToken(token);
+  if (!parsed) return null;
+  const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, parsed.id));
+  if (!inv || !verifyToken('inv', inv.id, inv.tokenSalt, parsed.sig)) return null;
+  return inv;
+}
+
+export interface CleanerJobView {
+  invitation: JobInvitation;
+  cleaner: Cleaner;
+  job: Job;
+  property: Property;
+  /** Bara när putsaren har fått jobbet. */
+  customer: Customer | null;
+  bid: Bid | null;
+  slots: BidSlot[];
+  isChosen: boolean;
+  /** Vad putsaren kan göra just nu. */
+  mode: 'bid' | 'new_times' | 'waiting' | 'booked' | 'done' | 'closed';
+  selectedSlot: BidSlot | null;
+}
+
+export async function getCleanerJobView(db: Executor, invitationId: number, now = new Date()): Promise<CleanerJobView> {
+  const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, invitationId));
+  if (!inv) throw new FlowError('Förfrågan finns inte');
+  const [cleaner] = await db.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
+  const { job, property, customer } = await loadJob(db, inv.jobId);
+  const [bid] = await db.select().from(bids).where(eq(bids.invitationId, inv.id));
+  const slots = bid
+    ? await db.select().from(bidSlots).where(eq(bidSlots.bidId, bid.id)).orderBy(asc(bidSlots.startsAt))
+    : [];
+  const isChosen = !!bid && job.chosenBidId === bid.id;
+
+  let mode: CleanerJobView['mode'] = 'closed';
+  if (inv.status === 'won') {
+    mode = job.status === 'booked' ? 'booked' : ['done', 'invoiced', 'closed'].includes(job.status) ? 'done' : 'closed';
+  } else if (isChosen && job.status === 'needs_new_times') {
+    mode = 'new_times';
+  } else if (isChosen && job.status === 'offer_sent') {
+    mode = 'waiting';
+  } else if (['pending', 'bid'].includes(inv.status) && OPEN_FOR_BIDS.includes(job.status)) {
+    mode = 'bid';
+  }
+
+  if (!inv.viewedAt) {
+    await db.update(jobInvitations).set({ viewedAt: now }).where(eq(jobInvitations.id, inv.id));
+  }
+
+  return {
+    invitation: inv,
+    cleaner,
+    job,
+    property,
+    customer: inv.status === 'won' ? customer : null,
+    bid: bid ?? null,
+    slots,
+    isChosen,
+    mode,
+    selectedSlot: slots.find((s) => s.id === job.selectedSlotId) ?? null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Bud från putsaren
+// ---------------------------------------------------------------------------
+
+export interface BidInput {
+  priceExVatOre: number;
+  slots: Date[];
+  comment?: string | null;
+}
+
+function validateSlots(slots: Date[], now: Date) {
+  const unique = Array.from(new Map(slots.map((s) => [s.getTime(), s])).values()).sort(
+    (a, b) => a.getTime() - b.getTime()
+  );
+  if (unique.length < 1) throw new FlowError('Ange minst en tid');
+  if (unique.length > 3) throw new FlowError('Ange högst tre tider');
+  for (const s of unique) {
+    if (s.getTime() < now.getTime() + hours(2)) throw new FlowError('Tiderna måste ligga minst två timmar fram i tiden');
+    if (s.getTime() > now.getTime() + hours(24 * 90)) throw new FlowError('Tiderna får ligga högst 90 dagar fram');
+  }
+  return unique;
+}
+
+async function replaceSlots(db: Executor, bidId: number, slots: Date[]) {
+  await db.delete(bidSlots).where(eq(bidSlots.bidId, bidId));
+  await db.insert(bidSlots).values(slots.map((startsAt) => ({ bidId, startsAt })));
+}
+
+export async function submitBid(db: DB, invitationId: number, input: BidInput, now = new Date()) {
+  const view = await getCleanerJobView(db, invitationId, now);
+  const { job, property, invitation, cleaner } = view;
+  const settings = await getSettings(db);
+  const slots = validateSlots(input.slots, now);
+  const summary = summarize(job, property);
+
+  if (view.mode === 'new_times' && view.bid) {
+    // Putsaren föreslår nya tider på ett redan valt bud. Priset ligger fast.
+    await replaceSlots(db, view.bid.id, slots);
+    await db.update(bids).set({ updatedAt: now }).where(eq(bids.id, view.bid.id));
+    await addEvent(db, job.id, 'new_times', `${cleaner.companyName} föreslog nya tider: ${slots.map(formatSlot).join(', ')}`, `cleaner:${cleaner.id}`);
+    await sendOffer(db, job.id, view.bid.id, { markupOre: job.markupOre ?? undefined, actor: `cleaner:${cleaner.id}` }, now);
+    return { bidId: view.bid.id, resentOffer: true };
+  }
+
+  if (view.mode === 'waiting') {
+    throw new FlowError('Ditt pris har redan skickats till kunden. Kontakta Rutputs om något behöver ändras.');
+  }
+  if (view.mode !== 'bid') throw new FlowError('Förfrågan är stängd');
+
+  if (!Number.isInteger(input.priceExVatOre) || input.priceExVatOre < 10000 || input.priceExVatOre > 10_000_000) {
+    throw new FlowError('Ange ett pris mellan 100 och 100 000 kr');
+  }
+  const comment = input.comment?.trim().slice(0, 1000) || null;
+
+  let bid = view.bid;
+  if (bid) {
+    [bid] = await db
+      .update(bids)
+      .set({ priceExVatOre: input.priceExVatOre, comment, status: 'active', updatedAt: now })
+      .where(eq(bids.id, bid.id))
+      .returning();
+  } else {
+    [bid] = await db
+      .insert(bids)
+      .values({ jobId: job.id, cleanerId: cleaner.id, invitationId: invitation.id, priceExVatOre: input.priceExVatOre, comment, createdAt: now, updatedAt: now })
+      .returning();
+  }
+  await replaceSlots(db, bid.id, slots);
+  await db.update(jobInvitations).set({ status: 'bid' }).where(eq(jobInvitations.id, invitation.id));
+
+  const { deviationPercent } = bidLevel(input.priceExVatOre, job.riktprisOre);
+  await addEvent(
+    db,
+    job.id,
+    view.bid ? 'bid_updated' : 'bid',
+    `${cleaner.companyName} ${view.bid ? 'ändrade sitt bud till' : 'lämnade bud:'} ${formatKr(input.priceExVatOre)} exkl. moms, ${slots.length} tid${slots.length > 1 ? 'er' : ''}`,
+    `cleaner:${cleaner.id}`
+  );
+  await notifyAdmins(
+    db,
+    settings,
+    'admin_new_bid',
+    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, deviationPercent, adminJobLink(job.id)),
+    job.id,
+    now
+  );
+  return { bidId: bid.id, resentOffer: false };
+}
+
+export async function declineInvitation(db: DB, invitationId: number, reason: string | null, now = new Date()) {
+  const view = await getCleanerJobView(db, invitationId, now);
+  if (view.mode !== 'bid') throw new FlowError('Förfrågan är redan stängd');
+  await db
+    .update(jobInvitations)
+    .set({ status: 'declined', declinedAt: now, declineReason: reason?.trim().slice(0, 500) || null })
+    .where(eq(jobInvitations.id, invitationId));
+  if (view.bid) await db.update(bids).set({ status: 'withdrawn', updatedAt: now }).where(eq(bids.id, view.bid.id));
+  await addEvent(
+    db,
+    view.job.id,
+    'declined',
+    `${view.cleaner.companyName} tackade nej${reason ? `: ${reason}` : ''}`,
+    `cleaner:${view.cleaner.id}`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 4. Offert till kunden
+// ---------------------------------------------------------------------------
+
+export function priceForBid(bidOre: number, settings: AppSettings, markupOre?: number) {
+  return customerPrice(bidOre, markupOre ?? suggestedMarkupOre(bidOre, settings.pricing), settings.pricing, true);
+}
+
+export async function sendOffer(
+  db: DB,
+  jobId: number,
+  bidId: number,
+  opts: { markupOre?: number; actor?: string } = {},
+  now = new Date()
+) {
+  const { job, property, customer } = await loadJob(db, jobId);
+  if (!['awaiting_bids', 'offer_sent', 'needs_new_times'].includes(job.status)) {
+    throw new FlowError('Offert kan inte skickas i jobbets nuvarande läge');
+  }
+  const loaded = await loadBidWithSlots(db, bidId);
+  if (!loaded || loaded.bid.jobId !== jobId || loaded.bid.status !== 'active') throw new FlowError('Budet är inte aktivt');
+  const futureSlots = loaded.slots.filter((s) => s.startsAt.getTime() > now.getTime() + hours(2));
+  if (!futureSlots.length) throw new FlowError('Budet har inga kommande tider kvar – be putsaren om nya tider');
+  if (opts.markupOre !== undefined && (opts.markupOre < 0 || opts.markupOre > 500_000)) {
+    throw new FlowError('Ogiltigt pålägg');
+  }
+
+  const settings = await getSettings(db);
+  const price = priceForBid(loaded.bid.priceExVatOre, settings, opts.markupOre);
+  const salt = job.offerTokenSalt ?? randomSalt();
+  const [updated] = await db
+    .update(jobs)
+    .set({
+      status: 'offer_sent',
+      chosenBidId: bidId,
+      markupOre: price.markupOre,
+      totalExVatOre: price.totalExVatOre,
+      totalInclVatOre: price.totalInclVatOre,
+      rutDeductionOre: price.rutDeductionOre,
+      customerPaysOre: price.customerPaysOre,
+      useRut: true,
+      offerTokenSalt: salt,
+      offerSentAt: now,
+      offerExpiresAt: new Date(now.getTime() + hours(settings.timing.offerValidHours)),
+      offerReminderAt: null,
+      offerExpiredAlertAt: null,
+      noTimeFitsAt: null,
+      updatedAt: now,
+    })
+    .where(eq(jobs.id, jobId))
+    .returning();
+
+  const link = offerLink(updated)!;
+  const priceText = `${formatKr(price.customerPaysOre)} efter RUT-avdrag`;
+  const quiet = quietHours(settings);
+  await queueMessage(
+    db,
+    { channel: 'sms', recipient: customer.phone, body: tpl.customerOfferSms(customer.name, priceText, link), kind: 'customer_offer', jobId },
+    now,
+    quiet
+  );
+  const mail = tpl.customerOfferEmail(
+    customer.name,
+    summarize(job, property),
+    { priceText, fullPrice: price.totalInclVatOre, slots: futureSlots.map((s) => s.startsAt), validUntil: updated.offerExpiresAt! },
+    link
+  );
+  await queueMessage(
+    db,
+    { channel: 'email', recipient: customer.email, subject: mail.subject, body: mail.body, kind: 'customer_offer_email', jobId },
+    now,
+    quiet
+  );
+
+  const [cleaner] = await db.select().from(cleaners).where(eq(cleaners.id, loaded.bid.cleanerId));
+  await addEvent(
+    db,
+    jobId,
+    'offer_sent',
+    `Offert skickad till kunden: ${priceText} (bud ${formatKr(loaded.bid.priceExVatOre)} från ${cleaner?.companyName ?? 'putsare'} + pålägg ${formatKr(price.markupOre)}, exkl. moms)`,
+    opts.actor ?? 'admin'
+  );
+  return { link, price };
+}
+
+export async function withdrawOffer(db: DB, jobId: number, now = new Date()) {
+  const [updated] = await db
+    .update(jobs)
+    .set({
+      status: 'awaiting_bids',
+      chosenBidId: null,
+      markupOre: null,
+      totalExVatOre: null,
+      totalInclVatOre: null,
+      rutDeductionOre: null,
+      customerPaysOre: null,
+      offerSentAt: null,
+      offerExpiresAt: null,
+      updatedAt: now,
+    })
+    .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['offer_sent', 'needs_new_times'])))
+    .returning();
+  if (!updated) throw new FlowError('Det finns ingen aktiv offert att dra tillbaka');
+  await addEvent(db, jobId, 'offer_withdrawn', 'Offerten drogs tillbaka', 'admin');
+}
+
+export async function getJobByOfferToken(db: Executor, token: string) {
+  const parsed = parseToken(token);
+  if (!parsed) return null;
+  const [job] = await db.select().from(jobs).where(eq(jobs.id, parsed.id));
+  if (!job || !verifyToken('offer', job.id, job.offerTokenSalt, parsed.sig)) return null;
+  return job;
+}
+
+export async function getOfferView(db: Executor, jobId: number, now = new Date()) {
+  const { job, property, customer } = await loadJob(db, jobId);
+  const loaded = job.chosenBidId ? await loadBidWithSlots(db, job.chosenBidId) : null;
+  const slots = loaded?.slots ?? [];
+  const bookableSlots = slots.filter((s) => s.startsAt.getTime() > now.getTime() + hours(1));
+  const expired = !!job.offerExpiresAt && job.offerExpiresAt < now;
+  return {
+    job,
+    property,
+    customer,
+    bookableSlots,
+    selectedSlot: slots.find((s) => s.id === job.selectedSlotId) ?? null,
+    expired,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Kunden bokar
+// ---------------------------------------------------------------------------
+
+export interface BookingInput {
+  slotId: number;
+  useRut: boolean;
+  buyers: { personnummer: string; sharePercent: number }[];
+  accessInfo?: string | null;
+  acceptedTerms: boolean;
+}
+
+export async function confirmBooking(db: DB, jobId: number, input: BookingInput, now = new Date()) {
+  const view = await getOfferView(db, jobId, now);
+  const { job, property, customer } = view;
+  if (job.status === 'booked') throw new FlowError('Bokningen är redan bekräftad');
+  if (job.status !== 'offer_sent') throw new FlowError('Offerten är inte längre aktuell');
+  if (view.expired) throw new FlowError('Offerten har gått ut. Kontakta oss så tar vi fram nya tider.');
+  if (!input.acceptedTerms) throw new FlowError('Du behöver godkänna villkoren');
+  const slot = view.bookableSlots.find((s) => s.id === input.slotId);
+  if (!slot) throw new FlowError('Välj en av de lediga tiderna');
+
+  let rutBuyers: RutBuyer[] | null = null;
+  if (input.useRut) {
+    if (input.buyers.length < 1 || input.buyers.length > 2) throw new FlowError('Ange en eller två personer för RUT-avdraget');
+    const seen = new Set<string>();
+    rutBuyers = input.buyers.map((b) => {
+      const p = parsePersonnummer(b.personnummer, now);
+      if (!p) throw new FlowError(`Personnumret ${b.personnummer} är inte giltigt`);
+      if (!isAdultForRut(p, now)) throw new FlowError('RUT-avdrag kräver att du fyller minst 18 år i år');
+      if (seen.has(p.normalized)) throw new FlowError('Samma personnummer har angetts två gånger');
+      seen.add(p.normalized);
+      return { pnrEnc: encryptPii(p.normalized), pnrMasked: p.masked, sharePercent: b.sharePercent };
+    });
+    const total = rutBuyers.reduce((sum, b) => sum + b.sharePercent, 0);
+    if (rutBuyers.length === 1) rutBuyers[0].sharePercent = 100;
+    else if (total !== 100 || rutBuyers.some((b) => b.sharePercent <= 0)) throw new FlowError('Fördelningen av RUT-avdraget ska bli 100 %');
+  }
+
+  const totalIncl = job.totalInclVatOre ?? 0;
+  const customerPaysOre = input.useRut ? (job.customerPaysOre ?? totalIncl) : totalIncl;
+  const [updated] = await db
+    .update(jobs)
+    .set({
+      status: 'booked',
+      selectedSlotId: slot.id,
+      scheduledStart: slot.startsAt,
+      confirmedAt: now,
+      useRut: input.useRut,
+      rutBuyers,
+      customerPaysOre,
+      rutDeductionOre: totalIncl - customerPaysOre,
+      accessInfo: input.accessInfo?.trim().slice(0, 500) || null,
+      updatedAt: now,
+    })
+    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent')))
+    .returning();
+  if (!updated) throw new FlowError('Bokningen kunde inte genomföras – ladda om sidan och försök igen');
+
+  const settings = await getSettings(db);
+  const quiet = quietHours(settings);
+  const summary = summarize(job, property);
+  const chosenBidId = job.chosenBidId!;
+  const [chosenBid] = await db.update(bids).set({ status: 'accepted', updatedAt: now }).where(eq(bids.id, chosenBidId)).returning();
+  await db
+    .update(bids)
+    .set({ status: 'rejected', updatedAt: now })
+    .where(and(eq(bids.jobId, jobId), eq(bids.status, 'active')));
+
+  const invitations = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+  const [winner] = await db.select().from(cleaners).where(eq(cleaners.id, chosenBid.cleanerId));
+  for (const inv of invitations) {
+    if (inv.id === chosenBid.invitationId) {
+      await db.update(jobInvitations).set({ status: 'won' }).where(eq(jobInvitations.id, inv.id));
+      const link = invitationLink(inv);
+      await queueMessage(
+        db,
+        {
+          channel: 'sms',
+          recipient: winner.phone,
+          body: tpl.cleanerWonSms(summary, { start: slot.startsAt, street: property.street, customerName: customer.name, customerPhone: customer.phone }, link),
+          kind: 'cleaner_won',
+          jobId,
+          cleanerId: winner.id,
+        },
+        now,
+        quiet
+      );
+      const mail = tpl.cleanerWonEmail(
+        summary,
+        {
+          start: slot.startsAt,
+          street: property.street,
+          postalCode: property.postalCode,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+          customerEmail: customer.email,
+          accessInfo: updated.accessInfo,
+          customerMessage: job.customerMessage,
+          priceExVat: chosenBid.priceExVatOre,
+        },
+        link
+      );
+      await queueMessage(
+        db,
+        { channel: 'email', recipient: winner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_won_email', jobId, cleanerId: winner.id },
+        now,
+        quiet
+      );
+    } else if (inv.status === 'bid') {
+      await db.update(jobInvitations).set({ status: 'lost' }).where(eq(jobInvitations.id, inv.id));
+      const [loser] = await db.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
+      if (loser) {
+        await queueMessage(
+          db,
+          { channel: 'sms', recipient: loser.phone, body: tpl.cleanerLost(summary), kind: 'cleaner_lost', jobId, cleanerId: loser.id },
+          now,
+          quiet
+        );
+      }
+    } else if (inv.status === 'pending') {
+      await db.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
+    }
+  }
+
+  await db.update(customers).set({ preferredCleanerId: winner.id }).where(eq(customers.id, customer.id));
+
+  const link = offerLink(updated)!;
+  await queueMessage(
+    db,
+    { channel: 'sms', recipient: customer.phone, body: tpl.customerBookedSms(slot.startsAt), kind: 'customer_booked', jobId },
+    now,
+    quiet
+  );
+  const mail = tpl.customerBookedEmail(
+    customer.name,
+    summary,
+    { start: slot.startsAt, street: property.street, customerPays: customerPaysOre, fullPrice: totalIncl, useRut: input.useRut },
+    link
+  );
+  await queueMessage(
+    db,
+    { channel: 'email', recipient: customer.email, subject: mail.subject, body: mail.body, kind: 'customer_booked_email', jobId },
+    now,
+    quiet
+  );
+  await notifyAdmins(db, settings, 'admin_booked', tpl.adminBooked(summary, slot.startsAt, winner.companyName, adminJobLink(jobId)), jobId, now);
+  await addEvent(
+    db,
+    jobId,
+    'booked',
+    `Kunden bokade ${formatSlot(slot.startsAt)} med ${winner.companyName}${input.useRut ? '' : ' (utan RUT-avdrag)'}`,
+    'customer'
+  );
+  return updated;
+}
+
+export async function reportNoTimeFits(db: DB, jobId: number, comment: string | null, now = new Date()) {
+  const { job, property } = await loadJob(db, jobId);
+  const trimmed = comment?.trim().slice(0, 500) || null;
+  const [updated] = await db
+    .update(jobs)
+    .set({ status: 'needs_new_times', noTimeFitsAt: now, noTimeFitsComment: trimmed, updatedAt: now })
+    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent')))
+    .returning();
+  if (!updated) throw new FlowError('Offerten är inte längre aktuell');
+
+  const settings = await getSettings(db);
+  const summary = summarize(job, property);
+  const [bid] = await db.select().from(bids).where(eq(bids.id, job.chosenBidId!));
+  const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, bid.invitationId));
+  const [cleaner] = await db.select().from(cleaners).where(eq(cleaners.id, bid.cleanerId));
+  await queueMessage(
+    db,
+    { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerNeedsNewTimes(summary, invitationLink(inv)), kind: 'cleaner_new_times', jobId, cleanerId: cleaner.id },
+    now,
+    quietHours(settings)
+  );
+  await notifyAdmins(db, settings, 'admin_no_time_fits', tpl.adminNoTimeFits(summary, trimmed, adminJobLink(jobId)), jobId, now);
+  await addEvent(db, jobId, 'no_time_fits', `Kunden hittade ingen tid som passar${trimmed ? `: "${trimmed}"` : ''}`, 'customer');
+}
+
+// ---------------------------------------------------------------------------
+// 6. Utfört jobb och efterarbete
+// ---------------------------------------------------------------------------
+
+export async function markDone(
+  db: DB,
+  jobId: number,
+  input: { workedMinutes: number; note?: string | null },
+  actor: string,
+  now = new Date()
+) {
+  const { job, property, customer } = await loadJob(db, jobId);
+  if (job.status !== 'booked') throw new FlowError('Jobbet kan inte klarmarkeras i nuvarande läge');
+  if (job.scheduledStart && job.scheduledStart.getTime() - now.getTime() > hours(12)) {
+    throw new FlowError('Jobbet kan klarmarkeras tidigast samma dag som det utförs');
+  }
+  if (!Number.isInteger(input.workedMinutes) || input.workedMinutes < 10 || input.workedMinutes > 24 * 60) {
+    throw new FlowError('Ange hur lång tid jobbet tog (mellan 10 minuter och 24 timmar)');
+  }
+  const [updated] = await db
+    .update(jobs)
+    .set({ status: 'done', completedAt: now, workedMinutes: input.workedMinutes, completionNote: input.note?.trim().slice(0, 1000) || null, updatedAt: now })
+    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'booked')))
+    .returning();
+  if (!updated) throw new FlowError('Jobbet är redan klarmarkerat');
+
+  const settings = await getSettings(db);
+  const summary = summarize(job, property);
+  await notifyAdmins(db, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, adminJobLink(jobId)), jobId, now);
+  await queueMessage(
+    db,
+    { channel: 'sms', recipient: customer.phone, body: tpl.customerThanks(customer.name, settings.reviewUrl), kind: 'customer_thanks', jobId },
+    now,
+    quietHours(settings)
+  );
+  await addEvent(db, jobId, 'done', `Jobbet klarmarkerat (${(input.workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h)`, actor);
+  return updated;
+}
+
+type AdminStep = 'invoiced' | 'cleaner_invoice' | 'closed';
+
+export async function adminStep(db: DB, jobId: number, step: AdminStep, now = new Date()) {
+  if (step === 'invoiced') {
+    const [u] = await db
+      .update(jobs)
+      .set({ status: 'invoiced', invoicedAt: now, updatedAt: now })
+      .where(and(eq(jobs.id, jobId), eq(jobs.status, 'done')))
+      .returning();
+    if (!u) throw new FlowError('Jobbet måste vara utfört först');
+    await addEvent(db, jobId, 'invoiced', 'Kunden fakturerad', 'admin');
+  } else if (step === 'cleaner_invoice') {
+    const [u] = await db
+      .update(jobs)
+      .set({ cleanerInvoiceReceivedAt: now, updatedAt: now })
+      .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['done', 'invoiced', 'closed'])))
+      .returning();
+    if (!u) throw new FlowError('Jobbet måste vara utfört först');
+    await addEvent(db, jobId, 'cleaner_invoice', 'Putsarens faktura mottagen', 'admin');
+  } else {
+    const [u] = await db
+      .update(jobs)
+      .set({ status: 'closed', closedAt: now, updatedAt: now })
+      .where(and(eq(jobs.id, jobId), eq(jobs.status, 'invoiced')))
+      .returning();
+    if (!u) throw new FlowError('Jobbet måste vara fakturerat först');
+    await addEvent(db, jobId, 'closed', 'Avslutat (betalt och RUT klart)', 'admin');
+  }
+}
+
+export async function cancelJob(
+  db: DB,
+  jobId: number,
+  input: { reason: string | null; notifyCustomer: boolean; notifyCleaner: boolean },
+  now = new Date()
+) {
+  const { job, property, customer } = await loadJob(db, jobId);
+  if (['closed', 'cancelled', 'invoiced'].includes(job.status)) throw new FlowError('Jobbet kan inte avbokas');
+  const settings = await getSettings(db);
+  const quiet = quietHours(settings);
+  const summary = summarize(job, property);
+  const wasBooked = job.status === 'booked';
+
+  await db
+    .update(jobs)
+    .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason?.trim() || null, updatedAt: now })
+    .where(eq(jobs.id, jobId));
+  const invitations = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+  for (const inv of invitations) {
+    if (inv.status === 'won' && wasBooked && input.notifyCleaner) {
+      const [c] = await db.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
+      await queueMessage(db, { channel: 'sms', recipient: c.phone, body: tpl.cleanerCancelled(summary, job.scheduledStart), kind: 'cleaner_cancelled', jobId, cleanerId: c.id }, now, quiet);
+    }
+    if (['pending', 'bid'].includes(inv.status)) {
+      await db.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
+    }
+  }
+  if (input.notifyCustomer) {
+    await queueMessage(db, { channel: 'sms', recipient: customer.phone, body: tpl.customerCancelled(job.scheduledStart), kind: 'customer_cancelled', jobId }, now, quiet);
+  }
+  await addEvent(db, jobId, 'cancelled', `Jobbet avbokat${input.reason ? `: ${input.reason}` : ''}`, 'admin');
+}
+
+/** Manuell påminnelse från admin till en putsare som inte svarat. */
+export async function remindInvitation(db: DB, invitationId: number, now = new Date()) {
+  const view = await getCleanerJobView(db, invitationId, now);
+  if (view.mode !== 'bid') throw new FlowError('Förfrågan är inte öppen');
+  const settings = await getSettings(db);
+  await queueMessage(
+    db,
+    {
+      channel: 'sms',
+      recipient: view.cleaner.phone,
+      body: tpl.cleanerBidReminder(summarize(view.job, view.property), invitationLink(view.invitation)),
+      kind: 'cleaner_bid_reminder',
+      jobId: view.job.id,
+      cleanerId: view.cleaner.id,
+    },
+    now,
+    quietHours(settings)
+  );
+  await db.update(jobInvitations).set({ reminderSentAt: now }).where(eq(jobInvitations.id, invitationId));
+  await addEvent(db, view.job.id, 'reminder', `Påminnelse skickad till ${view.cleaner.companyName}`, 'admin');
+}
+
+export async function invitationForCleaner(db: Executor, jobId: number, cleanerId: number) {
+  return invitationFor(db, jobId, cleanerId);
+}

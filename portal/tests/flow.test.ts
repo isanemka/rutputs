@@ -1,0 +1,309 @@
+import { and, eq } from 'drizzle-orm';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { getDb, type DB } from '@/db';
+import { jobInvitations, jobs, messages, users } from '@/db/schema';
+import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
+import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
+import { decryptPii } from '@/lib/crypto';
+import {
+  adminStep,
+  confirmBooking,
+  createJobFromIntake,
+  declineInvitation,
+  getInvitationByToken,
+  getJobByOfferToken,
+  getCleanerJobView,
+  markDone,
+  reportNoTimeFits,
+  sendOffer,
+  submitBid,
+} from '@/lib/jobs';
+import { processOutbox } from '@/lib/messaging/outbox';
+import { runScheduler } from '@/lib/reminders';
+import { stockholmDateTime } from '@/lib/time';
+
+const ADMIN = '+46700000001';
+let db: DB;
+
+/** Svensk lokaltid som Date, t.ex. at('2026-12-01', '09:00'). */
+const at = (date: string, time: string) => stockholmDateTime(date, time)!;
+const tokenFrom = (body: string, prefix: '/j/' | '/o/' | '/bli-putsare/') => {
+  const match = new RegExp(`${prefix.replace(/\//g, '\\/')}([0-9a-z]+\\.[A-Za-z0-9_-]{22})`).exec(body);
+  if (!match) throw new Error(`Ingen länk i: ${body}`);
+  return match[1];
+};
+
+async function msgs(filter: { kind?: string; recipient?: string; jobId?: number }) {
+  const rows = await db.select().from(messages).orderBy(messages.id);
+  return rows.filter(
+    (m) =>
+      (!filter.kind || m.kind === filter.kind) &&
+      (!filter.recipient || m.recipient === filter.recipient) &&
+      (!filter.jobId || m.jobId === filter.jobId)
+  );
+}
+
+const baseCleaner: OnboardingInput = {
+  companyName: 'Glans AB',
+  orgNr: '556036-0793',
+  fSkatt: true,
+  contactName: 'Kim Putsare',
+  phone: '070-111 11 11',
+  email: 'kim@example.com',
+  street: 'Putsvägen 1',
+  postalCode: '16830',
+  city: 'Bromma',
+  coversAllAreas: false,
+  postalPrefixes: ['16'],
+  services: { sprojs: true, balcony: false, highWindows: false },
+  insuranceCompany: 'If',
+  insuranceConfirmed: true,
+  acceptedAgreement: true,
+  acceptedDpa: true,
+};
+
+async function onboard(input: Partial<OnboardingInput>, now: Date) {
+  const { invite, link } = await createCleanerInvite(db, { name: 'Test', phone: null, email: null, sendSms: false }, now);
+  const token = tokenFrom(link, '/bli-putsare/');
+  const found = await getInviteByToken(db, token, now);
+  expect(found?.state).toBe('open');
+  const cleaner = await submitOnboarding(db, invite.id, { ...baseCleaner, ...input }, now);
+  await setCleanerStatus(db, cleaner.id, 'active', { fSkattVerified: true }, now);
+  return cleaner;
+}
+
+const intake = {
+  name: 'Anna Andersson',
+  email: 'anna@example.com',
+  phone: '073-222 22 22',
+  street: 'Storgatan 1',
+  postalCode: '168 30',
+  city: 'Bromma',
+  propertyType: 'house' as const,
+  windowCount: 12,
+  cleaningSides: 'all' as const,
+  hasSprojs: false,
+  message: 'Hund finns',
+};
+
+beforeAll(async () => {
+  process.env.DATABASE_URL = 'pglite:memory';
+  process.env.ADMIN_PHONES = ADMIN;
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  db = await getDb();
+});
+
+describe('hela flödet', () => {
+  const T0 = at('2026-12-01', '09:00');
+  let jobId: number;
+  let cleanerA: Awaited<ReturnType<typeof onboard>>;
+  let cleanerB: Awaited<ReturnType<typeof onboard>>;
+
+  it('onboardar putsare', async () => {
+    cleanerA = await onboard({}, T0);
+    cleanerB = await onboard({ companyName: 'Klart Fönster', orgNr: '8112189876', phone: '070-222 33 44', email: 'b@example.com', coversAllAreas: true, postalPrefixes: [] }, T0);
+    await onboard({ companyName: 'Nacka Puts', orgNr: '5560360793', phone: '070-333 44 55', email: 'c@example.com', postalPrefixes: ['13'] }, T0);
+    expect(await msgs({ kind: 'cleaner_approved' })).toHaveLength(3);
+    expect(await msgs({ kind: 'admin_cleaner_signup', recipient: ADMIN })).toHaveLength(3);
+  });
+
+  it('skapar jobb och skickar förfrågan till putsarna i området', async () => {
+    const result = await createJobFromIntake(db, intake, T0);
+    jobId = result.jobId;
+    expect(jobId).toBeGreaterThan(1000);
+    expect(result.invited).toBe(2);
+
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(job.status).toBe('awaiting_bids');
+    expect(job.riktprisOre).toBe(120000);
+    expect(job.bidDeadline?.toISOString()).toBe(new Date(T0.getTime() + 3 * 3600_000).toISOString());
+
+    const invites = await msgs({ kind: 'cleaner_invitation', jobId });
+    expect(invites.map((m) => m.recipient).sort()).toEqual(['+46701111111', '+46702223344']);
+    expect(invites[0].body).toContain('Villa/radhus, 12 fönster, Bromma');
+    expect(await msgs({ kind: 'admin_new_job', jobId })).toHaveLength(1);
+  });
+
+  it('slår ihop dubbla förfrågningar', async () => {
+    const again = await createJobFromIntake(db, intake, new Date(T0.getTime() + 60_000));
+    expect(again).toMatchObject({ jobId, duplicate: true });
+  });
+
+  it('släpper bara in rätt länk', async () => {
+    const [sms] = await msgs({ kind: 'cleaner_invitation', recipient: '+46701111111' });
+    const token = tokenFrom(sms.body, '/j/');
+    expect(await getInvitationByToken(db, token)).not.toBeNull();
+    expect(await getInvitationByToken(db, `${token.slice(0, -1)}${token.endsWith('A') ? 'B' : 'A'}`)).toBeNull();
+    const view = await getCleanerJobView(db, (await getInvitationByToken(db, token))!.id, T0);
+    expect(view.mode).toBe('bid');
+    expect(view.customer).toBeNull();
+  });
+
+  it('tar emot bud och påminner den som inte svarat', async () => {
+    const invA = await inviteOf(cleanerA.id);
+    await submitBid(
+      db,
+      invA.id,
+      { priceExVatOre: 130000, slots: [at('2026-12-03', '09:00'), at('2026-12-04', '13:00')], comment: 'Tar med stege' },
+      new Date(T0.getTime() + 3600_000)
+    );
+    expect(await msgs({ kind: 'admin_new_bid', jobId })).toHaveLength(1);
+    expect((await msgs({ kind: 'admin_new_bid', jobId }))[0].body).toContain('+8 %');
+
+    const counts = await runScheduler(db, new Date(T0.getTime() + 2 * 3600_000));
+    expect(counts.bidReminders).toBe(1);
+    expect((await msgs({ kind: 'cleaner_bid_reminder', jobId }))[0].recipient).toBe(cleanerB.phone);
+
+    await declineInvitation(db, (await inviteOf(cleanerB.id)).id, 'Fullbokad', new Date(T0.getTime() + 2.5 * 3600_000));
+    expect((await inviteOf(cleanerB.id)).status).toBe('declined');
+  });
+
+  it('skickar offert med pålägg och avrundat kundpris', async () => {
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const view = await getCleanerJobView(db, (await inviteOf(cleanerA.id)).id, T0);
+    const { price, link } = await sendOffer(db, job.id, view.bid!.id, {}, new Date(T0.getTime() + 3 * 3600_000));
+    // 1 300 kr + (150 kr + 10 %) = 1 580 kr → 1 975 kr inkl. moms → 987,50 efter RUT → 990 kr
+    expect(price.customerPaysOre).toBe(99000);
+    expect(price.totalInclVatOre).toBe(198000);
+    expect(price.markupOre).toBe(28400);
+    expect(link).toContain('/o/');
+    const [sms] = await msgs({ kind: 'customer_offer', jobId });
+    expect(sms.body).toContain('990 kr efter RUT-avdrag');
+    expect(await getJobByOfferToken(db, tokenFrom(sms.body, '/o/'))).not.toBeNull();
+    expect(await msgs({ kind: 'customer_offer_email', jobId })).toHaveLength(1);
+  });
+
+  it('påminner kunden om offerten efter ett dygn', async () => {
+    const counts = await runScheduler(db, new Date(T0.getTime() + 28 * 3600_000));
+    expect(counts.offerReminders).toBe(1);
+  });
+
+  it('kunden bokar med RUT och putsaren får all info', async () => {
+    const bookedAt = at('2026-12-02', '13:00');
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const view = await getCleanerJobView(db, (await inviteOf(cleanerA.id)).id, bookedAt);
+    const slot = view.slots[0];
+    await confirmBooking(
+      db,
+      job.id,
+      { slotId: slot.id, useRut: true, buyers: [{ personnummer: '811218-9876', sharePercent: 100 }], accessInfo: 'Portkod 1234', acceptedTerms: true },
+      bookedAt
+    );
+    const [booked] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(booked.status).toBe('booked');
+    expect(booked.scheduledStart?.toISOString()).toBe(at('2026-12-03', '09:00').toISOString());
+    expect(decryptPii(booked.rutBuyers![0].pnrEnc)).toBe('198112189876');
+    expect(booked.rutBuyers![0].pnrMasked).toBe('19811218-XXXX');
+
+    const won = await msgs({ kind: 'cleaner_won', jobId });
+    expect(won[0].recipient).toBe(cleanerA.phone);
+    expect(won[0].body).toContain('073-222 22 22');
+    expect((await msgs({ kind: 'cleaner_won_email', jobId }))[0].body).toContain('Portkod 1234');
+    expect(await msgs({ kind: 'cleaner_lost', jobId })).toHaveLength(0); // B tackade nej
+    expect(await msgs({ kind: 'customer_booked', jobId })).toHaveLength(1);
+    expect((await inviteOf(cleanerA.id)).status).toBe('won');
+
+    const after = await getCleanerJobView(db, (await inviteOf(cleanerA.id)).id, bookedAt);
+    expect(after.mode).toBe('booked');
+    expect(after.customer?.name).toBe('Anna Andersson');
+
+    await expect(
+      confirmBooking(db, job.id, { slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, bookedAt)
+    ).rejects.toThrow('redan bekräftad');
+  });
+
+  it('påminner dagen innan, om klarmarkering och larmar', async () => {
+    expect((await runScheduler(db, at('2026-12-02', '17:55'))).dayBefore).toBe(0);
+    expect((await runScheduler(db, at('2026-12-02', '18:05'))).dayBefore).toBe(1);
+    expect((await runScheduler(db, at('2026-12-02', '18:10'))).dayBefore).toBe(0);
+    expect(await msgs({ kind: 'cleaner_day_before', jobId })).toHaveLength(1);
+    expect(await msgs({ kind: 'customer_day_before', jobId })).toHaveLength(1);
+
+    expect((await runScheduler(db, at('2026-12-03', '13:55'))).completionReminders).toBe(0);
+    expect((await runScheduler(db, at('2026-12-03', '14:05'))).completionReminders).toBe(1);
+    expect((await runScheduler(db, at('2026-12-04', '09:05'))).completionAlerts).toBe(1);
+  });
+
+  it('klarmarkering och efterarbete', async () => {
+    await markDone(db, jobId, { workedMinutes: 150, note: null }, `cleaner:${cleanerA.id}`, at('2026-12-04', '10:00'));
+    expect((await msgs({ kind: 'admin_done', jobId }))[0].body).toContain('2,5 h');
+    expect(await msgs({ kind: 'customer_thanks', jobId })).toHaveLength(1);
+    await adminStep(db, jobId, 'invoiced');
+    await adminStep(db, jobId, 'cleaner_invoice');
+    await adminStep(db, jobId, 'closed');
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(job.status).toBe('closed');
+  });
+
+  it('skickar köade meddelanden', async () => {
+    const result = await processOutbox(db, at('2026-12-05', '12:00'), { limit: 500 });
+    expect(result.failed).toBe(0);
+    const queued = (await db.select().from(messages)).filter((m) => m.status !== 'sent');
+    expect(queued).toHaveLength(0);
+  });
+
+  async function inviteOf(cleanerId: number) {
+    const [inv] = await db
+      .select()
+      .from(jobInvitations)
+      .where(and(eq(jobInvitations.jobId, jobId), eq(jobInvitations.cleanerId, cleanerId)));
+    return inv;
+  }
+});
+
+describe('kunden hittar ingen tid', () => {
+  it('putsaren föreslår nya tider och kunden får en ny offert', async () => {
+    const T = at('2026-12-07', '10:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-999 99 99', street: 'Lillgatan 2' }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 100000, slots: [at('2026-12-09', '08:00')] }, T);
+    await sendOffer(db, jobId, bidId, { markupOre: 25000 }, T);
+    await reportNoTimeFits(db, jobId, 'Jobbar då', T);
+    expect((await getCleanerJobView(db, inv.id, T)).mode).toBe('new_times');
+    expect(await msgs({ kind: 'cleaner_new_times', jobId })).toHaveLength(1);
+    expect(await msgs({ kind: 'admin_no_time_fits', jobId })).toHaveLength(1);
+
+    const result = await submitBid(db, inv.id, { priceExVatOre: 999999, slots: [at('2026-12-10', '16:00'), at('2026-12-11', '09:00')] }, T);
+    expect(result.resentOffer).toBe(true);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(job.status).toBe('offer_sent');
+    // (1 000 + 250) × 1,25 / 2 = 781,25 kr → avrundas uppåt till 790 kr; påslaget blir 264 kr.
+    // Priset ligger fast när nya tider skickas, trots att putsaren skrev ett annat belopp.
+    expect(job.markupOre).toBe(26400);
+    expect(job.customerPaysOre).toBe(79000);
+    expect(await msgs({ kind: 'customer_offer', jobId })).toHaveLength(2);
+  });
+});
+
+describe('tysta timmar', () => {
+  it('SMS sent på kvällen skickas kl 07', async () => {
+    const late = at('2026-12-08', '22:30');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-555 55 55', street: 'Sena vägen 3' }, late);
+    const [sms] = await msgs({ kind: 'cleaner_invitation', jobId });
+    expect(sms.sendAfter.toISOString()).toBe(at('2026-12-09', '07:00').toISOString());
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(job.bidDeadline?.toISOString()).toBe(at('2026-12-09', '10:00').toISOString());
+  });
+});
+
+describe('inloggning', () => {
+  it('admin loggar in med SMS-kod', async () => {
+    const now = at('2026-12-10', '12:00');
+    const res = await requestLoginCode(db, '070-000 00 01', now);
+    expect(res.sent).toBe(true);
+    const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
+    expect(sms.status).toBe('sent');
+    const code = /(\d{6})/.exec(sms.body)![1];
+    await expect(verifyLoginCode(db, ADMIN, code === '000000' ? '111111' : '000000', now)).rejects.toThrow('Fel kod');
+    const { token, user } = await verifyLoginCode(db, ADMIN, code, now);
+    expect(user.role).toBe('admin');
+    expect((await userForSessionToken(db, token, now))?.id).toBe(user.id);
+    await expect(verifyLoginCode(db, ADMIN, code, now)).rejects.toThrow();
+  });
+
+  it('okända nummer får inget SMS', async () => {
+    const res = await requestLoginCode(db, '070-123 00 00', at('2026-12-10', '12:00'));
+    expect(res.sent).toBe(false);
+    expect(await db.select().from(users).where(eq(users.phone, '+46701230000'))).toHaveLength(0);
+  });
+});

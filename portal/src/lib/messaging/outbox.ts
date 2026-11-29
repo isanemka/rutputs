@@ -1,0 +1,106 @@
+import { and, asc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
+import type { Executor } from '@/db';
+import { messages, type MessageChannel } from '@/db/schema';
+import { minutes, nextAllowedSendTime, type QuietHours } from '../time';
+import { sendEmail, sendSms } from './drivers';
+
+export interface QueueInput {
+  channel: MessageChannel;
+  recipient: string;
+  body: string;
+  subject?: string;
+  kind: string;
+  jobId?: number | null;
+  cleanerId?: number | null;
+  /** Skicka omedelbart även under tysta timmar (t.ex. inloggningskoder). */
+  urgent?: boolean;
+  /** Tidigast tidpunkt för utskick. */
+  notBefore?: Date;
+}
+
+const MAX_ATTEMPTS = 3;
+
+/**
+ * Lägger ett meddelande i utkorgen. SMS under tysta timmar skjuts upp till
+ * morgonen. Själva utskicket sker i processOutbox (direkt efter anropet och
+ * via cron var 5:e minut som reserv).
+ */
+export async function queueMessage(db: Executor, input: QueueInput, now: Date, quiet: QuietHours) {
+  const earliest = input.notBefore && input.notBefore > now ? input.notBefore : now;
+  const sendAfter = input.urgent || input.channel === 'email' ? earliest : nextAllowedSendTime(earliest, quiet);
+  const [row] = await db
+    .insert(messages)
+    .values({
+      channel: input.channel,
+      recipient: input.recipient,
+      subject: input.subject ?? null,
+      body: input.body,
+      kind: input.kind,
+      jobId: input.jobId ?? null,
+      cleanerId: input.cleanerId ?? null,
+      sendAfter,
+    })
+    .returning({ id: messages.id, sendAfter: messages.sendAfter });
+  return row;
+}
+
+/** Skickar meddelanden som är på tur. Säker att köra parallellt: varje rad låses med en villkorad uppdatering. */
+export async function processOutbox(db: Executor, now: Date, opts: { limit?: number; ids?: number[] } = {}) {
+  // Rader som fastnat i "sending" (t.ex. avbruten funktion) läggs tillbaka i kön.
+  await db
+    .update(messages)
+    .set({ status: 'queued' })
+    .where(and(eq(messages.status, 'sending'), lt(messages.sendAfter, new Date(now.getTime() - minutes(10)))));
+
+  const due = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.status, 'queued'),
+        lte(messages.sendAfter, now),
+        opts.ids ? inArray(messages.id, opts.ids.length ? opts.ids : [-1]) : undefined
+      )
+    )
+    .orderBy(asc(messages.sendAfter))
+    .limit(opts.limit ?? 50);
+
+  let sent = 0;
+  let failed = 0;
+
+  for (const { id } of due) {
+    const [claimed] = await db
+      .update(messages)
+      .set({ status: 'sending', attempts: sql`${messages.attempts} + 1`, sendAfter: now })
+      .where(and(eq(messages.id, id), eq(messages.status, 'queued')))
+      .returning();
+    if (!claimed) continue;
+
+    try {
+      const result =
+        claimed.channel === 'sms'
+          ? await sendSms(claimed.recipient, claimed.body)
+          : await sendEmail(claimed.recipient, claimed.subject ?? 'Rutputs', claimed.body);
+      await db
+        .update(messages)
+        .set({ status: 'sent', sentAt: new Date(), providerId: result.providerId ?? null, error: null })
+        .where(eq(messages.id, id));
+      sent++;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const giveUp = claimed.attempts >= MAX_ATTEMPTS;
+      await db
+        .update(messages)
+        .set({
+          status: giveUp ? 'failed' : 'queued',
+          error: message.slice(0, 1000),
+          sendAfter: new Date(now.getTime() + minutes(5 * claimed.attempts)),
+        })
+        .where(eq(messages.id, id));
+      console.error(`[outbox] meddelande ${id} misslyckades (försök ${claimed.attempts})`, message);
+      failed++;
+    }
+  }
+
+  return { sent, failed };
+}
