@@ -36,15 +36,16 @@
             <li>Namn</li>
             <li>E-postadress</li>
             <li>Telefonnummer</li>
-            <li>Adress (frivilligt)</li>
+            <li>Adress</li>
             <li>Typ av bostad och valda tjänster</li>
+            <li>Personnummer, om du bokar med RUT-avdrag</li>
           </ul>
           <p class="text-body1 q-mt-sm">
-            <strong>Syfte:</strong> För att vi ska kunna kontakta dig och ge dig en offert på fönsterputsning.
+            <strong>Syfte:</strong> För att vi ska kunna ge dig en offert på fönsterputsning, boka och utföra jobbet, fakturera och ansöka om RUT-avdrag hos Skatteverket.
             <br>
-            <strong>Lagring:</strong> Dina uppgifter sparas så länge det behövs för att hantera din förfrågan, därefter raderas de.
+            <strong>Lagring:</strong> Uppgifterna sparas så länge det behövs för att hantera din förfrågan och bokning (se nedan).
             <br>
-            <strong>Rättslig grund:</strong> Samtycke (du väljer aktivt att skicka formuläret).
+            <strong>Rättslig grund:</strong> Åtgärder på din begäran inför ett avtal (offert), fullgörande av avtal (bokning) och rättslig förpliktelse (bokföring och RUT-ansökan).
           </p>
 
           <h3 class="text-subtitle1 text-primary q-mt-md q-mb-sm">2. Webbanalys (cookies)</h3>
@@ -93,7 +94,8 @@
         <section class="privacy-page__section">
           <h2 class="text-h6 text-accent q-mb-sm">Hur länge sparas data?</h2>
           <ul class="text-body1 privacy-page__list">
-            <li><strong>Kontaktformulär:</strong> Dina uppgifter raderas när din förfrågan är hanterad, eller senast efter 12 månader.</li>
+            <li><strong>Förfrågningar som inte blir bokningar:</strong> Uppgifterna raderas när förfrågan är hanterad, eller senast efter 12 månader.</li>
+            <li><strong>Bokade jobb:</strong> Uppgifter som behövs för fakturering och RUT-avdrag sparas så länge bokföringslagen kräver (sju år).</li>
             <li><strong>Analysdata:</strong> Uppgifter från analysverktyg sparas under en begränsad period enligt våra inställningar, normalt upp till 14 månader.</li>
             <li><strong>Cookies:</strong> Ditt samtycke sparas tills du raderar cookies eller lokal lagring i din webbläsare.</li>
           </ul>
@@ -106,7 +108,10 @@
             Delas data med tredje part?
           </h2>
           <p class="text-body1 q-mb-sm">
-            Dina personuppgifter från kontaktformuläret delas inte med externa parter.
+            Fönsterputsningen utförs av fönsterputsare som arbetar som underleverantörer åt Rutputs. För att du ska få ett pris skickar vi uppgifterna om jobbet och adressen till putsarna som arbetar i ditt område. Den putsare som får jobbet får också ditt namn, telefonnummer och e-post samt eventuell portkod. Putsarna är bundna av avtal med oss och får bara använda uppgifterna för att lämna pris på och utföra jobbet. Ditt personnummer delas aldrig med putsarna – det används bara för RUT-ansökan hos Skatteverket.
+          </p>
+          <p class="text-body1 q-mb-sm">
+            För att hantera förfrågningar och bokningar använder vi även leverantörer som behandlar uppgifter för vår räkning: 46elks (SMS), Amazon Web Services (e-post), Neon (databas), Vercel (drift) och Google (karta och Street View-bild av adressen).
           </p>
           <p class="text-body1">
             För drift, webbanalys och marknadsföring använder vi externa leverantörer – bland annat Vercel (drift och analys), Google (Analytics och Ads), Meta (Facebook Pixel) och Microsoft (Clarity för värmekartor och anonyma sessionsinspelningar) – som kan behandla begränsad teknisk data och cookieinformation för vår räkning.
