@@ -14,7 +14,7 @@
 // main content (header and footer links are left out, they are on every page).
 
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const distDir = path.resolve(process.argv[2] || 'dist/static');
@@ -119,11 +119,15 @@ function internalPath(href, fromPath, problems) {
   return pathname.replace(/\/index(\.html)?$/i, '/').replace(/(.)\/+$/, '$1');
 }
 
+// Same lookup as Vercel clean URLs (and scripts/preview-static.mjs): a
+// directory without index.html, such as /omrade, is a 404.
+const isFile = (file) => existsSync(file) && statSync(file).isFile();
+
 const servedPath = (urlPath) =>
   urlPath === '/' ||
-  existsSync(path.join(distDir, urlPath.slice(1), 'index.html')) ||
-  existsSync(path.join(distDir, `${urlPath.slice(1)}.html`)) ||
-  existsSync(path.join(distDir, urlPath.slice(1)));
+  isFile(path.join(distDir, urlPath.slice(1))) ||
+  isFile(path.join(distDir, `${urlPath.slice(1)}.html`)) ||
+  isFile(path.join(distDir, urlPath.slice(1), 'index.html'));
 
 const fileFor = (urlPath) =>
   urlPath === '/' ? path.join(distDir, 'index.html') : path.join(distDir, urlPath.slice(1), 'index.html');
