@@ -19,7 +19,8 @@ const { default: pg } = await import('pg');
 const { drizzle } = await import('drizzle-orm/node-postgres');
 const { migrate } = await import('drizzle-orm/node-postgres/migrator');
 
-const pool = new pg.Pool({ connectionString: url, max: 1 });
+// Samma som withVerifiedSsl i src/db/index.ts: ger samma skydd som nu, utan pg:s varning.
+const pool = new pg.Pool({ connectionString: url.replace(/([?&]sslmode=)(prefer|require|verify-ca)(?=&|$)/, '$1verify-full'), max: 1 });
 
 try {
   await migrate(drizzle(pool), { migrationsFolder: path.join(process.cwd(), 'drizzle') });
