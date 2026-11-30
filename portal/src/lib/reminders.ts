@@ -11,7 +11,7 @@ import { adminJobLink, invitationLink, offerLink } from './urls';
 import { lockJob, summarize } from './jobs';
 
 /**
- * Körs av cron var 5:e minut. Varje påminnelse har en tidsstämpel på jobbet
+ * Körs av cron var 15:e minut. Varje påminnelse har en tidsstämpel på jobbet
  * eller förfrågan. Den sätts med en villkorad uppdatering ("bara om den är
  * tom") i samma transaktion som meddelandena köas: två körningar samtidigt
  * kan inte båda ta samma påminnelse, och misslyckas kön rullas stämpeln

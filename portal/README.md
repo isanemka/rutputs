@@ -8,7 +8,7 @@ Förmedlar förfrågningar från rutputs.nu till anslutna fönsterputsare, samla
 2. **Bud.** Putsaren öppnar länken (`/j/<token>`), ser jobbet, Street View och satellitbild, och lämnar pris exkl. moms plus 1–3 starttider. Du får SMS om varje bud.
 3. **Offert.** I admin (`/admin/jobb/<id>`) ser du alla bud bredvid varandra, med kr/fönster och avvikelse mot riktpriset. Pålägget föreslås med din formel och kan ändras innan du skickar. Kunden får SMS och mejl med en länk (`/o/<token>`).
 4. **Bokning.** Kunden väljer en av putsarens tider, anger personnummer för RUT (krypterat i databasen) och bokar. Putsaren som vann får full information, de andra får besked. Passar ingen tid ber putsaren om nya tider, och kunden får en ny offert automatiskt.
-5. **Påminnelser.** Cron var 5:e minut (`/api/cron`):
+5. **Påminnelser.** Cron var 15:e minut (`/api/cron`). Var 15:e minut, inte tätare, så att Neons databas hinner pausa mellan körningarna och gratisplanen räcker. SMS och mejl skickas ändå direkt när något händer; cron tar påminnelser och omförsök:
    - påminnelse till putsare som inte svarat
    - larm om budtiden gått ut utan bud
    - påminnelse till kunden om offerten och larm när den gått ut
@@ -46,7 +46,7 @@ Utan `DATABASE_URL` används en inbyggd Postgres (PGlite) i `.data/pglite`. Utan
 ## Driftsättning (Vercel)
 
 1. **Databas:** skapa en Postgres-databas i Neon och kopiera anslutningssträngen (pooled) till `DATABASE_URL`.
-2. **Vercel-projekt:** skapa ett nytt projekt från samma repo med **Root Directory = `portal`**. `vercel.json` här sätter cron var 5:e minut, vilket kräver Pro. Bygget kör migreringarna automatiskt.
+2. **Vercel-projekt:** skapa ett nytt projekt från samma repo med **Root Directory = `portal`**. `vercel.json` här sätter cron var 15:e minut, vilket kräver Pro. Bygget kör migreringarna automatiskt.
 3. **Miljövariabler:** lägg in dem enligt `.env.example`. `APP_SECRET`, `INTAKE_SECRET` och `CRON_SECRET` är långa slumpsträngar.
 4. **Domän:** koppla `app.rutputs.nu` till projektet.
 5. **rutputs.nu:** sätt `PORTAL_INTAKE_URL=https://app.rutputs.nu/api/intake` och `PORTAL_INTAKE_SECRET` (samma som `INTAKE_SECRET`) i sajtens Vercel-projekt.

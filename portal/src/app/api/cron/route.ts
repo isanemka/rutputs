@@ -8,7 +8,7 @@ import { runScheduler } from '@/lib/reminders';
 export const maxDuration = 60;
 
 /**
- * Vercel Cron anropar denna var 5:e minut (se vercel.json) med
+ * Vercel Cron anropar denna var 15:e minut (se vercel.json) med
  * "Authorization: Bearer <CRON_SECRET>". Skickar påminnelser och köade meddelanden.
  */
 export async function GET(request: Request) {

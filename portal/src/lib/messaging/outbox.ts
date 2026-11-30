@@ -64,7 +64,7 @@ const MAX_ATTEMPTS = 3;
 /**
  * Lägger ett meddelande i utkorgen. SMS under tysta timmar skjuts upp till
  * morgonen. Själva utskicket sker i processOutbox (direkt efter anropet och
- * via cron var 5:e minut som reserv).
+ * via cron var 15:e minut som reserv).
  */
 export async function queueMessage(db: Executor, input: QueueInput, now: Date, quiet: QuietHours) {
   const earliest = input.notBefore && input.notBefore > now ? input.notBefore : now;
