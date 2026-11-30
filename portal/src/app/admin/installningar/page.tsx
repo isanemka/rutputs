@@ -4,7 +4,7 @@ import { Card, PageShell } from '@/components/ui';
 import { getDb } from '@/db';
 import { env } from '@/lib/env';
 import { formatKr } from '@/lib/money';
-import { customerPrice, suggestedMarkupOre } from '@/lib/pricing';
+import { customerPrice, siteMinOre, suggestedMarkupOre } from '@/lib/pricing';
 import { getSettings } from '@/lib/settings';
 import { saveSettingsAction } from '../actions';
 
@@ -45,7 +45,11 @@ export default async function SettingsPage() {
   const s = await getSettings(await getDb());
   const p = s.pricing;
   const t = s.timing;
-  const examples = [50000, 100000, 150000, 250000, 400000].map((bid) => ({ bid, price: customerPrice(bid, suggestedMarkupOre(bid, p), p) }));
+  const examples = [40000, 60000, 100000, 150000, 250000, 400000].map((bid) => ({
+    bid,
+    apartment: customerPrice(bid, suggestedMarkupOre(bid, p), p, true, siteMinOre('apartment', p)),
+    house: customerPrice(bid, suggestedMarkupOre(bid, p), p, true, siteMinOre('house', p)),
+  }));
   const integrations: [string, boolean][] = [
     ['SMS via 46elks', env.smsDriver === '46elks'],
     ['Mejl via Amazon SES', env.emailDriver === 'ses'],
@@ -59,8 +63,8 @@ export default async function SettingsPage() {
       <ActionForm action={saveSettingsAction} className="space-y-5">
         <Card title="Hemsidans priser (efter RUT)">
           <p className="mb-3 text-sm text-slate-600">
-            Varje bud jämförs mot intervallet för bostadstypen, så att du ser om kundpriset håller sig inom det som står på rutputs.nu/pris. Formuläret frågar inte
-            efter antal rum, så lägenheter jämförs mot hela spannet 1–4 rok.
+            Varje bud jämförs mot intervallet för bostadstypen, så att du ser om kundpriset håller sig inom det som står på rutputs.nu/pris. Kunden betalar aldrig
+            mindre än lägsta priset: blir priset lägre höjs pålägget automatiskt, även över taket nedan. Lägenheter jämförs mot hela spannet 1–4 rok.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Num name="apartmentMin" label="Lägenhet från" value={p.siteRanges.apartment.minOre / 100} suffix="kr" />
@@ -85,21 +89,26 @@ export default async function SettingsPage() {
               <thead className="text-slate-500">
                 <tr>
                   <th className="py-1 pr-3 font-medium">Bud exkl. moms</th>
-                  <th className="py-1 pr-3 font-medium">Pålägg</th>
-                  <th className="py-1 pr-3 font-medium">Kunden betalar efter RUT</th>
+                  <th className="py-1 pr-3 font-medium">Lägenhet: kunden betalar (din marginal)</th>
+                  <th className="py-1 pr-3 font-medium">Villa: kunden betalar (din marginal)</th>
                 </tr>
               </thead>
               <tbody>
-                {examples.map(({ bid, price }) => (
+                {examples.map(({ bid, apartment, house }) => (
                   <tr key={bid} className="border-t border-slate-100">
                     <td className="py-1 pr-3">{formatKr(bid)}</td>
-                    <td className="py-1 pr-3">{formatKr(price.markupOre)}</td>
-                    <td className="py-1 pr-3 font-medium">{formatKr(price.customerPaysOre)}</td>
+                    {[apartment, house].map((x, i) => (
+                      <td key={i} className="py-1 pr-3">
+                        <span className="font-medium">{formatKr(x.customerPaysOre)}</span> ({formatKr(x.markupOre)}){x.raisedToMinimum ? ' *' : ''}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="hint">Exemplen räknas med de sparade inställningarna. Du kan alltid ändra pålägget per jobb.</p>
+            <p className="hint">
+              * Höjt till hemsidans lägsta pris. Exemplen räknas med de sparade inställningarna. Du kan alltid ändra pålägget per jobb.
+            </p>
           </div>
         </Card>
 

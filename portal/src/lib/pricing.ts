@@ -87,6 +87,8 @@ export interface CustomerPrice {
   customerPaysOre: number;
   /** Putsarens faktura till dig inkl. moms. */
   cleanerInvoiceInclVatOre: number;
+  /** Kundpriset höjdes till hemsidans lägsta pris. */
+  raisedToMinimum: boolean;
 }
 
 /**
@@ -94,12 +96,17 @@ export interface CustomerPrice {
  * Hela beloppet är arbetskostnad, så RUT-avdraget är halva priset inkl. moms.
  * Kundens del avrundas uppåt (t.ex. till hela tiotal kronor) och skillnaden
  * hamnar i påslaget, så att alla belopp går jämnt ut.
+ *
+ * Med `minCustomerPaysOre` (hemsidans lägsta pris efter RUT) blir kundpriset
+ * aldrig lägre än så: pålägget höjs, även över det vanliga taket, eftersom
+ * kunden ändå betalar det som står på hemsidan.
  */
 export function customerPrice(
   bidExVatOre: number,
   requestedMarkupOre: number,
   p: Pick<PricingSettings, 'roundCustomerPriceToOre'>,
-  useRut = true
+  useRut = true,
+  minCustomerPaysOre = 0
 ): CustomerPrice {
   const share = useRut ? RUT_SHARE : 1;
   const rawInclVat = (bidExVatOre + requestedMarkupOre) * (1 + VAT_RATE);
@@ -108,7 +115,13 @@ export function customerPrice(
   // Avrunda först till hela ören så att flyttalsbrus (t.ex. 87500.00000001)
   // inte knuffar upp beloppet ett helt avrundningssteg.
   const roundedOre = Math.round(rawCustomerPays);
-  const customerPaysOre = step > 0 ? Math.ceil(roundedOre / step) * step : roundedOre;
+  let customerPaysOre = step > 0 ? Math.ceil(roundedOre / step) * step : roundedOre;
+  let raisedToMinimum = false;
+  // Upp till lägsta priset landar vi exakt på det (799, inte 800 efter avrundning).
+  if (useRut && minCustomerPaysOre > 0 && roundedOre <= minCustomerPaysOre) {
+    raisedToMinimum = roundedOre < minCustomerPaysOre;
+    customerPaysOre = minCustomerPaysOre;
+  }
   const totalInclVatOre = Math.round(customerPaysOre / share);
   const totalExVatOre = Math.round(totalInclVatOre / (1 + VAT_RATE));
   const vatOre = totalInclVatOre - totalExVatOre;
@@ -122,8 +135,12 @@ export function customerPrice(
     rutDeductionOre: totalInclVatOre - customerPaysOre,
     customerPaysOre,
     cleanerInvoiceInclVatOre: Math.round(bidExVatOre * (1 + VAT_RATE)),
+    raisedToMinimum,
   };
 }
+
+/** Hemsidans lägsta pris efter RUT för bostadstypen. */
+export const siteMinOre = (propertyType: PropertyType, p: Pick<PricingSettings, 'siteRanges'>) => p.siteRanges[propertyType].minOre;
 
 export type RangeStatus = 'below' | 'within' | 'above';
 

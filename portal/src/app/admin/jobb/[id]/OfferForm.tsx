@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActionForm, SubmitButton } from '@/components/forms';
 import { formatKr, parseKronor } from '@/lib/money';
 import type { PropertyType } from '@/db/schema';
-import { customerPrice, rangeCheck, rangeText, type PricingSettings } from '@/lib/pricing';
+import { customerPrice, rangeCheck, rangeText, siteMinOre, type PricingSettings } from '@/lib/pricing';
 import { sendOfferAction } from '../../actions';
 
 /** Pålägg med direkt förhandsvisning av kundpris och marginal. */
@@ -27,7 +27,7 @@ export function OfferForm({
 }) {
   const [markup, setMarkup] = useState(String(Math.round(suggestedMarkupOre / 100)));
   const markupOre = parseKronor(markup);
-  const price = markupOre !== null ? customerPrice(bidOre, markupOre, pricing) : null;
+  const price = markupOre !== null ? customerPrice(bidOre, markupOre, pricing, true, siteMinOre(propertyType, pricing)) : null;
   const range = price ? rangeCheck(price.customerPaysOre, propertyType, pricing) : null;
 
   return (
@@ -50,9 +50,11 @@ export function OfferForm({
               </p>
               <p className="text-slate-600">
                 Din marginal {formatKr(price.markupOre)} exkl. moms
-                {price.markupOre !== markupOre ? ' (efter avrundning)' : ''}
+                {price.raisedToMinimum ? '' : price.markupOre !== markupOre ? ' (efter avrundning)' : ''}
               </p>
-              {range && (
+              {price.raisedToMinimum ? (
+                <p className="text-sky-800">Höjt till hemsidans lägsta pris ({formatKr(price.customerPaysOre)}) – pålägget blir högre än formeln.</p>
+              ) : range && (
                 <p className={range.status === 'above' ? 'font-medium text-red-700' : range.status === 'below' ? 'text-sky-800' : 'text-green-700'}>
                   {rangeText(range)}
                 </p>

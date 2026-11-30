@@ -17,13 +17,14 @@ import {
   type JobInvitation,
   type JobStatus,
   type Property,
+  type PropertyType,
   type RutBuyer,
 } from '@/db/schema';
 import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
 import { addEvent, FlowError, notifyAdmins, quietHours } from './notify';
 import { queueMessage } from './messaging/outbox';
-import { customerPrice, rangeCheck, rangeText, riktprisOre, suggestedMarkupOre } from './pricing';
+import { customerPrice, rangeCheck, rangeText, riktprisOre, siteMinOre, suggestedMarkupOre } from './pricing';
 import { getSettings, type AppSettings } from './settings';
 import { tpl, type JobSummary } from './templates';
 import { formatSlot, hours, minutes } from './time';
@@ -422,7 +423,7 @@ export async function submitBid(db: DB, invitationId: number, input: BidInput, n
   await replaceSlots(db, bid.id, slots);
   await db.update(jobInvitations).set({ status: 'bid' }).where(eq(jobInvitations.id, invitation.id));
 
-  const preview = priceForBid(input.priceExVatOre, settings);
+  const preview = priceForBid(input.priceExVatOre, property.propertyType, settings);
   const range = rangeCheck(preview.customerPaysOre, property.propertyType, settings.pricing);
   await addEvent(
     db,
@@ -435,7 +436,7 @@ export async function submitBid(db: DB, invitationId: number, input: BidInput, n
     db,
     settings,
     'admin_new_bid',
-    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, preview.customerPaysOre, rangeText(range, true), adminJobLink(job.id)),
+    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, preview.customerPaysOre, preview.raisedToMinimum ? 'höjt till hemsidans lägsta pris' : rangeText(range, true), adminJobLink(job.id)),
     job.id,
     now
   );
@@ -463,8 +464,15 @@ export async function declineInvitation(db: DB, invitationId: number, reason: st
 // 4. Offert till kunden
 // ---------------------------------------------------------------------------
 
-export function priceForBid(bidOre: number, settings: AppSettings, markupOre?: number) {
-  return customerPrice(bidOre, markupOre ?? suggestedMarkupOre(bidOre, settings.pricing), settings.pricing, true);
+/** Kundpris för ett bud: föreslaget (eller angivet) pålägg, men aldrig under hemsidans lägsta pris. */
+export function priceForBid(bidOre: number, propertyType: PropertyType, settings: AppSettings, markupOre?: number) {
+  return customerPrice(
+    bidOre,
+    markupOre ?? suggestedMarkupOre(bidOre, settings.pricing),
+    settings.pricing,
+    true,
+    siteMinOre(propertyType, settings.pricing)
+  );
 }
 
 export async function sendOffer(
@@ -487,7 +495,7 @@ export async function sendOffer(
   }
 
   const settings = await getSettings(db);
-  const price = priceForBid(loaded.bid.priceExVatOre, settings, opts.markupOre);
+  const price = priceForBid(loaded.bid.priceExVatOre, property.propertyType, settings, opts.markupOre);
   const salt = job.offerTokenSalt ?? randomSalt();
   const [updated] = await db
     .update(jobs)

@@ -85,3 +85,27 @@ describe('hemsidans prisintervall', () => {
     expect(rangeText(rangeCheck(110000, 'house', defaultPricing))).toBe('Inom hemsidans pris (799\u00a0kr–2\u00a0199\u00a0kr)');
   });
 });
+
+describe('hemsidans lägsta pris som golv', () => {
+  it('höjer kundpriset till lägsta priset och lägger skillnaden på pålägget', () => {
+    // 400 + 200 kr = 600 kr exkl. moms → 375 kr efter RUT, under villans 799 kr
+    const p = customerPrice(40000, 20000, defaultPricing, true, 79900);
+    expect(p.customerPaysOre).toBe(79900);
+    expect(p.totalInclVatOre).toBe(159800);
+    expect(p.totalExVatOre).toBe(127840);
+    expect(p.markupOre).toBe(87840);
+    expect(p.raisedToMinimum).toBe(true);
+  });
+  it('landar exakt på lägsta priset utan att avrunda förbi det', () => {
+    // Samma pålägg igen (t.ex. när offerten skickas om) ger 799 kr, inte 800 kr.
+    const p = customerPrice(40000, 87840, defaultPricing, true, 79900);
+    expect(p.customerPaysOre).toBe(79900);
+    expect(p.raisedToMinimum).toBe(false);
+  });
+  it('påverkar inte priser över lägsta nivån', () => {
+    expect(customerPrice(110000, 30000, defaultPricing, true, 79900).customerPaysOre).toBe(88000);
+  });
+  it('gäller inte utan RUT', () => {
+    expect(customerPrice(40000, 20000, defaultPricing, false, 79900).customerPaysOre).toBe(75000);
+  });
+});

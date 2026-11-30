@@ -268,11 +268,24 @@ describe('kunden hittar ingen tid', () => {
     expect(result.resentOffer).toBe(true);
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe('offer_sent');
-    // (1 000 + 250) × 1,25 / 2 = 781,25 kr → avrundas uppåt till 790 kr; påslaget blir 264 kr.
+    // (1 000 + 250) × 1,25 / 2 = 781,25 kr, under villans 799 kr → höjs till 799 kr; påslaget blir 278,40 kr.
     // Priset ligger fast när nya tider skickas, trots att putsaren skrev ett annat belopp.
-    expect(job.markupOre).toBe(26400);
-    expect(job.customerPaysOre).toBe(79000);
+    expect(job.markupOre).toBe(27840);
+    expect(job.customerPaysOre).toBe(79900);
     expect(await msgs({ kind: 'customer_offer', jobId })).toHaveLength(2);
+  });
+});
+
+describe('lågt bud', () => {
+  it('höjs till hemsidans lägsta pris för bostadstypen', async () => {
+    const T = at('2026-12-07', '12:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-777 77 77', street: 'Lillvägen 9', windowCount: 4 }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 40000, slots: [at('2026-12-09', '08:00')] }, T);
+    expect((await msgs({ kind: 'admin_new_bid', jobId }))[0].body).toContain('Kunden betalar 799\u00a0kr efter RUT – höjt till hemsidans lägsta pris');
+    const { price } = await sendOffer(db, jobId, bidId, {}, T);
+    expect(price.customerPaysOre).toBe(79900);
+    expect(price.markupOre).toBe(87840);
   });
 });
 

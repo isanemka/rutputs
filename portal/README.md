@@ -25,6 +25,7 @@ Inga SMS skickas under tysta timmar (21–07 som standard), utom inloggningskode
 - **Riktpris (jämförelse):** 100 kr exkl. moms per fönster för 4 sidor, alltså 25 kr per sida. Spröjs ger +50 %. Visas som kr/fönster bredvid buden.
 - **Pålägg:** 150 kr + 10 % av budet, minst 200 kr och högst 500 kr, exkl. moms.
 - **Kundpris:** (bud + pålägg) × 1,25 i moms. Efter RUT betalar kunden hälften, avrundat uppåt till hela tiotal. Avrundningen läggs på pålägget.
+- **Golv:** kunden betalar aldrig mindre än hemsidans lägsta pris för bostadstypen (799 kr för villa, 499 kr för lägenhet). Blir priset lägre höjs pålägget, även över taket på 500 kr.
 
 Exempel: bud 1 450 kr → pålägg 295 kr → 2 181,25 kr inkl. moms → kunden betalar 1 100 kr efter RUT, och din marginal blir 310 kr.
 

@@ -11,7 +11,7 @@ import { postalCodeMatches } from '@/lib/validation';
 import { ensureFreshGeocode, mapViews } from '@/lib/maps';
 import { formatKr } from '@/lib/money';
 import { FlowError } from '@/lib/notify';
-import { bidLevel, customerPrice, perWindowOre, rangeCheck, rangeText, sidesLabel, suggestedMarkupOre } from '@/lib/pricing';
+import { bidLevel, customerPrice, perWindowOre, rangeCheck, rangeText, sidesLabel, siteMinOre, suggestedMarkupOre } from '@/lib/pricing';
 import { getSettings } from '@/lib/settings';
 import { propertyLabel } from '@/lib/templates';
 import { formatDate, formatDateTime, formatSlot } from '@/lib/time';
@@ -33,6 +33,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 const RANGE_TONE = { within: 'green', above: 'red', below: 'sky' } as const;
+/** Kr/fönster mot riktpriset: färg först när budet ligger klart högt. */
+const LEVEL_TEXT = { good: '', low: '', high: 'font-medium text-amber-700', very_high: 'font-semibold text-red-700' } as const;
 
 function safeDecrypt(value: string) {
   try {
@@ -134,10 +136,10 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   const level = bidLevel(bid.priceExVatOre, job.riktprisOre);
                   const suggested = suggestedMarkupOre(bid.priceExVatOre, settings.pricing);
                   const isChosen = bid.id === job.chosenBidId;
-                  const customerPays =
-                    isChosen && job.customerPaysOre !== null && job.useRut
-                      ? job.customerPaysOre
-                      : customerPrice(bid.priceExVatOre, suggested, settings.pricing).customerPaysOre;
+                  const minOre = siteMinOre(property.propertyType, settings.pricing);
+                  const preview = customerPrice(bid.priceExVatOre, suggested, settings.pricing, true, minOre);
+                  const customerPays = isChosen && job.customerPaysOre !== null && job.useRut ? job.customerPaysOre : preview.customerPaysOre;
+                  const raised = !(isChosen && job.customerPaysOre !== null) && preview.raisedToMinimum;
                   const range = rangeCheck(customerPays, property.propertyType, settings.pricing);
                   const futureSlots = slots.filter((s) => s.startsAt > now);
                   return (
@@ -152,11 +154,14 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                         <span>
                           Kunden betalar <strong className="text-slate-900">{formatKr(customerPays)}</strong> efter RUT
                         </span>
-                        <Pill tone={RANGE_TONE[range.status]}>{rangeText(range, true)}</Pill>
+                        <Pill tone={raised ? 'sky' : RANGE_TONE[range.status]}>{raised ? 'höjt till hemsidans lägsta pris' : rangeText(range, true)}</Pill>
                       </div>
                       <p className="mt-1 text-sm text-slate-500">
-                        {formatKr(perWindowOre(bid.priceExVatOre, job.windowCount))}/fönster ({level.deviationPercent >= 0 ? '+' : ''}
-                        {level.deviationPercent} % mot riktpris) · lämnat {formatDateTime(bid.createdAt)}
+                        <span className={LEVEL_TEXT[level.level]}>
+                          {formatKr(perWindowOre(bid.priceExVatOre, job.windowCount))}/fönster ({level.deviationPercent >= 0 ? '+' : ''}
+                          {level.deviationPercent} % mot riktpris)
+                        </span>{' '}
+                        · lämnat {formatDateTime(bid.createdAt)}
                       </p>
                       <p className="mt-2 text-sm text-slate-700">
                         Tider: {slots.map((s) => (s.startsAt > now ? formatSlot(s.startsAt) : `${formatSlot(s.startsAt)} (passerad)`)).join(', ')}
