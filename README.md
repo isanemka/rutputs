@@ -62,7 +62,7 @@ The build has three steps:
 
 1. `quasar build -m ssr` builds the app in SSR mode (`dist/ssr`).
 2. `scripts/prerender.mjs` starts that SSR bundle locally and renders every route in the page registry (`src/data/site-pages.js`) to static HTML in `dist/static` (`/omrade/kista` → `omrade/kista/index.html`). It also writes `404.html`, `sitemap.xml` and `llms.txt`. Each page hydrates in the browser as a normal Quasar app.
-3. `scripts/verify-seo.mjs` checks the built HTML for every URL in `sitemap.xml` and prints a table. The build fails on duplicate titles or descriptions, a canonical that is not the page's own URL, or a page without exactly one `<h1>`.
+3. `scripts/verify-seo.mjs` checks the built HTML for every URL in `sitemap.xml` and prints a table. The build fails on duplicate titles or descriptions, a canonical that is not the page's own URL, a page without exactly one `<h1>`, or an internal link that would redirect or 404 (`http://`, no `www`, `index.html`, a trailing slash, or a path that was not prerendered). The `In` column shows how many other pages link to the page from their main content; area, service and guide pages with fewer than three get a warning.
 
 To check the output locally the way Vercel serves it (clean URLs, `404.html` with HTTP 404):
 
@@ -78,6 +78,8 @@ npm run preview
 - To add a page: add the route in `src/router/routes.ts` and an entry in the registry (area and service pages are added through `src/data/seo-content.js`, guides through `src/data/guides-content.js`). Pages missing from the registry are not prerendered and get a 404 on Vercel.
 - `updatedAt` on each page in `src/data/seo-content.js` (and `updatedAt`/`publishedAt` on guides) becomes `<lastmod>` in `sitemap.xml`. Bump it when a page's content changes meaningfully.
 - Vercel serves `dist/static` (`vercel.json` sets `buildCommand` and `outputDirectory`, which override the dashboard settings). There is no SPA fallback rewrite, so unknown URLs get `404.html` with HTTP 404.
+- Area pages can have a `parent` (Viksjö, Kallhäll and Veddesta → Järfälla). The parent appears in the breadcrumb and the page links up to it, so the parent is the hub page for the municipality.
+- The home page can feature a guide for part of the year (`home.seasonal` in `src/data/seo-content.js`). The prerendered HTML uses the build date (`BUILD_DATE` in `quasar.config.js`); the browser re-checks today's date, so the highlight disappears when the season is over even without a new deploy.
 - Keep `www.rutputs.nu` as the canonical domain.
 - Configure the apex domain `rutputs.nu` to redirect permanently to `www.rutputs.nu` in the Vercel Domains dashboard, since domain-level redirects are managed there.
 

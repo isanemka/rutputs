@@ -37,6 +37,23 @@
         </div>
       </section>
 
+      <section v-if="seasonal && seasonalGuide" class="editorial-panel editorial-panel--solid landing-seasonal">
+        <span class="section-kicker">{{ seasonal.kicker }}</span>
+        <h2 class="section-title">{{ seasonal.heading }}</h2>
+        <p class="section-text">{{ seasonal.text }}</p>
+        <div class="hero-actions q-pt-sm">
+          <q-btn
+            unelevated
+            color="accent"
+            text-color="black"
+            :label="seasonal.linkLabel"
+            :to="'/guide/' + seasonalGuide.slug"
+            class="landing-seasonal__guide"
+          />
+          <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
+        </div>
+      </section>
+
       <section class="section-grid section-grid--two">
         <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">Tydligt upplägg</span>
@@ -83,6 +100,19 @@
           <article class="mini-card">
             <h3 class="mini-card__title">4. Få jobbet gjort</h3>
             <p class="mini-card__text">Vi kommer och putsar med fokus på resultat, ljusinsläpp och ett rent helhetsintryck.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="editorial-panel">
+        <span class="section-kicker">Tjänster</span>
+        <h2 class="section-title">Fönsterputs för lägenhet, villa och företag</h2>
+        <div class="mini-card-grid q-mt-lg landing-services">
+          <article v-for="service in serviceCards" :key="service.to" class="mini-card">
+            <h3 class="mini-card__title">
+              <router-link :to="service.to">{{ service.label }}</router-link>
+            </h3>
+            <p class="mini-card__text">{{ service.text }}</p>
           </article>
         </div>
       </section>
@@ -205,7 +235,8 @@
         <span class="section-kicker">Områden</span>
         <h2 class="section-title">Vi täcker områden där närhet faktiskt gör skillnad</h2>
         <p class="section-text">
-          Vi arbetar i stora delar av Stockholm med extra stark närvaro i norra Stockholm, där vi kan erbjuda kortare restider,
+          Vi har vår bas i <router-link to="/omrade/jarfalla" class="text-accent text-weight-bold">Järfälla</router-link>
+          och arbetar i stora delar av Stockholm med extra stark närvaro i norra Stockholm, där vi kan erbjuda kortare restider,
           snabbare bokning och ett smidigare upplägg för återkommande kunder. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
         </p>
         <div class="area-link-grid q-mt-lg">
@@ -294,12 +325,52 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { areas } from 'src/data/areas';
-import { homeSeo } from 'src/data/seo';
+import { homeSeo, isSeasonActive } from 'src/data/seo';
 import { reviewsData } from 'src/data/reviews';
-import { getGuidesSortedByDate } from 'src/data/guides';
+import { getGuideBySlug, getGuidesSortedByDate } from 'src/data/guides';
+import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
 
 const homeFaqs = homeSeo.faq ?? [];
 const guides = getGuidesSortedByDate();
+
+const seasonal = homeSeo.seasonal;
+const seasonalGuide = seasonal ? getGuideBySlug(seasonal.guide) : undefined;
+
+const house = getPriceRow('house');
+const serviceCards = [
+  {
+    to: '/tjanst/lagenhet-fonsterputs',
+    label: 'Fönsterputs för lägenhet',
+    text: `Etta till fyra, med eller utan inglasad balkong. Från ${formatAmount(MIN_PRICE)}\u00a0kr efter RUT-avdrag.`,
+  },
+  {
+    to: '/tjanst/villa-fonsterputs',
+    label: 'Fönsterputs för villa och radhus',
+    text: house
+      ? `Alla fönster, även spröjs och övervåning. Oftast ${formatRange(house.min, house.max)} efter RUT-avdrag.`
+      : 'Alla fönster, även spröjs och övervåning.',
+  },
+  {
+    to: '/tjanst/abonnemang-fonsterputs',
+    label: 'Abonnemang på fönsterputs',
+    text: 'Återkommande putsning, till exempel vår och höst, utan att du behöver boka om varje gång.',
+  },
+  {
+    to: '/tjanst/varputs',
+    label: 'Vårputs',
+    text: 'Bort med vinterns vägsalt och vårens pollen när ljuset kommer tillbaka.',
+  },
+  {
+    to: '/tjanst/hostputs',
+    label: 'Höstputs',
+    text: 'Rena fönster inför den mörka delen av året, när varje rand syns i det låga ljuset.',
+  },
+  {
+    to: '/foretag',
+    label: 'Fönsterputs för företag',
+    text: 'Kontor, butiker och skyltfönster – enstaka putsningar eller ett fast intervall.',
+  },
+];
 
 const landscapeImages = [
   '/img/25050.webp',
@@ -528,9 +599,24 @@ export default defineComponent({
       transform: `translate3d(0, ${parallaxOffset.value}px, 0) scale(1.08)`,
     }));
 
+    // Rendered from the build date so the prerendered HTML and hydration
+    // agree; re-checked against today's date once mounted, so an old deploy
+    // does not keep showing a season that is over.
+    const seasonActive = ref(!!seasonal && isSeasonActive(seasonal, process.env.BUILD_DATE));
+    onMounted(() => {
+      if (seasonal) {
+        const today = new Date();
+        const isoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        seasonActive.value = isSeasonActive(seasonal, isoToday);
+      }
+    });
+
     const areaLinks = areas;
     return {
       areaLinks,
+      seasonal: computed(() => (seasonActive.value ? seasonal : undefined)),
+      seasonalGuide,
+      serviceCards,
       guides,
       homeFaqs,
       reviewsData,
@@ -708,5 +794,24 @@ export default defineComponent({
   margin: 0;
   font-size: 0.9rem;
   opacity: 0.85;
+}
+
+@media (min-width: 1024px) {
+  .mini-card-grid.landing-services {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.landing-seasonal {
+  border-left: 4px solid var(--q-accent);
+}
+
+.landing-seasonal__guide {
+  max-width: 100%;
+}
+
+.landing-seasonal__guide .q-btn__content {
+  white-space: normal;
+  text-align: left;
 }
 </style>

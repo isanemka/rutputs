@@ -26,6 +26,8 @@ export interface SeoPage {
 export interface AreaDistrict {
   name: string;
   text: string;
+  /** Slug of the district's own area page; the card then links to it. */
+  slug?: string;
 }
 
 export interface AreaSeo {
@@ -35,10 +37,14 @@ export interface AreaSeo {
   prep?: 'i' | 'på';
   /** ISO date of the last meaningful content change; becomes <lastmod> in sitemap.xml. */
   updatedAt: string;
+  /** Slug of the area page this one belongs to, e.g. Viksjö → Järfälla. */
+  parent?: string;
   /** The page title is generated from a template in site-pages.js. */
   description: string;
   /** Hero lead. */
   content: string;
+  /** Extra section for where we are based (Järfälla). */
+  local?: { heading: string; paragraphs: string[] };
   housing: string[];
   districts: AreaDistrict[];
   tips: string[];
@@ -78,8 +84,29 @@ export interface ServiceSeo {
   areas?: string[];
 }
 
+export interface SeasonalHighlight {
+  /** Guide slug to feature. */
+  guide: string;
+  /** Month-day window, inclusive, e.g. '11-15' to '01-06' (may wrap over new year). */
+  from: string;
+  to: string;
+  kicker: string;
+  heading: string;
+  /** Text of the button linking to the guide. */
+  linkLabel: string;
+  text: string;
+}
+
+/** True when the ISO date (YYYY-MM-DD) falls inside the highlight's month-day window. */
+export function isSeasonActive(season: Pick<SeasonalHighlight, 'from' | 'to'>, isoDate: string): boolean {
+  const monthDay = isoDate.slice(5, 10);
+  return season.from <= season.to
+    ? monthDay >= season.from && monthDay <= season.to
+    : monthDay >= season.from || monthDay <= season.to;
+}
+
 interface SiteSeoContent {
-  home: SeoPage;
+  home: SeoPage & { seasonal?: SeasonalHighlight };
   company: SeoPage;
   price: SeoPage;
   privacy: SeoPage;

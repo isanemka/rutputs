@@ -27,6 +27,9 @@
               <template v-if="guide.updatedAt"> · Uppdaterad {{ formattedUpdatedAt }}</template>
               · {{ guide.readingTimeMin }} min läsning · av {{ guide.author }}
             </p>
+            <div class="hero-actions">
+              <q-btn unelevated color="accent" text-color="black" label="Se priser och begär offert" to="/pris" />
+            </div>
           </div>
         </header>
 
@@ -67,9 +70,15 @@
         <section class="cta-band">
           <div class="cta-band__text">
             <h2 class="cta-band__title">Vill du ha en offert?</h2>
-            <p class="cta-band__lead">Fyll i offertformuläret så återkommer vi med ett pris efter RUT-avdrag.</p>
+            <p class="cta-band__lead">
+              Fyll i offertformuläret så återkommer vi med ett fast pris efter RUT-avdrag, eller ring oss om du vill
+              prata om upplägget först.
+            </p>
           </div>
-          <q-btn unelevated color="accent" text-color="black" label="Begär offert" to="/pris" />
+          <div class="hero-actions">
+            <q-btn unelevated color="accent" text-color="black" label="Begär offert" to="/pris" />
+            <q-btn outline color="white" label="Ring 0734-64 46 04" href="tel:+46734644604" />
+          </div>
         </section>
 
         <section

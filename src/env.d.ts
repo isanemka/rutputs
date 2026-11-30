@@ -14,5 +14,7 @@ declare namespace NodeJS {
     NODE_ENV: string;
     VUE_ROUTER_MODE: 'hash' | 'history' | 'abstract' | undefined;
     VUE_ROUTER_BASE: string | undefined;
+    /** YYYY-MM-DD, set in quasar.config.js at build time. */
+    BUILD_DATE: string;
   }
 }

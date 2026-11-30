@@ -6,9 +6,14 @@
 // Fields:
 //   prep         'på' for areas written "på Östermalm" (default "i")
 //   updatedAt    becomes <lastmod> in sitemap.xml – bump on content changes
+//   parent       slug of the area page this one belongs to (Viksjö → Järfälla);
+//                adds a breadcrumb level and a link up to the parent page
 //   content      hero lead
+//   local        optional { heading, paragraphs } section, used where we
+//                are based (Järfälla)
 //   housing      paragraphs about local homes and windows
-//   districts    [{ name, text }] – also used as areaServed in JSON-LD
+//   districts    [{ name, text, slug? }] – also used as areaServed in JSON-LD;
+//                slug links the card to that district's own area page
 //   tips         paragraphs with local, practical advice
 //   priceRows    rows from prices.js, most relevant first
 //   priceNote    what a typical home in the area costs
@@ -18,41 +23,66 @@
 //   faq          area-specific questions (also FAQPage JSON-LD)
 
 const UPDATED = '2026-10-31';
+// Järfälla and its sub-area pages were reworked after the November 2026
+// ranking drop: Järfälla is the hub for the municipality, Viksjö, Kallhäll
+// and Veddesta focus on their own place and link up to it.
+const JARFALLA_UPDATED = '2026-11-30';
 
 const areas = [
   {
     slug: 'jarfalla',
     name: 'Järfälla',
-    updatedAt: UPDATED,
+    updatedAt: JARFALLA_UPDATED,
     description:
-      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Villor, radhus och lägenheter i Jakobsberg, Barkarby och Skälby. Begär en gratis offert.',
+      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Vi har vår bas i Järfälla och putsar i Jakobsberg, Barkarby, Viksjö och Kallhäll. Begär offert.',
     content:
-      'Järfälla har allt från villakvarter i Skälby och Viksjö till flerbostadshus i Jakobsberg och helt nya kvarter i Barkarbystaden. Vi putsar fönster i hela kommunen – i lägenheter, radhus, villor och lokaler – med fast pris och RUT-avdrag direkt på fakturan.',
+      'Rutputs har sin bas i Järfälla, och här erbjuder vi fönsterputsning i hela kommunen – från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Vi putsar fönster i lägenheter, radhus, villor och lokaler, med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputs med bas i Järfälla',
+      paragraphs: [
+        'Järfälla är vår hemmakommun. Härifrån putsar vi fönster åt privatpersoner och företag i hela kommunen, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Eftersom vi ofta redan arbetar i området är det enkelt att hitta en tid som passar, och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
+        'Bokar du tillsammans med en granne samma dag får ni båda rabatt. Det passar bra i Järfällas radhusområden och bostadsrättsföreningar, där många har likadana fönster och vill ha rent till samma säsong.',
+      ],
+    },
     housing: [
       'Bostäderna i Järfälla är blandade. Runt Jakobsbergs centrum dominerar flerbostadshus från 1960- och 70-talen, med stora vardagsrumsfönster och balkonger som ofta är inglasade. I Barkarbystaden har de nya husen stora glaspartier och fönster från golv till tak, som blir smutsiga snabbt i ett område där det fortfarande byggs.',
       'I villa- och radhusområdena, som Skälby, Viksjö och Kallhäll, är det vanligt med spröjsade fönster, altandörrar och uterum. Där tar vi med stege och putsar även fönstren på övervåningen som är svåra att nå själv.',
+      'Många hem i Järfälla har något extra som påverkar putsningen: en inglasad balkong i Jakobsberg, ett uterum i Skälby eller stora glaspartier mot Mälaren i Kallhäll och Görväln. Berätta om sådant i förfrågan, så räknar vi med det i offerten från början och priset stämmer när vi kommer.',
     ],
     districts: [
       { name: 'Jakobsberg', text: 'Lägenheter och radhus runt centrum och pendeltågsstationen, ofta med inglasade balkonger.' },
       { name: 'Barkarby', text: 'Nya flerbostadshus i Barkarbystaden med stora glaspartier, där byggdamm gör att fönstren behöver putsas oftare.' },
       { name: 'Skälby', text: 'Villakvarter och radhus med trädgårdar, ofta med spröjs och altanpartier.' },
+      { name: 'Viksjö', slug: 'viksjo', text: 'Radhus, kedjehus och villor från 1970-talet med mycket grönska nära Görväln.' },
+      { name: 'Kallhäll', slug: 'kallhall', text: 'Villor och radhus mot Mälaren och Stäket, och lägenheter nära pendeltåget.' },
+      { name: 'Veddesta', slug: 'veddesta', text: 'Verksamhetsområdet där vi putsar skyltfönster, kontor och entréer åt företag.' },
     ],
     tips: [
       'Pollen från björk och tall lägger sig på rutorna på våren, och i områden där det byggs – som Barkarby – kommer byggdamm ovanpå det. Många i Järfälla väljer därför att putsa både vår och höst.',
       'Har du flyttat in i en nyproduktion kan det vara bra att vänta med en grundlig putsning tills byggarbetena närmast ditt hus är klara, annars kommer dammet snabbt tillbaka.',
+      'I flerbostadshusen i Jakobsberg och Barkarby putsar vi fönster som går att öppna eller vända inåt från insidan, och inglasade balkonger från balkongen. Fasta fönster högt upp som inte går att nå säkert med stege kan vi inte putsa på utsidan – skriv om du har sådana i förfrågan, så säger vi direkt vad som går att göra.',
+      'Med ett abonnemang lägger vi upp fasta tillfällen, till exempel vår och höst, så att du slipper boka om varje gång. Det är ett vanligt upplägg för villor och radhus i Skälby och Viksjö.',
     ],
     priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
     priceNote:
       'I Järfälla putsar vi både lägenheter och hus. En tvåa i Jakobsberg kostar oftast 499–799 kr efter RUT-avdrag, medan en villa i Skälby eller Viksjö brukar hamna på 799–2 199 kr beroende på antal fönster och spröjs.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
     company: true,
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: [
+      'fonsterputs-infor-jul-och-vinter',
+      'hur-ofta-ska-man-putsa-fonster',
+      'hur-tvattar-man-inglasade-balkonger',
+      'rut-avdrag-fonsterputs-2026',
+    ],
     nearbyAreas: [
       { name: 'Viksjö', slug: 'viksjo' },
       { name: 'Kallhäll', slug: 'kallhall' },
       { name: 'Veddesta', slug: 'veddesta' },
       { name: 'Hässelby', slug: 'hasselby' },
+      { name: 'Spånga', slug: 'spanga' },
+      { name: 'Kista', slug: 'kista' },
       { name: 'Sollentuna', slug: 'sollentuna' },
+      { name: 'Upplands Väsby', slug: 'upplands-vasby' },
     ],
     faq: [
       {
@@ -61,6 +91,16 @@ const areas = [
           'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa 799–2 199 kr. Du får ett fast pris i offerten utifrån antal fönster och vad som ska putsas.',
         linkLabel: 'Se prislistan',
         linkTo: '/pris',
+      },
+      {
+        question: 'Finns ni lokalt i Järfälla?',
+        answer:
+          'Ja. Rutputs har sin bas i Järfälla och putsar fönster i hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta.',
+        links: [
+          { label: 'Fönsterputs i Viksjö', to: '/omrade/viksjo' },
+          { label: 'Fönsterputs i Kallhäll', to: '/omrade/kallhall' },
+          { label: 'Fönsterputs i Veddesta', to: '/omrade/veddesta' },
+        ],
       },
       {
         question: 'Putsar ni fönster i nybyggda lägenheter i Barkarbystaden?',
@@ -81,24 +121,40 @@ const areas = [
         linkLabel: 'Läs om abonnemang',
         linkTo: '/tjanst/abonnemang-fonsterputs',
       },
+      {
+        question: 'Kan flera i samma förening eller radhuslänga boka samtidigt?',
+        answer:
+          'Ja. När du och en granne bokar samma dag i samma område får ni båda rabatt. Skriv grannarnas adresser i förfrågan så planerar vi ett gemensamt besök.',
+        linkLabel: 'Begär offert',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni fönster åt företag i Järfälla?',
+        answer:
+          'Ja, vi putsar skyltfönster, kontor och entréer åt företag i hela Järfälla, till exempel i Veddesta och Barkarby. RUT-avdrag gäller inte för företag, så företag får en offert utan avdrag.',
+        links: [
+          { label: 'Fönsterputs för företag', to: '/foretag' },
+          { label: 'Fönsterputs i Veddesta', to: '/omrade/veddesta' },
+        ],
+      },
     ],
   },
   {
     slug: 'viksjo',
     name: 'Viksjö',
-    updatedAt: UPDATED,
+    parent: 'jarfalla',
+    updatedAt: JARFALLA_UPDATED,
     description:
-      'Fönsterputs i Viksjö från 499 kr efter RUT-avdrag. Vi putsar villor och radhus i hela Viksjö, nära Jakobsberg. Begär en gratis offert idag.',
+      'Fönsterputs i Viksjö från 499 kr efter RUT-avdrag. Vi putsar radhus, kedjehus och villor i Viksjö och Görväln. Begär en gratis offert idag.',
     content:
       'Viksjö är ett av Järfällas största villa- och radhusområden, byggt till stor del på 1970-talet med mycket grönska och nära Görvälns naturreservat. Vi putsar fönster i villor, radhus och lägenheter i hela Viksjö, med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
       'Bebyggelsen i Viksjö är till stor del radhus, kedjehus och villor från 1970-talet. Husen har ofta stora fönsterpartier mot trädgården, altandörrar och fönster i två plan. Många har bytt till nyare fönster, men det finns också gott om äldre kopplade fönster som behöver putsas mellan glasen.',
-      'Runt Viksjö centrum finns även flerbostadshus med lägenheter och balkonger. Där putsar vi lägenhetsfönster och inglasade balkonger på samma sätt som i övriga Järfälla.',
+      'Runt Viksjö centrum finns även flerbostadshus med lägenheter och balkonger. Där putsar vi lägenhetsfönster och inglasade balkonger, med samma fasta pris som för andra lägenheter.',
     ],
     districts: [
       { name: 'Viksjö centrum', text: 'Lägenheter och radhus närmast centrum, med balkonger och uteplatser.' },
       { name: 'Görväln', text: 'Villor och hus nära Mälaren och naturreservatet, där fönster mot vattnet får mer väder.' },
-      { name: 'Jakobsberg', text: 'Grannområdet mot pendeltåget, med lägenheter, radhus och villor.' },
     ],
     tips: [
       'Viksjö är grönt, och träd nära husen gör att fönstren får mer pollen, kåda och fågelspillning än i stan. Fönster som vetter mot skog får ofta ett tunt grått lager under hösten.',
@@ -146,11 +202,12 @@ const areas = [
   {
     slug: 'kallhall',
     name: 'Kallhäll',
-    updatedAt: UPDATED,
+    parent: 'jarfalla',
+    updatedAt: JARFALLA_UPDATED,
     description:
       'Fönsterputs i Kallhäll från 499 kr efter RUT-avdrag. För villor, radhus och lägenheter i Kallhäll och Stäket. Begär en gratis offert idag.',
     content:
-      'Kallhäll ligger i norra Järfälla mot Mälaren, med villor och radhus närmast vattnet och lägenheter nära pendeltågsstationen. Vi putsar fönster i hela Kallhäll och Stäket, med fast pris och RUT-avdrag direkt på fakturan.',
+      'Kallhäll ligger i norra Järfälla mot Mälaren, med villor och radhus närmast vattnet och lägenheter nära pendeltågsstationen. Vi erbjuder fönsterputsning i hela Kallhäll och Stäket, med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
       'Runt Kallhälls station och centrum finns flerbostadshus med hyres- och bostadsrätter, medan villor och radhus tar över längre ut mot Mälaren och Stäket. Husen nära vattnet har ofta stora fönster för utsikten, och de fönstren är också de som utsätts mest för väder och vind.',
       'I villaområdena är det vanligt med spröjsade fönster, burspråk och fönster på övervåningen. Vi har med stege och kan putsa fönster som är svåra att nå själv, både ut- och insida.',
@@ -168,7 +225,7 @@ const areas = [
     priceNote:
       'I Kallhäll putsar vi både villor och lägenheter. En villa nära Mälaren kostar oftast 799–2 199 kr efter RUT-avdrag och en lägenhet nära stationen från 499 kr.',
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'hostputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger'],
+    guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger'],
     nearbyAreas: [
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Viksjö', slug: 'viksjo' },
@@ -205,19 +262,18 @@ const areas = [
   {
     slug: 'veddesta',
     name: 'Veddesta',
-    updatedAt: UPDATED,
+    parent: 'jarfalla',
+    updatedAt: JARFALLA_UPDATED,
     description:
-      'Fönsterputs i Veddesta, Järfälla. Skyltfönster och kontor för företag, och lägenheter från 499 kr efter RUT-avdrag för privatpersoner. Begär offert.',
+      'Fönsterputs i Veddesta: skyltfönster, kontor och entréer för företag, och lägenheter från 499 kr efter RUT-avdrag för privatpersoner. Begär offert.',
     content:
-      'Veddesta är Järfällas stora verksamhetsområde mellan Jakobsberg och Barkarby. Vi putsar skyltfönster, kontorsfönster och entréer åt företag i Veddesta, och fönster i lägenheter och hus i bostadskvarteren runt omkring – med RUT-avdrag för privatpersoner.',
+      'Veddesta är ett stort verksamhetsområde mellan Jakobsberg och Barkarby, med kontor, butiker, bilhallar och lager. Vi putsar skyltfönster, kontorsfönster och entréer åt företag i Veddesta, och fönster i lägenheterna i kvarteren intill – med RUT-avdrag för privatpersoner.',
     housing: [
       'I Veddesta finns kontor, butiker, bilhallar, lager och verkstäder, ofta med stora glaspartier mot gatan. Rena skyltfönster och entréer gör stor skillnad för hur en verksamhet uppfattas, och för många företag passar ett återkommande upplägg med fasta intervall.',
-      'Runt Veddesta finns också bostäder, och närmast Barkarby och Jakobsberg växer nya flerbostadshus fram. För privatpersoner putsar vi lägenhetsfönster och inglasade balkonger med RUT-avdrag, precis som i övriga Järfälla.',
+      'I kvarteren runt Veddesta finns också bostäder, och nya flerbostadshus växer fram. För privatpersoner putsar vi lägenhetsfönster och inglasade balkonger med RUT-avdrag.',
     ],
     districts: [
       { name: 'Veddesta', text: 'Verksamhetsområdet med kontor, butiker och lager – vi putsar skyltfönster och entréer.' },
-      { name: 'Barkarby', text: 'Nya bostadskvarter och handel nära Barkarby station.' },
-      { name: 'Jakobsberg', text: 'Lägenheter och radhus på andra sidan, nära pendeltåget.' },
     ],
     tips: [
       'Verksamheter längs de större vägarna får snabbt ett lager av vägdamm på fönstren, särskilt under vintern när det saltas och sandas. För butiker och bilhallar brukar det löna sig att putsa skyltfönstren oftare än övriga fönster.',
@@ -243,6 +299,11 @@ const areas = [
           'Ja, vi putsar skyltfönster, entrédörrar och kontorsfönster åt företag i Veddesta. Du kan välja enstaka putsningar eller ett återkommande upplägg.',
         linkLabel: 'Fönsterputs för företag',
         linkTo: '/foretag',
+      },
+      {
+        question: 'Hur ofta behöver skyltfönster putsas?',
+        answer:
+          'Det beror på läget. Butiker och bilhallar vid de större vägarna behöver ofta putsa utsidan av skyltfönstren betydligt oftare än övriga fönster, medan kontorsfönster brukar räcka med ett par gånger om året. Vi lägger upp intervallen efter vilka fönster som syns mest.',
       },
       {
         question: 'Gäller RUT-avdraget för företag?',
@@ -850,6 +911,7 @@ const areas = [
       { name: 'Täby', slug: 'taby' },
       { name: 'Kista', slug: 'kista' },
       { name: 'Järfälla', slug: 'jarfalla' },
+      { name: 'Enebyberg', slug: 'enebyberg' },
     ],
     faq: [
       {

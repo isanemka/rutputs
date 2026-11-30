@@ -9,6 +9,7 @@
         <p class="section-text text-center q-mx-auto price-intro-panel__text">
           Fönsterputs hos Rutputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rum och kök kostar
           oftast 499–799 kr, en trea eller fyra 699–1 199 kr och en normalstor villa 799–2 199 kr.
+          Utan RUT-avdrag är priset det dubbla: 998–1 598 kr för en etta eller tvåa och 1 598–4 398 kr för en villa.
         </p>
         <p class="section-text text-center q-mx-auto price-intro-panel__text">
           Priset är fast och bestäms av hur många fönster du har, vilka sidor som ska putsas och om fönstren har

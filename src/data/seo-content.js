@@ -2,13 +2,26 @@ import areas from './areas-content.js';
 
 const siteSeoContent = {
   home: {
-    updatedAt: '2026-10-31',
-    title: 'Fönsterputs Stockholm — Från 499 kr | Boka med RUT-avdrag',
+    updatedAt: '2026-11-30',
+    title: 'Fönsterputs Stockholm – från 499 kr med RUT-avdrag | Rutputs',
     description:
-      '✓ Professionell fönsterputs i Stockholm från 499 kr ✓ RUT-avdrag 50% ✓ Boka enkelt online. Vi putsar fönster i hela Stockholmsområdet.',
+      'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
     bodyTitle: 'Fönsterputs i Stockholm',
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
+    // Seasonal highlight on the home page, shown between the month-day
+    // `from` and `to` (inclusive, may wrap over new year). Checked against
+    // the build date for the prerendered HTML and against today's date in
+    // the browser, so it disappears even without a new deploy.
+    seasonal: {
+      guide: 'fonsterputs-infor-jul-och-vinter',
+      from: '11-15',
+      to: '01-06',
+      kicker: 'Inför jul och nyår',
+      heading: 'Rena fönster till advent, jul och nyår',
+      linkLabel: 'Fönsterputs inför jul och nyår',
+      text: 'I december står solen lågt och varje rand syns i fönstren. Läs när du ska putsa inför helgerna och vad som går att göra vid minusgrader – och begär offert i god tid före jul.',
+    },
     faq: [
       {
         question: 'Vad kostar fönsterputsning med RUT-avdrag?',
@@ -114,10 +127,10 @@ const siteSeoContent = {
     ],
   },
   price: {
-    updatedAt: '2026-10-31',
-    title: 'Fönsterputs pris Stockholm 2026 – vad kostar det? | Rutputs',
+    updatedAt: '2026-11-30',
+    title: 'Fönsterputs pris Stockholm – priser med RUT-avdrag | Rutputs',
     description:
-      'Vad kostar fönsterputs i Stockholm? Lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Fast pris inkl. moms – se pristabellen och begär offert.',
+      'Vad kostar fönsterputs i Stockholm? Lägenhet 499–1 199 kr och villa 799–2 199 kr efter RUT-avdrag. Fast pris inkl. moms – se prislistan och begär offert.',
     bodyTitle: 'Vad kostar fönsterputs i Stockholm?',
     bodyIntro:
       'Fönsterputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rok kostar oftast 499–799 kr, en trea eller fyra 699–1 199 kr och en normalstor villa 799–2 199 kr.',
@@ -225,7 +238,7 @@ const siteSeoContent = {
           ],
         },
       ],
-      guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
       areas: ['bromma', 'danderyd', 'djursholm', 'taby', 'sollentuna', 'lidingo', 'viksjo', 'enebyberg', 'hasselby', 'nacka'],
       benefits: [
         'Fast pris efter antal fönster – en normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag.',
@@ -455,7 +468,7 @@ const siteSeoContent = {
         },
       ],
       company: true,
-      guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'danderyd', 'lidingo', 'solna', 'ostermalm'],
       benefits: [
         'Spara tid – vi bokar in nästa tillfälle automatiskt.',
