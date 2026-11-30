@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { DB, Executor } from '@/db';
 import { cleaners, loginCodes, sessions, users, type User } from '@/db/schema';
+import { LOGIN_CODE_TTL_MINUTES } from './constants';
 import { randomCode, randomToken, sha256 } from './crypto';
 import { env } from './env';
 import { FlowError, quietHours } from './notify';
@@ -17,7 +18,6 @@ import { normalizePhone } from './validation';
 
 export const SESSION_COOKIE = 'rp_session';
 export const SESSION_DAYS = 30;
-const CODE_TTL_MINUTES = 10;
 const MAX_CODES_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
 
@@ -70,7 +70,7 @@ export async function requestLoginCode(db: DB, phoneInput: string, now = new Dat
     await tx.insert(loginCodes).values({
       phone,
       codeHash: codeHash(phone, code),
-      expiresAt: new Date(now.getTime() + minutes(CODE_TTL_MINUTES)),
+      expiresAt: new Date(now.getTime() + minutes(LOGIN_CODE_TTL_MINUTES)),
       createdAt: now,
     });
     return queueMessage(

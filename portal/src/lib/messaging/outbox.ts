@@ -1,12 +1,49 @@
-import { and, asc, eq, inArray, lt, lte, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { Executor } from '@/db';
-import { messages, type MessageChannel } from '@/db/schema';
+import { jobs, messages, type JobStatus, type MessageChannel } from '@/db/schema';
+import { LOGIN_CODE_TTL_MINUTES } from '../constants';
 import { getSettings } from '../settings';
 import { minutes, nextAllowedSendTime, type QuietHours } from '../time';
 import { sendEmail, sendSms } from './drivers';
 
 /** SMS som får gå ut även under tysta timmar. */
 export const URGENT_SMS_KINDS = ['login_code'];
+
+/**
+ * Påminnelser och larm som bara stämmer så länge jobbet är i ett visst läge.
+ * Ligger de kvar i kön (t.ex. till kl 07) när läget har ändrats skickas de inte.
+ */
+const KIND_REQUIRES_STATUS: Record<string, JobStatus[]> = {
+  cleaner_invitation: ['new', 'awaiting_bids', 'offer_sent', 'needs_new_times'],
+  cleaner_invitation_email: ['new', 'awaiting_bids', 'offer_sent', 'needs_new_times'],
+  cleaner_bid_reminder: ['awaiting_bids'],
+  admin_no_bids: ['awaiting_bids'],
+  customer_offer_reminder: ['offer_sent'],
+  cleaner_day_before: ['booked'],
+  customer_day_before: ['booked'],
+  cleaner_completion_reminder: ['booked'],
+  admin_completion_overdue: ['booked'],
+};
+
+/** Skäl att inte skicka ett meddelande som står på tur, eller null om det ska skickas. */
+async function obsoleteReason(db: Executor, m: typeof messages.$inferSelect, current: Date): Promise<string | null> {
+  if (m.kind === 'login_code') {
+    // En kod som gått ut, eller som ersatts av en nyare (bara den senaste gäller), är oanvändbar.
+    if (current.getTime() - m.createdAt.getTime() > minutes(LOGIN_CODE_TTL_MINUTES)) return 'Koden hann gå ut innan den kunde skickas';
+    const [newer] = await db
+      .select({ id: messages.id })
+      .from(messages)
+      .where(and(eq(messages.kind, 'login_code'), eq(messages.recipient, m.recipient), gt(messages.id, m.id)))
+      .limit(1);
+    if (newer) return 'Ersatt av en nyare kod';
+  }
+  const required = KIND_REQUIRES_STATUS[m.kind];
+  if (required && m.jobId) {
+    const [job] = await db.select({ status: jobs.status }).from(jobs).where(eq(jobs.id, m.jobId));
+    if (job && !required.includes(job.status)) return `Inte längre aktuellt (jobbet är ${job.status})`;
+  }
+  return null;
+}
 
 export interface QueueInput {
   channel: MessageChannel;
@@ -44,6 +81,9 @@ export async function queueMessage(db: Executor, input: QueueInput, now: Date, q
       jobId: input.jobId ?? null,
       cleanerId: input.cleanerId ?? null,
       sendAfter,
+      // Samma klocka som resten av flödet (inte databasens), så att t.ex. en
+      // inloggningskods ålder räknas rätt.
+      createdAt: now,
     })
     .returning({ id: messages.id, sendAfter: messages.sendAfter });
   return row;
@@ -128,6 +168,12 @@ export async function processOutbox(
       .where(and(eq(messages.id, id), eq(messages.status, 'queued'), lte(messages.sendAfter, now)))
       .returning();
     if (!claimed) continue;
+
+    const reason = await obsoleteReason(db, claimed, current);
+    if (reason) {
+      await db.update(messages).set({ status: 'cancelled', error: reason }).where(eq(messages.id, id));
+      continue;
+    }
 
     try {
       const result =

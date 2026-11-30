@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { DB, Executor } from '@/db';
-import { cleanerInvites, cleaners, users, type CleanerServices } from '@/db/schema';
+import { cleanerInvites, cleaners, jobInvitations, users, type CleanerServices } from '@/db/schema';
 import { parseToken, randomSalt, verifyToken } from './crypto';
 import { FlowError, notifyAdmins, quietHours } from './notify';
 import { queueMessage } from './messaging/outbox';
@@ -179,6 +179,18 @@ export async function setCleanerStatus(
       })
       .where(eq(cleaners.id, cleanerId))
       .returning();
+
+    if (status === 'rejected') {
+      // Gamla SMS-länkar ska sluta fungera: byt salt på putsarens förfrågningar
+      // och stäng de som fortfarande är öppna.
+      const invs = await tx.select().from(jobInvitations).where(eq(jobInvitations.cleanerId, cleanerId));
+      for (const inv of invs) {
+        await tx
+          .update(jobInvitations)
+          .set({ tokenSalt: randomSalt(), status: ['pending', 'bid'].includes(inv.status) ? 'withdrawn' : inv.status })
+          .where(eq(jobInvitations.id, inv.id));
+      }
+    }
 
     if (status === 'active' && !current.approvedAt) {
       await queueMessage(

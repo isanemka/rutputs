@@ -1,9 +1,11 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
 import { bids, cleaners, customers, jobInvitations, jobs, loginCodes, messages, properties, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
 import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
+import { tpl } from '@/lib/templates';
+import { invitationLink } from '@/lib/urls';
 import { decryptPii } from '@/lib/crypto';
 import {
   adminStep,
@@ -243,10 +245,17 @@ describe('hela flödet', () => {
     const result = await processOutbox(db, at('2026-12-05', '12:00'), { limit: 500 });
     expect(result.failed).toBe(0);
     const all = await db.select().from(messages);
-    // Offertutskick som ännu låg i kön när kunden bokade stoppades; allt annat har gått iväg.
-    const cancelled = all.filter((m) => m.status === 'cancelled');
-    expect(new Set(cancelled.map((m) => m.kind))).toEqual(new Set(['customer_offer', 'customer_offer_email', 'customer_offer_reminder']));
+    // I testet skickas inget förrän nu, så allt som hunnit bli inaktuellt stoppas:
+    // offertutskick när kunden bokade, och påminnelser/förfrågningar när jobbet bytt läge.
     expect(all.filter((m) => m.status !== 'sent' && m.status !== 'cancelled')).toHaveLength(0);
+    const cancelled = all.filter((m) => m.status === 'cancelled');
+    // Offertutskick stoppas vid bokning, påminnelser om klarmarkering vid klarmarkering.
+    const offerKinds = ['customer_offer', 'customer_offer_email', 'customer_offer_reminder', 'cleaner_completion_reminder', 'admin_completion_overdue'];
+    const unexpected = cancelled.filter((m) => !offerKinds.includes(m.kind) && !(m.error ?? '').startsWith('Inte längre aktuellt'));
+    expect(unexpected.map((m) => `${m.kind}: ${m.error}`)).toEqual([]);
+    // Bekräftelser och tack till kunden har gått iväg.
+    expect(all.find((m) => m.kind === 'customer_booked' && m.jobId === jobId)?.status).toBe('sent');
+    expect(all.find((m) => m.kind === 'customer_thanks' && m.jobId === jobId)?.status).toBe('sent');
   });
 
   async function inviteOf(cleanerId: number) {
@@ -557,5 +566,83 @@ describe('missade fynd från granskningen', () => {
     // Utan Google-nyckel blir ett nytt försök "disabled" – det visar att uppslaget gjordes om.
     expect((await ensureFreshGeocode(db, failed, at('2027-01-08', '12:05'))).geocodeStatus).toBe('error');
     expect((await ensureFreshGeocode(db, failed, at('2027-01-08', '12:20'))).geocodeStatus).toBe('disabled');
+  });
+});
+
+describe('fjärde granskningen', () => {
+  it('två likadana förfrågningar samtidigt blir ett jobb', async () => {
+    const T = at('2027-01-10', '10:00');
+    const input = { ...intake, phone: '073-212 12 12', street: 'Samtidigvägen 1' };
+    const [a, b] = await Promise.all([createJobFromIntake(db, input, T), createJobFromIntake(db, input, T)]);
+    expect(a.jobId).toBe(b.jobId);
+    expect([a.duplicate, b.duplicate].sort()).toEqual([false, true]);
+  });
+
+  it('en avvisad putsares SMS-länkar slutar fungera', async () => {
+    const T = at('2027-01-10', '11:00');
+    const { invite } = await createCleanerInvite(db, { name: 'X', phone: null, email: null, sendSms: false }, T);
+    const c = await submitOnboarding(db, invite.id, { ...baseCleaner, phone: '070-555 12 34', email: 'x@example.com', coversAllAreas: true, postalPrefixes: [] }, T);
+    await setCleanerStatus(db, c.id, 'active', { fSkattVerified: true }, T);
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-222 12 12', street: 'Avvisadvägen 1' }, T);
+    const [inv] = await db.select().from(jobInvitations).where(and(eq(jobInvitations.jobId, jobId), eq(jobInvitations.cleanerId, c.id)));
+    const token = invitationLink(inv).split('/j/')[1];
+    expect(await getInvitationByToken(db, token)).not.toBeNull();
+    await setCleanerStatus(db, c.id, 'rejected', {}, T);
+    expect(await getInvitationByToken(db, token)).toBeNull();
+    const [after] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, inv.id));
+    expect(after.status).toBe('withdrawn');
+  });
+
+  it('inloggningskoder som gått ut eller ersatts skickas inte', async () => {
+    const [old, newer] = await db
+      .insert(messages)
+      .values([
+        { channel: 'sms', recipient: '+46707777777', body: 'Din kod: 111111', kind: 'login_code', sendAfter: at('2027-01-10', '11:55'), createdAt: at('2027-01-10', '11:40') },
+        { channel: 'sms', recipient: '+46707777778', body: 'Din kod: 222222', kind: 'login_code', sendAfter: at('2027-01-10', '11:55'), createdAt: at('2027-01-10', '11:58') },
+      ])
+      .returning();
+    const [newest] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: '+46707777778', body: 'Din kod: 333333', kind: 'login_code', sendAfter: at('2027-01-10', '12:30'), createdAt: at('2027-01-10', '11:59') })
+      .returning();
+    await processOutbox(db, at('2027-01-10', '12:00'), { ids: [old.id, newer.id] });
+    const rows = await db.select().from(messages).where(inArray(messages.id, [old.id, newer.id, newest.id]));
+    expect(rows.find((r) => r.id === old.id)?.status).toBe('cancelled'); // gått ut
+    expect(rows.find((r) => r.id === newer.id)?.status).toBe('cancelled'); // ersatt
+    expect(rows.find((r) => r.id === newest.id)?.status).toBe('queued');
+  });
+
+  it('påminnelser som inte längre stämmer med jobbets läge skickas inte, och klarmarkering stoppar påminnelsen', async () => {
+    const T = at('2027-01-11', '10:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-232 32 32', street: 'Lägesvägen 1' }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 150000, slots: [at('2027-01-11', '15:00')] }, T);
+    await sendOffer(db, jobId, bidId, { markupOre: 30000 }, T);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const slot = (await getCleanerJobView(db, inv.id, T)).slots[0];
+    await confirmBooking(db, jobId, { offerRevision: job.offerSentAt!.getTime(), slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, T);
+    // Påminnelse om klarmarkering köas 22:00 → skjuts till 07:00.
+    await runScheduler(db, at('2027-01-11', '22:00'));
+    const [reminder] = await msgs({ kind: 'cleaner_completion_reminder', jobId });
+    expect(reminder.status).toBe('queued');
+    await markDone(db, jobId, { workedMinutes: 90 }, 'admin', at('2027-01-11', '22:30'));
+    expect((await db.select().from(messages).where(eq(messages.id, reminder.id)))[0].status).toBe('cancelled');
+    // Och en köad dagen-innan-påminnelse för ett klart jobb stoppas vid utskick.
+    const [stale] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: '+46709990000', body: 'x', kind: 'customer_day_before', jobId, sendAfter: at('2027-01-12', '07:00') })
+      .returning();
+    await processOutbox(db, at('2027-01-12', '07:01'), { ids: [stale.id] });
+    const [s2] = await db.select().from(messages).where(eq(messages.id, stale.id));
+    expect(s2.status).toBe('cancelled');
+    expect(s2.error).toContain('Inte längre aktuellt');
+  });
+
+  it('påminnelserna säger datum i stället för "imorgon"', () => {
+    const start = at('2027-01-14', '09:00');
+    const summary = { id: 1001, windowCount: 10, cleaningSides: 'all' as const, hasSprojs: false, propertyType: 'house' as const, city: 'Bromma' };
+    expect(tpl.customerDayBefore(start)).not.toContain('imorgon');
+    expect(tpl.customerDayBefore(start)).toContain('tor 14 jan kl 09:00');
+    expect(tpl.cleanerDayBefore(summary, { start, street: 'Gatan 1' }, 'x')).toContain('tor 14 jan kl 09:00');
   });
 });

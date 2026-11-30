@@ -102,7 +102,7 @@ async function sendToPortal(requestLabel, payload) {
 
   if (!url || !secret) {
     console.error(`${requestLabel} portal skipped: missing PORTAL_INTAKE_URL or PORTAL_INTAKE_SECRET`);
-    return { ok: false, jobId: null };
+    return { ok: false, jobId: null, invited: 0, duplicate: false };
   }
 
   const controller = new AbortController();
@@ -119,21 +119,40 @@ async function sendToPortal(requestLabel, payload) {
     if (!response.ok) {
       const body = await response.text().catch(() => '');
       console.error(`${requestLabel} portal rejected`, { status: response.status, body: body.slice(0, 500) });
-      return { ok: false, jobId: null };
+      return { ok: false, jobId: null, invited: 0, duplicate: false };
     }
 
     const json = await response.json().catch(() => ({}));
     console.info(`${requestLabel} portal accepted`, { jobId: json.jobId, invited: json.invited });
-    return { ok: true, jobId: json.jobId ?? null };
+    return { ok: true, jobId: json.jobId ?? null, invited: Number(json.invited) || 0, duplicate: Boolean(json.duplicate) };
   } catch (error) {
     console.error(`${requestLabel} portal failed`, {
       message: error instanceof Error ? error.message : String(error),
       timedOut: error instanceof Error && error.name === 'AbortError',
     });
-    return { ok: false, jobId: null };
+    return { ok: false, jobId: null, invited: 0, duplicate: false };
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+/**
+ * Mottagen i portalen betyder inte att den gått till någon putsare: utan
+ * automatiska utskick, eller utan putsare i området, väntar jobbet på dig.
+ */
+function portalStatusLine(portal, adminLink) {
+  const link = adminLink ? `: ${adminLink}` : '.';
+  if (!portal.ok) return 'OBS: Förfrågan kom INTE in i portalen – hantera den manuellt.';
+  if (portal.duplicate) return `Samma förfrågan kom redan in för en stund sedan, inget nytt jobb skapades${link}`;
+  if (portal.invited > 0) return `Mottagen i portalen och skickad till ${portal.invited} putsare${link}`;
+  return `Mottagen i portalen men INTE skickad till någon putsare – välj putsare i portalen${link}`;
+}
+
+function portalSubject(portal) {
+  if (!portal.ok) return 'Ny förfrågan – hantera manuellt';
+  const ref = portal.jobId ? ` #${portal.jobId}` : '';
+  if (portal.duplicate) return `Ny förfrågan${ref} (dubblett)`;
+  return portal.invited > 0 ? `Ny förfrågan${ref}` : `Ny förfrågan${ref} – välj putsare`;
 }
 
 function portalAdminLink(jobId) {
@@ -218,9 +237,7 @@ export default async function handleKontaktRequest(req, res) {
   const detailedMessage = [
     'Ny offertförfrågan från Rutputs.',
     '',
-    portal.ok
-      ? `Skickad till putsarna via portalen${adminLink ? `: ${adminLink}` : '.'}`
-      : 'OBS: Förfrågan kom INTE in i portalen – hantera den manuellt.',
+    portalStatusLine(portal, adminLink),
     '',
     `Namn: ${parsed.data.name}`,
     `E-post: ${parsed.data.email}`,
@@ -236,11 +253,7 @@ export default async function handleKontaktRequest(req, res) {
       : 'Kundens meddelande: -',
   ].join('\n');
 
-  const emailed = await sendEmailCopy(
-    requestLabel,
-    portal.ok ? `Ny förfrågan${portal.jobId ? ` #${portal.jobId}` : ''}` : 'Ny förfrågan – hantera manuellt',
-    detailedMessage
-  );
+  const emailed = await sendEmailCopy(requestLabel, portalSubject(portal), detailedMessage);
 
   if (!portal.ok && !emailed) {
     return res.status(502).json({ ok: false, error: 'Kunde inte skicka förfrågan just nu' });

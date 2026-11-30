@@ -59,7 +59,7 @@ export function summarize(job: Job, property: Property): JobSummary {
  * Låser jobbets rad (SELECT … FOR UPDATE) i en transaktion. Allt som ändrar
  * bud, offert eller bokning tar låset först, så att de inte kan korsa varandra.
  */
-async function lockJob(tx: Tx, jobId: number) {
+export async function lockJob(tx: Tx, jobId: number) {
   const [row] = await tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)).for('update');
   if (!row) throw new FlowError('Jobbet finns inte');
 }
@@ -131,6 +131,10 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
   const settings = await getSettings(db);
 
   const created = await db.transaction(async (tx) => {
+    // Likadana förfrågningar som kommer samtidigt (dubbelklick, omförsök) tar
+    // samma transaktionslås och hanteras efter varandra, så att den andra hittar
+    // den första kunden och jobbet och blir en dubblett i stället för ett nytt jobb.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`intake:${phone}:${input.email.toLowerCase()}`}))`);
     // Formuläret är öppet för alla, så en befintlig kund återanvänds bara när
     // både telefon och e-post stämmer, och kundens uppgifter skrivs aldrig
     // över. Annars kunde den som känner till ett nummer byta e-post på en
@@ -319,12 +323,21 @@ async function sendInvitationsLocked(tx: Tx, jobId: number, cleanerIds: number[]
   return created;
 }
 
+/**
+ * Förfrågan bakom en SMS-länk. Används av både sidan och dess actions.
+ * Länkar till avvisade putsare fungerar inte (deras salt byts också vid avvisning).
+ */
 export async function getInvitationByToken(db: Executor, token: string) {
   const parsed = parseToken(token);
   if (!parsed) return null;
-  const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, parsed.id));
-  if (!inv || !verifyToken('inv', inv.id, inv.tokenSalt, parsed.sig)) return null;
-  return inv;
+  const [row] = await db
+    .select({ inv: jobInvitations, cleanerStatus: cleaners.status })
+    .from(jobInvitations)
+    .innerJoin(cleaners, eq(cleaners.id, jobInvitations.cleanerId))
+    .where(eq(jobInvitations.id, parsed.id));
+  if (!row || !verifyToken('inv', row.inv.id, row.inv.tokenSalt, parsed.sig)) return null;
+  if (row.cleanerStatus === 'rejected') return null;
+  return row.inv;
 }
 
 export interface CleanerJobView {
@@ -899,6 +912,8 @@ export async function markDone(
       .where(and(eq(jobs.id, jobId), eq(jobs.status, 'booked')))
       .returning();
     if (!updated) throw new FlowError('Jobbet är redan klarmarkerat');
+    // Påminnelser om klarmarkering som ligger i kön (t.ex. till kl 07) behövs inte längre.
+    await cancelQueuedMessages(tx, jobId, ['cleaner_completion_reminder', 'admin_completion_overdue']);
 
     const summary = summarize(job, property);
     await notifyAdmins(tx, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, adminJobLink(jobId)), jobId, now);

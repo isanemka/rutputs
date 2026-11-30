@@ -33,6 +33,11 @@ describe('personnummer', () => {
     expect(parsePersonnummer('19811318-9876', now)).toBeNull();
     expect(parsePersonnummer('abc', now)).toBeNull();
   });
+  it('väljer sekel efter hela födelsedatumet, inte bara året', () => {
+    // 99-åring som fyller 100 i december: kort form ska tolkas som 1926, inte 2026.
+    expect(parsePersonnummer('261218-0006', now)?.normalized).toBe('192612180006');
+    expect(parsePersonnummer('192612180006', now)?.normalized).toBe('192612180006');
+  });
   it('kontrollerar 18-årsgränsen för RUT', () => {
     const p = parsePersonnummer('19811218-9876', now)!;
     expect(isAdultForRut(p, now)).toBe(true);

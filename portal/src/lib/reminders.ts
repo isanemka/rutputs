@@ -8,7 +8,7 @@ import { getSettings } from './settings';
 import { tpl } from './templates';
 import { dayBeforeAt, hours } from './time';
 import { adminJobLink, invitationLink, offerLink } from './urls';
-import { summarize } from './jobs';
+import { lockJob, summarize } from './jobs';
 
 /**
  * Körs av cron var 5:e minut. Varje påminnelse har en tidsstämpel på jobbet
@@ -69,6 +69,11 @@ export async function runScheduler(db: DB, now = new Date()) {
   for (const { inv, job, property, cleaner } of pendingInvites) {
     if (job.bidDeadline && job.bidDeadline < now) continue;
     const sent = await db.transaction(async (tx) => {
+      // Samma låsordning som bokning och avbokning: jobbet först, sedan förfrågan.
+      // Annars kan två transaktioner vänta på varandra (deadlock).
+      await lockJob(tx, job.id);
+      const [current] = await tx.select({ status: jobs.status }).from(jobs).where(eq(jobs.id, job.id));
+      if (current?.status !== 'awaiting_bids') return false;
       const claimed = await tx
         .update(jobInvitations)
         .set({ reminderSentAt: now })
@@ -94,7 +99,12 @@ export async function runScheduler(db: DB, now = new Date()) {
     .where(and(eq(jobs.status, 'awaiting_bids'), isNull(jobs.noBidsAlertAt), lt(jobs.bidDeadline, now)));
   for (const { job, property } of overdue) {
     let alerted = false;
-    await claimJob(db, job.id, jobs.noBidsAlertAt, now, async (tx) => {
+    await claimJob(
+      db,
+      job.id,
+      jobs.noBidsAlertAt,
+      now,
+      async (tx) => {
       const jobBids = await tx
         .select({ id: bids.id })
         .from(bids)
@@ -103,7 +113,10 @@ export async function runScheduler(db: DB, now = new Date()) {
       await notifyAdmins(tx, settings, 'admin_no_bids', tpl.adminNoBids(summarize(job, property), adminJobLink(job.id)), job.id, now);
       await addEvent(tx, job.id, 'no_bids', 'Budtiden gick ut utan bud');
       alerted = true;
-    });
+      },
+      // Bara om jobbet fortfarande väntar på bud (det kan ha bokats efter frågan ovan).
+      eq(jobs.status, 'awaiting_bids')
+    );
     if (alerted) counts.noBids++;
   }
 

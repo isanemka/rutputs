@@ -102,7 +102,7 @@ export const tpl = {
     `Kunden för jobb ${jobRef(j.id)} (${j.city}) hittade ingen tid som passar. Föreslå nya tider: ${link}`,
 
   cleanerDayBefore: (j: JobSummary, d: { start: Date; street: string }, link: string) =>
-    `Påminnelse: imorgon ${formatSlot(d.start).replace(/^\S+ /, '')} – ${d.street}, ${j.city} (${jobRef(j.id)}). ${link}`,
+    `Påminnelse: fönsterputs ${formatSlot(d.start)} – ${d.street}, ${j.city} (${jobRef(j.id)}). ${link}`,
 
   cleanerCompletionReminder: (j: JobSummary, street: string, link: string) =>
     `Glöm inte att klarmarkera jobb ${jobRef(j.id)} (${street}) när det är gjort: ${link}`,
@@ -175,7 +175,7 @@ export const tpl = {
   }),
 
   customerDayBefore: (start: Date) =>
-    `Påminnelse: imorgon ${formatSlot(start).replace(/^\S+ /, '')} kommer vi och putsar dina fönster. Frågor? Svara på mejlet eller ring oss. /Rutputs`,
+    `Påminnelse: vi kommer och putsar dina fönster ${formatSlot(start)}. Frågor? Svara på mejlet eller ring oss. /Rutputs`,
 
   customerThanks: (name: string, reviewUrl: string) =>
     reviewUrl

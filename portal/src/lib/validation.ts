@@ -58,10 +58,12 @@ export function parsePersonnummer(input: string, now = new Date()): ParsedPerson
   const [, centuryRaw, yy, mm, dd, sep, last4] = match;
   let century = centuryRaw;
   if (!century) {
-    const currentYear = now.getFullYear();
+    // Välj det senaste sekel där hela födelsedatumet (inte bara året) har
+    // passerat. "+" betyder att personen fyllt 100 år.
     const yyNum = Number(yy);
-    let full = Math.floor(currentYear / 100) * 100 + yyNum;
-    if (full > currentYear) full -= 100;
+    const dayOfMonth = Number(dd) > 60 ? Number(dd) - 60 : Number(dd);
+    let full = Math.floor(now.getFullYear() / 100) * 100 + yyNum;
+    if (new Date(Date.UTC(full, Number(mm) - 1, dayOfMonth)) > now) full -= 100;
     if (sep === '+') full -= 100;
     century = String(Math.floor(full / 100));
   }
