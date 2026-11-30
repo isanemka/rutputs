@@ -57,9 +57,22 @@ export default async function SettingsPage() {
     <PageShell>
       <h1 className="mb-5 text-2xl font-bold text-slate-900">Inställningar</h1>
       <ActionForm action={saveSettingsAction} className="space-y-5">
-        <Card title="Pris">
+        <Card title="Hemsidans priser (efter RUT)">
+          <p className="mb-3 text-sm text-slate-600">
+            Varje bud jämförs mot intervallet för bostadstypen, så att du ser om kundpriset håller sig inom det som står på rutputs.nu/pris. Formuläret frågar inte
+            efter antal rum, så lägenheter jämförs mot hela spannet 1–4 rok.
+          </p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Num name="perWindow4" label="Riktpris per fönster, 4 sidor (exkl. moms)" value={(p.perSideOre * 4) / 100} suffix="kr" hint="Delas lika per sida: 1, 2 eller 4 sidor." />
+            <Num name="apartmentMin" label="Lägenhet från" value={p.siteRanges.apartment.minOre / 100} suffix="kr" />
+            <Num name="apartmentMax" label="Lägenhet till" value={p.siteRanges.apartment.maxOre / 100} suffix="kr" />
+            <Num name="houseMin" label="Villa/radhus från" value={p.siteRanges.house.minOre / 100} suffix="kr" />
+            <Num name="houseMax" label="Villa/radhus till" value={p.siteRanges.house.maxOre / 100} suffix="kr" />
+          </div>
+        </Card>
+
+        <Card title="Pris och pålägg">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Num name="perWindow4" label="Riktpris per fönster, 4 sidor (exkl. moms)" value={(p.perSideOre * 4) / 100} suffix="kr" hint="Visas som jämförelse (kr/fönster) bredvid varje bud. Delas lika per sida." />
             <Num name="sprojsPercent" label="Påslag för spröjs" value={Math.round((p.sprojsFactor - 1) * 100)} suffix="%" />
             <Num name="markupBase" label="Pålägg: grundbelopp" value={p.markupBaseOre / 100} suffix="kr" />
             <Num name="markupPercent" label="Pålägg: andel av budet" value={p.markupPercent} suffix="%" />

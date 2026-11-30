@@ -148,7 +148,8 @@ describe('hela flödet', () => {
       new Date(T0.getTime() + 3600_000)
     );
     expect(await msgs({ kind: 'admin_new_bid', jobId })).toHaveLength(1);
-    expect((await msgs({ kind: 'admin_new_bid', jobId }))[0].body).toContain('+8 %');
+    // 1 300 kr + 280 kr pålägg → 990 kr efter RUT, inom villaintervallet 799–2 199 kr
+    expect((await msgs({ kind: 'admin_new_bid', jobId }))[0].body).toContain('Kunden betalar 990\u00a0kr efter RUT – inom hemsidans pris');
 
     const counts = await runScheduler(db, new Date(T0.getTime() + 2 * 3600_000));
     expect(counts.bidReminders).toBe(1);

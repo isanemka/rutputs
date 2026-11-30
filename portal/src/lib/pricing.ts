@@ -1,7 +1,30 @@
-import type { CleaningSides } from '@/db/schema';
-import { RUT_SHARE, VAT_RATE } from './money';
+import type { CleaningSides, PropertyType } from '@/db/schema';
+import { formatKr, RUT_SHARE, VAT_RATE } from './money';
+
+/** Prisintervall efter RUT, i öre. */
+export interface PriceRange {
+  minOre: number;
+  maxOre: number;
+}
+
+/**
+ * Prisintervallen på rutputs.nu/pris (kundens pris efter RUT). Formuläret
+ * frågar inte efter antal rum, så lägenheter jämförs mot hela spannet
+ * 1–4 rok (499–1 199 kr).
+ */
+export interface SiteRanges {
+  apartment: PriceRange;
+  house: PriceRange;
+}
+
+export const defaultSiteRanges: SiteRanges = {
+  apartment: { minOre: 49900, maxOre: 119900 },
+  house: { minOre: 79900, maxOre: 219900 },
+};
 
 export interface PricingSettings {
+  /** Hemsidans prisintervall – huvudkontrollen av om kundpriset är rimligt. */
+  siteRanges: SiteRanges;
   /** Riktpris ex moms per fönster och sida, i öre (100 kr / 4 sidor = 2 500). */
   perSideOre: number;
   /** Faktor för spröjsade fönster, t.ex. 1.5 = +50 %. */
@@ -16,6 +39,7 @@ export interface PricingSettings {
 }
 
 export const defaultPricing: PricingSettings = {
+  siteRanges: defaultSiteRanges,
   perSideOre: 2500,
   sprojsFactor: 1.5,
   markupBaseOre: 15000,
@@ -99,6 +123,30 @@ export function customerPrice(
     customerPaysOre,
     cleanerInvoiceInclVatOre: Math.round(bidExVatOre * (1 + VAT_RATE)),
   };
+}
+
+export type RangeStatus = 'below' | 'within' | 'above';
+
+export interface RangeCheck {
+  status: RangeStatus;
+  range: PriceRange;
+  /** Hur långt utanför intervallet kundpriset hamnar (0 inom). */
+  diffOre: number;
+}
+
+/** Jämför kundens pris efter RUT med hemsidans intervall för bostadstypen. */
+export function rangeCheck(customerPaysOre: number, propertyType: PropertyType, p: Pick<PricingSettings, 'siteRanges'>): RangeCheck {
+  const range = p.siteRanges[propertyType];
+  if (customerPaysOre > range.maxOre) return { status: 'above', range, diffOre: customerPaysOre - range.maxOre };
+  if (customerPaysOre < range.minOre) return { status: 'below', range, diffOre: range.minOre - customerPaysOre };
+  return { status: 'within', range, diffOre: 0 };
+}
+
+export function rangeText(check: RangeCheck, short = false) {
+  const span = `${formatKr(check.range.minOre)}–${formatKr(check.range.maxOre)}`;
+  if (check.status === 'above') return short ? `${formatKr(check.diffOre)} över hemsidans maxpris` : `${formatKr(check.diffOre)} över hemsidans maxpris (${formatKr(check.range.maxOre)})`;
+  if (check.status === 'below') return short ? 'under hemsidans lägsta pris' : `Under hemsidans lägsta pris (${formatKr(check.range.minOre)})`;
+  return short ? 'inom hemsidans pris' : `Inom hemsidans pris (${span})`;
 }
 
 export type BidLevel = 'good' | 'high' | 'very_high' | 'low';

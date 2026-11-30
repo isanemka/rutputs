@@ -11,7 +11,7 @@ import { postalCodeMatches } from '@/lib/validation';
 import { ensureFreshGeocode, mapViews } from '@/lib/maps';
 import { formatKr } from '@/lib/money';
 import { FlowError } from '@/lib/notify';
-import { bidLevel, customerPrice, perWindowOre, sidesLabel, suggestedMarkupOre } from '@/lib/pricing';
+import { bidLevel, customerPrice, perWindowOre, rangeCheck, rangeText, sidesLabel, suggestedMarkupOre } from '@/lib/pricing';
 import { getSettings } from '@/lib/settings';
 import { propertyLabel } from '@/lib/templates';
 import { formatDate, formatDateTime, formatSlot } from '@/lib/time';
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: `Jobb #${(await params).id}` };
 }
 
-const LEVEL_TONE = { good: 'green', high: 'amber', very_high: 'red', low: 'sky' } as const;
+const RANGE_TONE = { within: 'green', above: 'red', below: 'sky' } as const;
 
 function safeDecrypt(value: string) {
   try {
@@ -117,7 +117,12 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
           {/* Bud */}
           <Card
             title={`Bud (${bids.filter((b) => b.bid.status !== 'withdrawn').length})`}
-            actions={<span className="text-sm text-slate-500">Riktpris {formatKr(job.riktprisOre)} exkl. moms</span>}
+            actions={
+              <span className="text-sm text-slate-500">
+                Hemsidans pris {formatKr(settings.pricing.siteRanges[property.propertyType].minOre)}–
+                {formatKr(settings.pricing.siteRanges[property.propertyType].maxOre)} efter RUT · riktpris {formatKr(job.riktprisOre)} exkl. moms
+              </span>
+            }
           >
             {bids.length === 0 ? (
               <EmptyState>
@@ -129,6 +134,11 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   const level = bidLevel(bid.priceExVatOre, job.riktprisOre);
                   const suggested = suggestedMarkupOre(bid.priceExVatOre, settings.pricing);
                   const isChosen = bid.id === job.chosenBidId;
+                  const customerPays =
+                    isChosen && job.customerPaysOre !== null && job.useRut
+                      ? job.customerPaysOre
+                      : customerPrice(bid.priceExVatOre, suggested, settings.pricing).customerPaysOre;
+                  const range = rangeCheck(customerPays, property.propertyType, settings.pricing);
                   const futureSlots = slots.filter((s) => s.startsAt > now);
                   return (
                     <li key={bid.id} className={`rounded-lg border p-3 ${isChosen ? 'border-accent bg-accent-soft/40' : 'border-slate-200'}`}>
@@ -139,13 +149,15 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                         <span className="ml-auto text-lg font-semibold">{formatKr(bid.priceExVatOre)}</span>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                        <span>{formatKr(perWindowOre(bid.priceExVatOre, job.windowCount))}/fönster</span>
-                        <Pill tone={LEVEL_TONE[level.level]}>
-                          {level.deviationPercent >= 0 ? '+' : ''}
-                          {level.deviationPercent} % mot riktpris
-                        </Pill>
-                        <span>· lämnat {formatDateTime(bid.createdAt)}</span>
+                        <span>
+                          Kunden betalar <strong className="text-slate-900">{formatKr(customerPays)}</strong> efter RUT
+                        </span>
+                        <Pill tone={RANGE_TONE[range.status]}>{rangeText(range, true)}</Pill>
                       </div>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {formatKr(perWindowOre(bid.priceExVatOre, job.windowCount))}/fönster ({level.deviationPercent >= 0 ? '+' : ''}
+                        {level.deviationPercent} % mot riktpris) · lämnat {formatDateTime(bid.createdAt)}
+                      </p>
                       <p className="mt-2 text-sm text-slate-700">
                         Tider: {slots.map((s) => (s.startsAt > now ? formatSlot(s.startsAt) : `${formatSlot(s.startsAt)} (passerad)`)).join(', ')}
                       </p>
@@ -157,6 +169,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                           bidOre={bid.priceExVatOre}
                           suggestedMarkupOre={isChosen && job.markupOre !== null ? job.markupOre : suggested}
                           pricing={settings.pricing}
+                          propertyType={property.propertyType}
                           label={isChosen ? 'Skicka om offert' : job.status === 'offer_sent' ? 'Byt till detta bud' : 'Skicka offert'}
                         />
                       )}

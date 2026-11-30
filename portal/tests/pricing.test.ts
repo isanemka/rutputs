@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatKr, parseKronor } from '@/lib/money';
-import { bidLevel, customerPrice, defaultPricing, riktprisOre, suggestedMarkupOre } from '@/lib/pricing';
+import { bidLevel, customerPrice, defaultPricing, rangeCheck, rangeText, riktprisOre, suggestedMarkupOre } from '@/lib/pricing';
 
 describe('riktpris', () => {
   it('är 100 kr exkl. moms per fönster för fyra sidor', () => {
@@ -70,5 +70,18 @@ describe('belopp', () => {
     expect(parseKronor('1 200')).toBe(120000);
     expect(parseKronor('1200,5')).toBe(120050);
     expect(parseKronor('abc')).toBeNull();
+  });
+});
+
+describe('hemsidans prisintervall', () => {
+  it('jämför kundpriset efter RUT med intervallet för bostadstypen', () => {
+    expect(rangeCheck(110000, 'house', defaultPricing)).toMatchObject({ status: 'within', diffOre: 0 });
+    expect(rangeCheck(250000, 'house', defaultPricing)).toMatchObject({ status: 'above', diffOre: 30100 });
+    expect(rangeCheck(44000, 'apartment', defaultPricing)).toMatchObject({ status: 'below', diffOre: 5900 });
+    expect(rangeCheck(119900, 'apartment', defaultPricing).status).toBe('within');
+  });
+  it('beskriver resultatet', () => {
+    expect(rangeText(rangeCheck(250000, 'house', defaultPricing), true)).toBe('301\u00a0kr över hemsidans maxpris');
+    expect(rangeText(rangeCheck(110000, 'house', defaultPricing))).toBe('Inom hemsidans pris (799\u00a0kr–2\u00a0199\u00a0kr)');
   });
 });

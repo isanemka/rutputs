@@ -21,7 +21,8 @@ Inga SMS skickas under tysta timmar (21–07 som standard), utom inloggningskode
 
 ### Pris
 
-- **Riktpris:** 100 kr exkl. moms per fönster för 4 sidor, alltså 25 kr per sida. Spröjs ger +50 %.
+- **Hemsidans intervall (huvudkontroll):** kundpriset efter RUT jämförs med intervallet på rutputs.nu/pris: lägenhet 499–1 199 kr, villa/radhus 799–2 199 kr. Varje bud markeras som inom, över eller under intervallet.
+- **Riktpris (jämförelse):** 100 kr exkl. moms per fönster för 4 sidor, alltså 25 kr per sida. Spröjs ger +50 %. Visas som kr/fönster bredvid buden.
 - **Pålägg:** 150 kr + 10 % av budet, minst 200 kr och högst 500 kr, exkl. moms.
 - **Kundpris:** (bud + pålägg) × 1,25 i moms. Efter RUT betalar kunden hälften, avrundat uppåt till hela tiotal. Avrundningen läggs på pålägget.
 

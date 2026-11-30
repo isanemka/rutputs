@@ -26,7 +26,15 @@ async function createDb(): Promise<DB> {
     const { drizzle } = await import('drizzle-orm/pglite');
     const { migrate } = await import('drizzle-orm/pglite/migrator');
     const target = url.slice('pglite:'.length) || '.data/pglite';
-    const client = target === 'memory' ? new PGlite() : new PGlite(path.resolve(/*turbopackIgnore: true*/ target));
+    let client;
+    if (target === 'memory') {
+      client = new PGlite();
+    } else {
+      const dir = path.resolve(/*turbopackIgnore: true*/ target);
+      // PGlite skapar inte överliggande mappar själv.
+      (await import('node:fs')).mkdirSync(path.dirname(dir), { recursive: true });
+      client = new PGlite(dir);
+    }
     const db = drizzle(client, { schema });
     await migrate(db, { migrationsFolder });
     return db as unknown as DB;

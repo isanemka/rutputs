@@ -193,8 +193,8 @@ export const tpl = {
       ? `Ny förfrågan ${jobRef(j.id)}: ${short(j)}. Skickad till ${invited} putsare. ${link}`
       : `Ny förfrågan ${jobRef(j.id)}: ${short(j)}. Ingen putsare täcker området – välj manuellt: ${link}`,
 
-  adminNewBid: (j: JobSummary, company: string, priceExVat: number, deviation: number, link: string) =>
-    `Bud på ${jobRef(j.id)}: ${formatKr(priceExVat)} exkl. moms från ${company} (${deviation >= 0 ? '+' : ''}${deviation} % mot riktpris). ${link}`,
+  adminNewBid: (j: JobSummary, company: string, priceExVat: number, customerPays: number, range: string, link: string) =>
+    `Bud på ${jobRef(j.id)}: ${formatKr(priceExVat)} exkl. moms från ${company}. Kunden betalar ${formatKr(customerPays)} efter RUT – ${range}. ${link}`,
 
   adminNoBids: (j: JobSummary, link: string) =>
     `Inga bud på ${jobRef(j.id)} (${j.city}) inom budtiden. ${link}`,

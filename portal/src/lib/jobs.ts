@@ -23,7 +23,7 @@ import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
 import { addEvent, FlowError, notifyAdmins, quietHours } from './notify';
 import { queueMessage } from './messaging/outbox';
-import { bidLevel, customerPrice, riktprisOre, suggestedMarkupOre } from './pricing';
+import { customerPrice, rangeCheck, rangeText, riktprisOre, suggestedMarkupOre } from './pricing';
 import { getSettings, type AppSettings } from './settings';
 import { tpl, type JobSummary } from './templates';
 import { formatSlot, hours, minutes } from './time';
@@ -422,7 +422,8 @@ export async function submitBid(db: DB, invitationId: number, input: BidInput, n
   await replaceSlots(db, bid.id, slots);
   await db.update(jobInvitations).set({ status: 'bid' }).where(eq(jobInvitations.id, invitation.id));
 
-  const { deviationPercent } = bidLevel(input.priceExVatOre, job.riktprisOre);
+  const preview = priceForBid(input.priceExVatOre, settings);
+  const range = rangeCheck(preview.customerPaysOre, property.propertyType, settings.pricing);
   await addEvent(
     db,
     job.id,
@@ -434,7 +435,7 @@ export async function submitBid(db: DB, invitationId: number, input: BidInput, n
     db,
     settings,
     'admin_new_bid',
-    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, deviationPercent, adminJobLink(job.id)),
+    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, preview.customerPaysOre, rangeText(range, true), adminJobLink(job.id)),
     job.id,
     now
   );

@@ -184,6 +184,10 @@ export async function saveSettingsAction(_: ActionResult | null, fd: FormData): 
     const next: AppSettings = {
       ...current,
       pricing: {
+        siteRanges: {
+          apartment: { minOre: kr('apartmentMin'), maxOre: kr('apartmentMax') },
+          house: { minOre: kr('houseMin'), maxOre: kr('houseMax') },
+        },
         perSideOre: Math.round(kr('perWindow4') / 4),
         sprojsFactor: 1 + n('sprojsPercent', 0, 300) / 100,
         markupBaseOre: kr('markupBase'),
@@ -227,6 +231,9 @@ export async function saveSettingsAction(_: ActionResult | null, fd: FormData): 
       autoSendInvitations: fd.get('autoSendInvitations') === 'on',
     };
     if (next.pricing.markupMinOre > next.pricing.markupMaxOre) throw new FlowError('Lägsta pålägg kan inte vara högre än högsta');
+    for (const r of Object.values(next.pricing.siteRanges)) {
+      if (r.minOre > r.maxOre) throw new FlowError('Hemsidans lägsta pris kan inte vara högre än högsta');
+    }
     await saveSettings(db, next);
     revalidatePath('/admin', 'layout');
     return ok('Inställningarna är sparade.');
