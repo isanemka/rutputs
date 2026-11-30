@@ -1,0 +1,1 @@
+ALTER TABLE "properties" ADD COLUMN "street_view_checked_at" timestamp with time zone;
