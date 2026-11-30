@@ -90,7 +90,9 @@ export async function markDoneAction(_: ActionResult | null, formData: FormData)
     const extraMinutes = Number(formData.get('workedMinutes') ?? 0);
     if (!Number.isInteger(workedHours) || !Number.isInteger(extraMinutes)) throw new FlowError('Ange tiden i hela timmar och minuter');
     const workedMinutes = workedHours * 60 + extraMinutes;
-    await markDone(db, view.job.id, { workedMinutes, note: String(formData.get('note') ?? '') }, `cleaner:${view.cleaner.id}`);
+    const countedWindows = Number(formData.get('windowCount') || NaN);
+    if (!Number.isInteger(countedWindows)) throw new FlowError('Ange hur många fönster du putsade');
+    await markDone(db, view.job.id, { workedMinutes, countedWindows, note: String(formData.get('note') ?? '') }, `cleaner:${view.cleaner.id}`);
     flushOutboxSoon();
     revalidatePath('/', 'layout');
     return ok('Bra jobbat! Jobbet är klarmarkerat.');

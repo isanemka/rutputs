@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { Executor } from '@/db';
-import { jobs, messages, type JobStatus, type MessageChannel } from '@/db/schema';
+import { cleaners, jobs, messages, type JobStatus, type MessageChannel } from '@/db/schema';
 import { LOGIN_CODE_TTL_MINUTES } from '../constants';
 import { getSettings } from '../settings';
 import { minutes, nextAllowedSendTime, type QuietHours } from '../time';
@@ -8,6 +8,52 @@ import { sendEmail, sendSms } from './drivers';
 
 /** SMS som får gå ut även under tysta timmar. */
 export const URGENT_SMS_KINDS = ['login_code'];
+
+/** Meddelanden vars text är en hemlighet. Koden maskeras när meddelandet har lämnat kön, och de skickas aldrig om. */
+export const SECRET_KINDS = ['login_code'];
+
+/** Text som är säker att spara och visa: engångskoder byts mot stjärnor. */
+export function redactBody(kind: string, body: string) {
+  return SECRET_KINDS.includes(kind) ? body.replace(/\d{4,}/g, '******') : body;
+}
+
+/**
+ * Lägger ett misslyckat meddelande i kön igen. Aldrig inloggningskoder: texten är
+ * maskerad och koden har ändå gått ut. Returnerar false om det inte gick.
+ */
+export async function retryFailedMessage(db: Executor, id: number, now: Date) {
+  const [retried] = await db
+    .update(messages)
+    .set({ status: 'queued', attempts: 0, sendAfter: now, error: null })
+    .where(and(eq(messages.id, id), eq(messages.status, 'failed'), notInArray(messages.kind, SECRET_KINDS)))
+    .returning({ id: messages.id });
+  return !!retried;
+}
+
+/**
+ * Det enda som går ut till en avvisad putsare: beskedet att ett bokat jobb är
+ * avbokat, så att hen inte åker dit.
+ */
+const ALLOWED_TO_REJECTED_CLEANER = ['cleaner_cancelled'];
+
+/** Stoppar köade meddelanden till en putsare som avvisats. */
+export async function cancelQueuedForCleaner(db: Executor, cleanerId: number) {
+  await db
+    .update(messages)
+    .set({
+      status: 'cancelled',
+      error: 'Putsaren är avvisad',
+      // Samma maskering som redactBody, för t.ex. en inloggningskod som väntade på omförsök.
+      body: sql`case when ${inArray(messages.kind, SECRET_KINDS)} then regexp_replace(${messages.body}, '[0-9]{4,}', '******', 'g') else ${messages.body} end`,
+    })
+    .where(
+      and(
+        eq(messages.cleanerId, cleanerId),
+        eq(messages.status, 'queued'),
+        notInArray(messages.kind, ALLOWED_TO_REJECTED_CLEANER)
+      )
+    );
+}
 
 /**
  * Påminnelser och larm som bara stämmer så länge jobbet är i ett visst läge.
@@ -36,6 +82,11 @@ async function obsoleteReason(db: Executor, m: typeof messages.$inferSelect, cur
       .where(and(eq(messages.kind, 'login_code'), eq(messages.recipient, m.recipient), gt(messages.id, m.id)))
       .limit(1);
     if (newer) return 'Ersatt av en nyare kod';
+  }
+  if (m.cleanerId && !ALLOWED_TO_REJECTED_CLEANER.includes(m.kind)) {
+    // Även påminnelser som köats efter avvisningen, t.ex. för ett bokat jobb.
+    const [cleaner] = await db.select({ status: cleaners.status }).from(cleaners).where(eq(cleaners.id, m.cleanerId));
+    if (cleaner?.status === 'rejected') return 'Putsaren är avvisad';
   }
   const required = KIND_REQUIRES_STATUS[m.kind];
   if (required && m.jobId) {
@@ -171,7 +222,10 @@ export async function processOutbox(
 
     const reason = await obsoleteReason(db, claimed, current);
     if (reason) {
-      await db.update(messages).set({ status: 'cancelled', error: reason }).where(eq(messages.id, id));
+      await db
+        .update(messages)
+        .set({ status: 'cancelled', error: reason, body: redactBody(claimed.kind, claimed.body) })
+        .where(eq(messages.id, id));
       continue;
     }
 
@@ -182,7 +236,7 @@ export async function processOutbox(
           : await sendEmail(claimed.recipient, claimed.subject ?? 'Rutputs', claimed.body);
       await db
         .update(messages)
-        .set({ status: 'sent', sentAt: new Date(), providerId: result.providerId ?? null, error: null })
+        .set({ status: 'sent', sentAt: new Date(), providerId: result.providerId ?? null, error: null, body: redactBody(claimed.kind, claimed.body) })
         .where(eq(messages.id, id));
       sent++;
     } catch (error) {
@@ -192,6 +246,8 @@ export async function processOutbox(
         .update(messages)
         .set({
           status: giveUp ? 'failed' : 'queued',
+          // Texten behövs bara så länge meddelandet kan skickas om.
+          body: giveUp ? redactBody(claimed.kind, claimed.body) : claimed.body,
           error: message.slice(0, 1000),
           sendAfter: new Date(now.getTime() + minutes(5 * claimed.attempts)),
         })

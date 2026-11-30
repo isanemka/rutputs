@@ -191,6 +191,8 @@ export const jobs = pgTable(
 
     completedAt: ts('completed_at'),
     workedMinutes: integer('worked_minutes'),
+    /** Antal fönster som putsaren räknade vid klarmarkeringen (kundens uppgift står i windowCount). */
+    countedWindowCount: integer('counted_window_count'),
     completionNote: text('completion_note'),
     invoicedAt: ts('invoiced_at'),
     cleanerInvoiceReceivedAt: ts('cleaner_invoice_received_at'),

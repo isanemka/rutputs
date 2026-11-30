@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { getDb } from '@/db';
 import { cleaners } from '@/db/schema';
-import { SESSION_COOKIE, SESSION_DAYS, userForSessionToken } from './auth';
+import { SESSION_COOKIE, SESSION_MAX_DAYS, userForSessionToken } from './auth';
 import { env } from './env';
 import { processOutbox } from './messaging/outbox';
 
@@ -21,7 +21,8 @@ export async function setSessionCookie(token: string) {
     secure: env.isProd,
     sameSite: 'lax',
     path: '/',
-    maxAge: SESSION_DAYS * 24 * 60 * 60,
+    // Kakan får leva lika länge som sessionen kan förnyas. Databasen avgör när den slutar gälla.
+    maxAge: SESSION_MAX_DAYS * 24 * 60 * 60,
   });
 }
 

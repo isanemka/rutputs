@@ -8,6 +8,20 @@
       "when": 1795992747661,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796045579485,
+      "tag": "0001_mask_login_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796049305373,
+      "tag": "0002_counted_window_count",
+      "breakpoints": true
     }
   ]
 }

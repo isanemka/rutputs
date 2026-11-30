@@ -26,3 +26,15 @@ describe('miljövariabler', () => {
     expect(env.smsDriver).toBe('46elks');
   });
 });
+
+describe('databasanslutning', () => {
+  it('ber uttryckligen om verifierad SSL i stället för require', async () => {
+    const { withVerifiedSsl } = await import('@/db');
+    expect(withVerifiedSsl('postgres://u:p@host/db?sslmode=require')).toBe('postgres://u:p@host/db?sslmode=verify-full');
+    expect(withVerifiedSsl('postgres://u:p@host/db?sslmode=require&channel_binding=require')).toBe(
+      'postgres://u:p@host/db?sslmode=verify-full&channel_binding=require'
+    );
+    expect(withVerifiedSsl('postgres://u:p@host/db?sslmode=disable')).toBe('postgres://u:p@host/db?sslmode=disable');
+    expect(withVerifiedSsl('postgres://u:p@host/db')).toBe('postgres://u:p@host/db');
+  });
+});

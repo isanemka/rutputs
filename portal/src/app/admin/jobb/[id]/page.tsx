@@ -56,7 +56,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
     throw error;
   }
   const settings = await getSettings(db);
-  const { job, customer, invitations, bids, events, messages, activeCleaners, previousJobs } = detail;
+  const { job, customer, invitations, bids, events, messages, activeCleaners, previousJobs, lastCountedAtAddress: lastCounted } = detail;
   const property = await ensureFreshGeocode(db, detail.property);
   const now = new Date();
   const address = `${property.street}, ${property.postalCode} ${property.city}`;
@@ -65,6 +65,12 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
   const notInvited = activeCleaners.filter((c) => !invitations.some((i) => i.cleaner.id === c.id));
   const link = offerLink(job);
   const winnerInvitation = invitations.find((i) => i.inv.status === 'won') ?? null;
+  // Kundens uppgift, och vad en putsare räknade (det här jobbet eller senast i bostaden).
+  const windowsText = job.countedWindowCount
+    ? `${job.windowCount} st enligt kunden, ${job.countedWindowCount} enligt putsaren`
+    : lastCounted
+      ? `${job.windowCount} st enligt kunden. Förra gången räknade putsaren ${lastCounted.countedWindowCount} (${jobRef(lastCounted.id)}).`
+      : `${job.windowCount} st`;
 
   const timeline = [
     ...events.map((e) => ({ at: e.createdAt, key: `e${e.id}`, node: <span>{e.message}</span> })),
@@ -224,7 +230,12 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   ['Bekräftad', job.confirmedAt ? formatDateTime(job.confirmedAt) : '–'],
                   ...(job.accessInfo ? ([['Portkod / info', job.accessInfo]] as [string, string][]) : []),
                   ...(job.completedAt
-                    ? ([['Utförd', `${formatDateTime(job.completedAt)}, ${((job.workedMinutes ?? 0) / 60).toLocaleString('sv-SE')} h`]] as [string, string][])
+                    ? ([
+                        [
+                          'Utförd',
+                          `${formatDateTime(job.completedAt)}, ${((job.workedMinutes ?? 0) / 60).toLocaleString('sv-SE')} h${job.countedWindowCount ? `, ${job.countedWindowCount} fönster` : ''}`,
+                        ],
+                      ] as [string, string][])
                     : []),
                   ...(job.completionNote ? ([['Putsarens notering', job.completionNote]] as [string, string][]) : []),
                   ...(winnerInvitation
@@ -250,6 +261,12 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                       </label>
                       <input id="hours" name="hours" inputMode="decimal" required className="field" placeholder="2,5" />
                     </div>
+                    <div className="w-28">
+                      <label className="label" htmlFor="windows">
+                        Fönster
+                      </label>
+                      <input id="windows" name="windows" type="number" inputMode="numeric" min={1} className="field" placeholder={String(job.windowCount)} />
+                    </div>
                     <SubmitButton variant="dark">Markera utförd</SubmitButton>
                   </ActionForm>
                 </details>
@@ -269,7 +286,12 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                         ['Kund', `${customer.name}, ${customer.email}, ${formatPhone(customer.phone)}`],
                         ['Adress', address],
                         ['Utfört', `${job.completedAt ? formatDate(job.completedAt) : '–'}, ${((job.workedMinutes ?? 0) / 60).toLocaleString('sv-SE')} timmar`],
-                        ['Tjänst', `Fönsterputs ${job.windowCount} fönster – ${sidesLabel(job.cleaningSides)}${job.hasSprojs ? ', spröjs' : ''}`],
+                        [
+                          'Tjänst',
+                          `Fönsterputs ${job.windowCount} fönster – ${sidesLabel(job.cleaningSides)}${job.hasSprojs ? ', spröjs' : ''}${
+                            job.countedWindowCount && job.countedWindowCount !== job.windowCount ? ` (putsaren räknade ${job.countedWindowCount})` : ''
+                          }`,
+                        ],
                         ['Arbetskostnad exkl. moms', formatKr(job.totalExVatOre)],
                         ['Moms 25 %', formatKr((job.totalInclVatOre ?? 0) - (job.totalExVatOre ?? 0))],
                         ['Totalt inkl. moms', formatKr(job.totalInclVatOre)],
@@ -409,7 +431,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                 ],
                 ['Adress', address],
                 ['Bostad', propertyLabel(property.propertyType)],
-                ['Fönster', `${job.windowCount} st`],
+                ['Fönster', windowsText],
                 ['Sidor', sidesLabel(job.cleaningSides)],
                 ['Spröjs', job.hasSprojs ? 'Ja' : 'Nej'],
                 ...(job.customerMessage ? ([['Meddelande', job.customerMessage]] as [string, string][]) : []),
@@ -421,6 +443,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                           {previousJobs.map((p) => (
                             <Link key={p.id} href={`/admin/jobb/${p.id}`} className="link">
                               {jobRef(p.id)}
+                              {p.countedWindowCount ? ` (${p.countedWindowCount} fönster${p.sameAddress ? '' : ', annan adress'})` : ''}
                             </Link>
                           ))}
                         </span>,

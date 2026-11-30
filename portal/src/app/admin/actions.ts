@@ -1,9 +1,8 @@
 'use server';
 
-import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/db';
-import { messages } from '@/db/schema';
+import { retryFailedMessage } from '@/lib/messaging/outbox';
 import { ok, toResult, type ActionResult } from '@/lib/action-result';
 import { createCleanerInvite, setCleanerStatus, updateCleanerAreas } from '@/lib/cleaners';
 import { adminStep, cancelJob, markDone, remindInvitation, sendInvitations, sendOffer, withdrawOffer } from '@/lib/jobs';
@@ -72,7 +71,9 @@ export async function remindAction(_: ActionResult | null, fd: FormData): Promis
 export async function adminMarkDoneAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
     const workedMinutes = Math.round(Number(str(fd, 'hours').replace(',', '.')) * 60);
-    await markDone(await admin(), num(fd, 'jobId'), { workedMinutes, note: str(fd, 'note') }, 'admin');
+    const windows = str(fd, 'windows');
+    const countedWindows = windows ? Number(windows) : null;
+    await markDone(await admin(), num(fd, 'jobId'), { workedMinutes, countedWindows, note: str(fd, 'note') }, 'admin');
     return done('Jobbet är markerat som utfört.');
   } catch (e) {
     return toResult(e);
@@ -106,10 +107,9 @@ export async function cancelJobAction(_: ActionResult | null, fd: FormData): Pro
 export async function retryMessageAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
     const db = await admin();
-    await db
-      .update(messages)
-      .set({ status: 'queued', attempts: 0, sendAfter: new Date(), error: null })
-      .where(eq(messages.id, num(fd, 'messageId')));
+    if (!(await retryFailedMessage(db, num(fd, 'messageId'), new Date()))) {
+      throw new FlowError('Meddelandet kan inte skickas om.');
+    }
     return done('Meddelandet ligger i kö igen.');
   } catch (e) {
     return toResult(e);

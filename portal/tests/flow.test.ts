@@ -23,7 +23,8 @@ import {
   withdrawOffer,
 } from '@/lib/jobs';
 import { ensureFreshGeocode } from '@/lib/maps';
-import { processOutbox } from '@/lib/messaging/outbox';
+import { getJobDetail } from '@/lib/admin-queries';
+import { processOutbox, retryFailedMessage } from '@/lib/messaging/outbox';
 import { runScheduler } from '@/lib/reminders';
 import { stockholmDateTime } from '@/lib/time';
 
@@ -37,6 +38,17 @@ const tokenFrom = (body: string, prefix: '/j/' | '/o/' | '/bli-putsare/') => {
   if (!match) throw new Error(`Ingen länk i: ${body}`);
   return match[1];
 };
+
+/** Allt som loggdrivern har skickat (SMS och mejl). */
+const sentLog: string[] = [];
+
+/** Koden i det senaste SMS:et till numret. I databasen är koden maskerad när SMS:et har gått. */
+function codeSentTo(phone: string) {
+  const line = sentLog.filter((l) => l.startsWith(`[sms → ${phone}] `)).at(-1);
+  const code = line && /(\d{6})/.exec(line.slice(line.indexOf('] ') + 2))?.[1];
+  if (!code) throw new Error(`Ingen kod till ${phone}`);
+  return code;
+}
 
 async function msgs(filter: { kind?: string; recipient?: string; jobId?: number }) {
   const rows = await db.select().from(messages).orderBy(messages.id);
@@ -94,7 +106,9 @@ const intake = {
 beforeAll(async () => {
   process.env.DATABASE_URL = 'pglite:memory';
   process.env.ADMIN_PHONES = ADMIN;
-  vi.spyOn(console, 'info').mockImplementation(() => {});
+  vi.spyOn(console, 'info').mockImplementation((line) => {
+    sentLog.push(String(line));
+  });
   db = await getDb();
 });
 
@@ -231,14 +245,20 @@ describe('hela flödet', () => {
   });
 
   it('klarmarkering och efterarbete', async () => {
-    await markDone(db, jobId, { workedMinutes: 150, note: null }, `cleaner:${cleanerA.id}`, at('2026-12-04', '10:00'));
-    expect((await msgs({ kind: 'admin_done', jobId }))[0].body).toContain('2,5 h');
+    // Fel antal fönster stoppas innan något sparas.
+    await expect(markDone(db, jobId, { workedMinutes: 150, countedWindows: 0 }, 'admin', at('2026-12-04', '10:00'))).rejects.toThrow('antal fönster');
+    await expect(markDone(db, jobId, { workedMinutes: 150, countedWindows: 2.5 }, 'admin', at('2026-12-04', '10:00'))).rejects.toThrow('antal fönster');
+    await markDone(db, jobId, { workedMinutes: 150, countedWindows: 14, note: null }, `cleaner:${cleanerA.id}`, at('2026-12-04', '10:00'));
+    const doneSms = (await msgs({ kind: 'admin_done', jobId }))[0].body;
+    expect(doneSms).toContain('2,5 h');
+    expect(doneSms).toContain('14 fönster – kunden angav 12');
     expect(await msgs({ kind: 'customer_thanks', jobId })).toHaveLength(1);
     await adminStep(db, jobId, 'invoiced');
     await adminStep(db, jobId, 'cleaner_invoice');
     await adminStep(db, jobId, 'closed');
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe('closed');
+    expect(job.countedWindowCount).toBe(14);
   });
 
   it('skickar köade meddelanden', async () => {
@@ -256,6 +276,25 @@ describe('hela flödet', () => {
     // Bekräftelser och tack till kunden har gått iväg.
     expect(all.find((m) => m.kind === 'customer_booked' && m.jobId === jobId)?.status).toBe('sent');
     expect(all.find((m) => m.kind === 'customer_thanks' && m.jobId === jobId)?.status).toBe('sent');
+  });
+
+  it('nästa förfrågan till samma adress visar hur många fönster putsaren räknade', async () => {
+    // En annan kund (t.ex. ny ägare) på samma adress.
+    const next = await createJobFromIntake(db, { ...intake, name: 'Bo Ny', email: 'bo@example.com', phone: '073-444 44 44' }, at('2027-04-01', '10:00'));
+    const detail = await getJobDetail(db, next.jobId);
+    const earlier = detail.previousJobs.find((p) => p.id === jobId);
+    expect(earlier?.countedWindowCount).toBe(14);
+    expect(earlier?.windowCount).toBe(12);
+    expect(earlier?.sameAddress).toBe(true);
+  });
+
+  it('räknade fönster från kundens andra adresser räknas inte som samma adress', async () => {
+    // Samma kund som i flödet, men en annan adress (t.ex. sommarstugan).
+    const other = await createJobFromIntake(db, { ...intake, street: 'Sommarvägen 9' }, at('2027-04-02', '10:00'));
+    const detail = await getJobDetail(db, other.jobId);
+    const earlier = detail.previousJobs.find((p) => p.id === jobId);
+    expect(earlier?.countedWindowCount).toBe(14);
+    expect(earlier?.sameAddress).toBe(false);
   });
 
   async function inviteOf(cleanerId: number) {
@@ -322,7 +361,10 @@ describe('inloggning', () => {
     expect(res.sent).toBe(true);
     const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
     expect(sms.status).toBe('sent');
-    const code = /(\d{6})/.exec(sms.body)![1];
+    const code = codeSentTo(ADMIN);
+    // Koden syns inte i meddelandeloggen.
+    expect(sms.body).not.toContain(code);
+    expect(sms.body).toContain('******');
     await expect(verifyLoginCode(db, ADMIN, code === '000000' ? '111111' : '000000', now)).rejects.toThrow('Fel kod');
     const { token, user } = await verifyLoginCode(db, ADMIN, code, now);
     expect(user.role).toBe('admin');
@@ -375,8 +417,7 @@ describe('granskningsfixar', () => {
   it('stänger koden efter fem felaktiga försök, även om rätt kod kommer sedan', async () => {
     const now = at('2026-12-12', '12:00');
     await requestLoginCode(db, ADMIN, now);
-    const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
-    const code = /(\d{6})/.exec(sms.body)![1];
+    const code = codeSentTo(ADMIN);
     const wrong = code === '000000' ? '111111' : '000000';
     const attempts = await Promise.allSettled(Array.from({ length: 8 }, () => verifyLoginCode(db, ADMIN, wrong, now)));
     expect(attempts.every((a) => a.status === 'rejected')).toBe(true);
@@ -454,8 +495,7 @@ describe('samtidighet och behörighet', () => {
   it('ett nummer som tas bort ur ADMIN_PHONES kan inte logga in och förlorar sin session', async () => {
     const now = at('2026-12-19', '12:00');
     await requestLoginCode(db, ADMIN, now);
-    const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
-    const { token } = await verifyLoginCode(db, ADMIN, /(\d{6})/.exec(sms.body)![1], now);
+    const { token } = await verifyLoginCode(db, ADMIN, codeSentTo(ADMIN), now);
     expect(await userForSessionToken(db, token, now)).not.toBeNull();
 
     process.env.ADMIN_PHONES = '+46700000002';
@@ -644,5 +684,152 @@ describe('fjärde granskningen', () => {
     expect(tpl.customerDayBefore(start)).not.toContain('imorgon');
     expect(tpl.customerDayBefore(start)).toContain('tor 14 jan kl 09:00');
     expect(tpl.cleanerDayBefore(summary, { start, street: 'Gatan 1' }, 'x')).toContain('tor 14 jan kl 09:00');
+  });
+});
+
+describe('inloggning som varar och avvisade putsare', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it('inloggningen förnyas när den används, men gäller högst ett år', async () => {
+    const T = at('2027-03-01', '12:00');
+    await requestLoginCode(db, ADMIN, T);
+    const { token } = await verifyLoginCode(db, ADMIN, codeSentTo(ADMIN), T);
+    const later = (days: number) => new Date(T.getTime() + days * DAY);
+    // Används den var 80:e dag gäller den hela året, utan ny kod.
+    for (const days of [80, 160, 240, 320, 364]) {
+      expect(await userForSessionToken(db, token, later(days))).not.toBeNull();
+    }
+    expect(await userForSessionToken(db, token, later(366))).toBeNull();
+  });
+
+  it('den sista förlängningen når ända fram till ettårsgränsen', async () => {
+    const T = at('2027-03-07', '12:00');
+    await requestLoginCode(db, ADMIN, T);
+    const { token } = await verifyLoginCode(db, ADMIN, codeSentTo(ADMIN), T);
+    const later = (days: number) => new Date(T.getTime() + days * DAY);
+    // Besök dag 274 ger utgång dag 364; besöket dag 276 ska förlänga till dag 365 (mindre än ett dygn).
+    for (const days of [80, 160, 240, 274, 276]) {
+      expect(await userForSessionToken(db, token, later(days))).not.toBeNull();
+    }
+    expect(await userForSessionToken(db, token, later(364.5))).not.toBeNull();
+    expect(await userForSessionToken(db, token, later(365.1))).toBeNull();
+  });
+
+  it('en inloggning som inte används går ut efter 90 dagar', async () => {
+    const T = at('2027-03-02', '12:00');
+    await requestLoginCode(db, ADMIN, T);
+    const { token } = await verifyLoginCode(db, ADMIN, codeSentTo(ADMIN), T);
+    expect(await userForSessionToken(db, token, new Date(T.getTime() + 91 * DAY))).toBeNull();
+  });
+
+  it('bara misslyckade meddelanden kan skickas om, aldrig inloggningskoder', async () => {
+    const T = at('2027-03-03', '12:00');
+    const [code, sms, sent] = await db
+      .insert(messages)
+      .values([
+        { channel: 'sms', recipient: ADMIN, body: 'Din kod till Rutputs: ******', kind: 'login_code', status: 'failed', sendAfter: T },
+        { channel: 'sms', recipient: ADMIN, body: 'Nytt bud', kind: 'admin_new_bid', status: 'failed', sendAfter: T },
+        { channel: 'sms', recipient: ADMIN, body: 'Nytt bud', kind: 'admin_new_bid', status: 'sent', sendAfter: T },
+      ])
+      .returning();
+    expect(await retryFailedMessage(db, code.id, T)).toBe(false);
+    expect(await retryFailedMessage(db, sms.id, T)).toBe(true);
+    expect(await retryFailedMessage(db, sent.id, T)).toBe(false);
+  });
+
+  it('köade meddelanden till en avvisad putsare skickas inte, utom avbokningsbesked', async () => {
+    const T = at('2027-03-04', '10:00');
+    const { invite } = await createCleanerInvite(db, { name: 'Y', phone: null, email: null, sendSms: false }, T);
+    const c = await submitOnboarding(db, invite.id, { ...baseCleaner, phone: '070-555 98 76', email: 'y@example.com', coversAllAreas: true, postalPrefixes: [] }, T);
+    await setCleanerStatus(db, c.id, 'active', { fSkattVerified: true }, T);
+
+    // En förfrågan som kommer in på kvällen väntar i kön till kl 07.
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-298 76 54', street: 'Kvällsvägen 1' }, at('2027-03-04', '22:00'));
+    const [queued] = (await msgs({ kind: 'cleaner_invitation', jobId })).filter((m) => m.cleanerId === c.id);
+    expect(queued.status).toBe('queued');
+
+    await setCleanerStatus(db, c.id, 'rejected', {}, at('2027-03-04', '22:10'));
+    const [cancelled] = await db.select().from(messages).where(eq(messages.id, queued.id));
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.error).toBe('Putsaren är avvisad');
+
+    // Det som köas efter avvisningen (t.ex. en påminnelse) stoppas vid utskick; avbokningsbeskedet går fram.
+    const [reminder, cancelNotice] = await db
+      .insert(messages)
+      .values([
+        { channel: 'sms', recipient: c.phone, body: 'påminnelse', kind: 'cleaner_day_before', cleanerId: c.id, sendAfter: at('2027-03-05', '07:00') },
+        { channel: 'sms', recipient: c.phone, body: 'avbokat', kind: 'cleaner_cancelled', cleanerId: c.id, sendAfter: at('2027-03-05', '07:00') },
+      ])
+      .returning();
+    await processOutbox(db, at('2027-03-05', '07:01'), { ids: [reminder.id, cancelNotice.id] });
+    const rows = await db.select().from(messages).where(inArray(messages.id, [reminder.id, cancelNotice.id]));
+    expect(rows.find((r) => r.id === reminder.id)?.status).toBe('cancelled');
+    expect(rows.find((r) => r.id === cancelNotice.id)?.status).toBe('sent');
+  });
+
+  it('en putsares inloggningskod är kopplad till putsaren och stoppas och maskeras vid avvisning', async () => {
+    const T = at('2027-03-06', '10:00');
+    const { invite } = await createCleanerInvite(db, { name: 'Z', phone: null, email: null, sendSms: false }, T);
+    const c = await submitOnboarding(db, invite.id, { ...baseCleaner, phone: '070-555 45 45', email: 'z@example.com' }, T);
+    await setCleanerStatus(db, c.id, 'active', { fSkattVerified: true }, T);
+
+    await requestLoginCode(db, c.phone, T);
+    const [sent] = (await msgs({ kind: 'login_code', recipient: c.phone })).slice(-1);
+    expect(sent.cleanerId).toBe(c.id);
+
+    // En kod som väntar på omförsök (t.ex. efter ett fel hos SMS-leverantören).
+    const [retry] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: c.phone, body: 'Din kod till Rutputs: 482913', kind: 'login_code', cleanerId: c.id, sendAfter: at('2027-03-06', '10:05'), createdAt: T })
+      .returning();
+    await setCleanerStatus(db, c.id, 'rejected', {}, at('2027-03-06', '10:01'));
+    const [after] = await db.select().from(messages).where(eq(messages.id, retry.id));
+    expect(after.status).toBe('cancelled');
+    expect(after.body).toBe('Din kod till Rutputs: ******');
+  });
+});
+
+describe('räknade fönster i tidigare jobb', () => {
+  async function doneJobAt(jobIdOfNeighbour: number, counted: number, createdAt: Date, completedAt: Date) {
+    const [src] = await db.select().from(jobs).where(eq(jobs.id, jobIdOfNeighbour));
+    const [row] = await db
+      .insert(jobs)
+      .values({
+        customerId: src.customerId,
+        propertyId: src.propertyId,
+        windowCount: 10,
+        cleaningSides: 'all',
+        riktprisOre: 100000,
+        status: 'done',
+        countedWindowCount: counted,
+        createdAt,
+        completedAt,
+        updatedAt: completedAt,
+      })
+      .returning();
+    return row;
+  }
+
+  it('en grannes lägenhet på samma gatuadress räknas inte som samma bostad', async () => {
+    const T = at('2027-05-01', '10:00');
+    const flat = { ...intake, propertyType: 'apartment' as const, street: 'Höghusgatan 3' };
+    const a = await createJobFromIntake(db, { ...flat, name: 'Granne A', email: 'a@example.com', phone: '073-501 01 01' }, T);
+    const neighbourJob = await doneJobAt(a.jobId, 30, at('2027-01-10', '10:00'), at('2027-01-20', '10:00'));
+    const b = await createJobFromIntake(db, { ...flat, name: 'Granne B', email: 'b@example.com', phone: '073-502 02 02' }, T);
+    const detail = await getJobDetail(db, b.jobId);
+    expect(detail.previousJobs.find((p) => p.id === neighbourJob.id)).toBeUndefined();
+    expect(detail.lastCountedAtAddress).toBeNull();
+  });
+
+  it('senast räknat är det jobb som blev klart sist, inte det som kom in sist', async () => {
+    const T = at('2027-05-02', '10:00');
+    const house = { ...intake, street: 'Ordningsvägen 5', name: 'Villa V', email: 'v@example.com', phone: '073-503 03 03' };
+    const current = await createJobFromIntake(db, house, T);
+    // Januariförfrågan klar i mars (20 fönster), februariförfrågan klar i februari (10 fönster).
+    const january = await doneJobAt(current.jobId, 20, at('2027-01-15', '10:00'), at('2027-03-10', '10:00'));
+    await doneJobAt(current.jobId, 10, at('2027-02-01', '10:00'), at('2027-02-05', '10:00'));
+    const detail = await getJobDetail(db, current.jobId);
+    expect(detail.lastCountedAtAddress?.id).toBe(january.id);
+    expect(detail.lastCountedAtAddress?.countedWindowCount).toBe(20);
   });
 });

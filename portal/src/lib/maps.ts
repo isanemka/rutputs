@@ -42,11 +42,13 @@ async function googleJson<T>(url: string): Promise<T> {
 
 interface GeocodeResponse {
   status: string;
+  error_message?: string;
   results: { formatted_address: string; geometry: { location: { lat: number; lng: number } } }[];
 }
 
 interface MetadataResponse {
   status: string;
+  error_message?: string;
   pano_id?: string;
   location?: { lat: number; lng: number };
 }
@@ -72,6 +74,8 @@ export async function enrichProperty(db: Executor, property: Property, now = new
       `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&region=se&language=sv&components=country:SE&key=${key}`
     );
     if (geo.status !== 'OK' || !geo.results[0]) {
+      // T.ex. REQUEST_DENIED när API:t inte är aktiverat eller nyckeln är fel begränsad. Googles förklaring syns i loggen.
+      if (geo.status !== 'ZERO_RESULTS') console.error(`[maps] Geocoding svarade ${geo.status}`, geo.error_message ?? '');
       const [updated] = await db
         .update(properties)
         .set({ geocodeStatus: geo.status === 'ZERO_RESULTS' ? 'not_found' : 'error', geocodedAt: now })
@@ -89,6 +93,8 @@ export async function enrichProperty(db: Executor, property: Property, now = new
     if (meta.status === 'OK' && meta.pano_id && meta.location) {
       panoId = meta.pano_id;
       heading = Math.round(bearing(meta.location, { lat, lng }));
+    } else if (meta.status !== 'ZERO_RESULTS' && meta.status !== 'NOT_FOUND') {
+      console.error(`[maps] Street View svarade ${meta.status}`, meta.error_message ?? '');
     }
 
     const [updated] = await db

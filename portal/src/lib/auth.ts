@@ -14,12 +14,23 @@ import { normalizePhone } from './validation';
 /**
  * Inloggning utan lösenord: mobilnummer → engångskod via SMS → session-cookie.
  * Admin skapas automatiskt första gången för nummer i ADMIN_PHONES.
+ *
+ * Inloggningen förnyas när den används, så en kod behövs bara på en ny enhet,
+ * efter utloggning eller efter SESSION_IDLE_DAYS utan besök. Efter
+ * SESSION_MAX_DAYS loggas man ut oavsett.
  */
 
 export const SESSION_COOKIE = 'rp_session';
-export const SESSION_DAYS = 30;
+export const SESSION_IDLE_DAYS = 90;
+export const SESSION_MAX_DAYS = 365;
 const MAX_CODES_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
+
+/** Sessionens yttersta gräns: SESSION_MAX_DAYS efter inloggningen. */
+const sessionCap = (createdAt: Date) => createdAt.getTime() + hours(24 * SESSION_MAX_DAYS);
+
+/** När sessionen går ut om den används nu: om SESSION_IDLE_DAYS, men aldrig senare än den yttersta gränsen. */
+const sessionExpiry = (createdAt: Date, now: Date) => new Date(Math.min(now.getTime() + hours(24 * SESSION_IDLE_DAYS), sessionCap(createdAt)));
 
 const codeHash = (phone: string, code: string) => sha256(`${env.appSecret}:login:${phone}:${code}`);
 
@@ -65,6 +76,8 @@ export async function requestLoginCode(db: DB, phoneInput: string, now = new Dat
 
     const user = await findOrBootstrapUser(tx, phone);
     if (!user) return null;
+    // Kopplas till putsaren, så att koden stoppas om putsaren avvisas innan den hunnit skickas.
+    const [cleaner] = user.role === 'cleaner' ? await tx.select({ id: cleaners.id }).from(cleaners).where(eq(cleaners.userId, user.id)) : [];
 
     const code = randomCode();
     await tx.insert(loginCodes).values({
@@ -75,7 +88,7 @@ export async function requestLoginCode(db: DB, phoneInput: string, now = new Dat
     });
     return queueMessage(
       tx,
-      { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true },
+      { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true, cleanerId: cleaner?.id ?? null },
       now,
       quietHours(settings)
     );
@@ -129,7 +142,7 @@ export async function verifyLoginCode(db: DB, phoneInput: string, codeInput: str
   await db.insert(sessions).values({
     userId: user.id,
     tokenHash: sha256(token),
-    expiresAt: new Date(now.getTime() + hours(24 * SESSION_DAYS)),
+    expiresAt: sessionExpiry(now, now),
     createdAt: now,
   });
   await db.update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));
@@ -139,12 +152,20 @@ export async function verifyLoginCode(db: DB, phoneInput: string, codeInput: str
 export async function userForSessionToken(db: DB, token: string | undefined, now = new Date()) {
   if (!token) return null;
   const [row] = await db
-    .select({ user: users })
+    .select({ user: users, session: sessions })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, now)));
-  if (!row) return null;
-  return (await isAllowed(db, row.user)) ? row.user : null;
+  if (!row || !(await isAllowed(db, row.user))) return null;
+
+  // Förnya högst en gång per dygn, så att inte varje sidvisning blir en skrivning. Den
+  // sista förlängningen upp till den yttersta gränsen görs alltid, även om den är kortare.
+  const renewed = sessionExpiry(row.session.createdAt, now);
+  const gain = renewed.getTime() - row.session.expiresAt.getTime();
+  if (gain > hours(24) || (gain > 0 && renewed.getTime() === sessionCap(row.session.createdAt))) {
+    await db.update(sessions).set({ expiresAt: renewed }).where(eq(sessions.id, row.session.id));
+  }
+  return row.user;
 }
 
 export async function deleteSession(db: DB, token: string | undefined) {

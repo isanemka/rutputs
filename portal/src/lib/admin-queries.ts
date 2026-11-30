@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { Executor } from '@/db';
 import {
   bidSlots,
@@ -78,11 +78,46 @@ export async function getJobDetail(db: Executor, jobId: number) {
   const jobMessages = await db.select().from(messages).where(eq(messages.jobId, jobId)).orderBy(desc(messages.createdAt));
   const activeCleaners = await db.select().from(cleaners).where(eq(cleaners.status, 'active')).orderBy(asc(cleaners.companyName));
 
-  const previousJobs = await db
-    .select({ id: jobs.id, status: jobs.status, createdAt: jobs.createdAt })
-    .from(jobs)
-    .where(and(eq(jobs.customerId, row.customer.id), sql`${jobs.id} <> ${jobId}`))
-    .orderBy(desc(jobs.createdAt));
+  // Samma kund (alla adresser), eller samma bostad även om kunden angett andra
+  // kontaktuppgifter. sameAddress skiljer dem åt: räknade fönster gäller bara bostaden.
+  // Gatuadress och postnummer pekar ut ett hus, inte en lägenhet. För lägenheter
+  // räknas därför bara kundens egen bostad, så att en grannes antal inte visas.
+  const addressPropertyIds =
+    row.property.propertyType === 'apartment'
+      ? [row.property.id]
+      : (
+          await db
+            .select({ id: properties.id })
+            .from(properties)
+            .where(
+              and(
+                eq(properties.postalCode, row.property.postalCode),
+                sql`lower(${properties.street}) = lower(${row.property.street})`,
+                eq(properties.propertyType, 'house')
+              )
+            )
+        ).map((p) => p.id);
+  const previousJobs = (
+    await db
+      .select({
+        id: jobs.id,
+        status: jobs.status,
+        createdAt: jobs.createdAt,
+        propertyId: jobs.propertyId,
+        windowCount: jobs.windowCount,
+        countedWindowCount: jobs.countedWindowCount,
+        completedAt: jobs.completedAt,
+      })
+      .from(jobs)
+      .where(and(or(eq(jobs.customerId, row.customer.id), inArray(jobs.propertyId, addressPropertyIds)), sql`${jobs.id} <> ${jobId}`))
+      .orderBy(desc(jobs.createdAt))
+  ).map((p) => ({ ...p, sameAddress: addressPropertyIds.includes(p.propertyId) }));
+
+  // Senast räknade antal fönster i bostaden: det jobb som blev klart sist, oavsett när förfrågan kom in.
+  const lastCountedAtAddress =
+    previousJobs
+      .filter((p) => p.sameAddress && p.countedWindowCount && p.completedAt)
+      .sort((a, b) => b.completedAt!.getTime() - a.completedAt!.getTime())[0] ?? null;
 
   return {
     ...row,
@@ -96,6 +131,7 @@ export async function getJobDetail(db: Executor, jobId: number) {
     messages: jobMessages,
     activeCleaners,
     previousJobs,
+    lastCountedAtAddress,
   };
 }
 

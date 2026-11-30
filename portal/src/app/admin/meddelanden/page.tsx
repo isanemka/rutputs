@@ -5,12 +5,15 @@ import { ActionForm, SubmitButton } from '@/components/forms';
 import { Card, cx, EmptyState, PageShell, Pill } from '@/components/ui';
 import { getDb } from '@/db';
 import { messages, type MessageStatus } from '@/db/schema';
+import { redactBody, SECRET_KINDS } from '@/lib/messaging/outbox';
 import { formatDateTime } from '@/lib/time';
 import { jobRef } from '@/lib/urls';
 import { formatPhone } from '@/lib/validation';
 import { retryMessageAction } from '../actions';
 
 export const metadata: Metadata = { title: 'Meddelanden' };
+
+const preview = (text: string) => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 
 const FILTERS: { key: string; label: string; status?: MessageStatus }[] = [
   { key: 'alla', label: 'Alla' },
@@ -60,7 +63,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                   <Pill tone={m.status === 'sent' ? 'green' : m.status === 'failed' ? 'red' : 'slate'}>
                     {m.status === 'sent' ? 'Skickat' : m.status === 'failed' ? 'Misslyckades' : m.status === 'queued' ? `I kö till ${formatDateTime(m.sendAfter)}` : m.status}
                   </Pill>
-                  {m.status === 'failed' && (
+                  {m.status === 'failed' && !SECRET_KINDS.includes(m.kind) && (
                     <ActionForm action={retryMessageAction}>
                       <input type="hidden" name="messageId" value={m.id} />
                       <SubmitButton variant="secondary" className="px-2 py-1 text-xs">
@@ -69,7 +72,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                     </ActionForm>
                   )}
                 </div>
-                <p className="mt-1 whitespace-pre-line text-slate-700">{m.subject ? `${m.subject}\n` : ''}{m.body.length > 300 ? `${m.body.slice(0, 300)}…` : m.body}</p>
+                <p className="mt-1 whitespace-pre-line text-slate-700">{m.subject ? `${m.subject}\n` : ''}{preview(redactBody(m.kind, m.body))}</p>
                 {m.error && <p className="mt-1 text-red-700">{m.error}</p>}
               </li>
             ))}
