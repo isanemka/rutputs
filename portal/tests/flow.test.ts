@@ -775,3 +775,48 @@ describe('inloggning som varar och avvisade putsare', () => {
     expect(after.body).toBe('Din kod till Rutputs: ******');
   });
 });
+
+describe('räknade fönster i tidigare jobb', () => {
+  async function doneJobAt(jobIdOfNeighbour: number, counted: number, createdAt: Date, completedAt: Date) {
+    const [src] = await db.select().from(jobs).where(eq(jobs.id, jobIdOfNeighbour));
+    const [row] = await db
+      .insert(jobs)
+      .values({
+        customerId: src.customerId,
+        propertyId: src.propertyId,
+        windowCount: 10,
+        cleaningSides: 'all',
+        riktprisOre: 100000,
+        status: 'done',
+        countedWindowCount: counted,
+        createdAt,
+        completedAt,
+        updatedAt: completedAt,
+      })
+      .returning();
+    return row;
+  }
+
+  it('en grannes lägenhet på samma gatuadress räknas inte som samma bostad', async () => {
+    const T = at('2027-05-01', '10:00');
+    const flat = { ...intake, propertyType: 'apartment' as const, street: 'Höghusgatan 3' };
+    const a = await createJobFromIntake(db, { ...flat, name: 'Granne A', email: 'a@example.com', phone: '073-501 01 01' }, T);
+    const neighbourJob = await doneJobAt(a.jobId, 30, at('2027-01-10', '10:00'), at('2027-01-20', '10:00'));
+    const b = await createJobFromIntake(db, { ...flat, name: 'Granne B', email: 'b@example.com', phone: '073-502 02 02' }, T);
+    const detail = await getJobDetail(db, b.jobId);
+    expect(detail.previousJobs.find((p) => p.id === neighbourJob.id)).toBeUndefined();
+    expect(detail.lastCountedAtAddress).toBeNull();
+  });
+
+  it('senast räknat är det jobb som blev klart sist, inte det som kom in sist', async () => {
+    const T = at('2027-05-02', '10:00');
+    const house = { ...intake, street: 'Ordningsvägen 5', name: 'Villa V', email: 'v@example.com', phone: '073-503 03 03' };
+    const current = await createJobFromIntake(db, house, T);
+    // Januariförfrågan klar i mars (20 fönster), februariförfrågan klar i februari (10 fönster).
+    const january = await doneJobAt(current.jobId, 20, at('2027-01-15', '10:00'), at('2027-03-10', '10:00'));
+    await doneJobAt(current.jobId, 10, at('2027-02-01', '10:00'), at('2027-02-05', '10:00'));
+    const detail = await getJobDetail(db, current.jobId);
+    expect(detail.lastCountedAtAddress?.id).toBe(january.id);
+    expect(detail.lastCountedAtAddress?.countedWindowCount).toBe(20);
+  });
+});

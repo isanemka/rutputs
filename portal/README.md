@@ -15,7 +15,7 @@ Förmedlar förfrågningar från rutputs.nu till anslutna fönsterputsare, samla
    - SMS till putsare och kund dagen innan
    - påminnelse om klarmarkering 5 h efter starttid
    - larm till dig efter 24 h
-6. **Klart.** Putsaren klarmarkerar och anger arbetad tid (behövs för RUT) och hur många fönster som putsades. Antalet visas i admin bredvid kundens uppgift, och när någon hör av sig från samma adress igen syns vad putsaren räknade förra gången. Du får ett fakturaunderlag för Fortnox, och kunden får ett tack-SMS, gärna med recensionslänk.
+6. **Klart.** Putsaren klarmarkerar och anger arbetad tid (behövs för RUT) och hur många fönster som putsades. Antalet visas i admin bredvid kundens uppgift, och när någon hör av sig från samma bostad igen syns vad putsaren räknade senast. För villor räknas alla förfrågningar till adressen. För lägenheter räknas bara samma kunds förfrågningar, eftersom adressen inte skiljer grannarna åt. Du får ett fakturaunderlag för Fortnox, och kunden får ett tack-SMS, gärna med recensionslänk.
 
 Inga SMS skickas under tysta timmar (21–07 som standard), utom inloggningskoder.
 

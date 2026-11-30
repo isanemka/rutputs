@@ -56,7 +56,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
     throw error;
   }
   const settings = await getSettings(db);
-  const { job, customer, invitations, bids, events, messages, activeCleaners, previousJobs } = detail;
+  const { job, customer, invitations, bids, events, messages, activeCleaners, previousJobs, lastCountedAtAddress: lastCounted } = detail;
   const property = await ensureFreshGeocode(db, detail.property);
   const now = new Date();
   const address = `${property.street}, ${property.postalCode} ${property.city}`;
@@ -65,8 +65,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
   const notInvited = activeCleaners.filter((c) => !invitations.some((i) => i.cleaner.id === c.id));
   const link = offerLink(job);
   const winnerInvitation = invitations.find((i) => i.inv.status === 'won') ?? null;
-  // Kundens uppgift, och vad en putsare räknade (det här jobbet eller senast på adressen).
-  const lastCounted = previousJobs.find((p) => p.sameAddress && p.countedWindowCount);
+  // Kundens uppgift, och vad en putsare räknade (det här jobbet eller senast i bostaden).
   const windowsText = job.countedWindowCount
     ? `${job.windowCount} st enligt kunden, ${job.countedWindowCount} enligt putsaren`
     : lastCounted
