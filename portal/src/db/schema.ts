@@ -141,6 +141,8 @@ export const properties = pgTable('properties', {
   panoId: text('pano_id'),
   heading: doublePrecision('heading'),
   streetViewStatus: text('street_view_status').$type<StreetViewStatus>(),
+  /** Senaste Street View-försöket; styr omförsök oberoende av adressuppslaget (geocodedAt). */
+  streetViewCheckedAt: ts('street_view_checked_at'),
   geocodedAt: ts('geocoded_at'),
   createdAt: createdAt(),
 });

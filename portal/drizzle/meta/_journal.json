@@ -29,6 +29,13 @@
       "when": 1796053138953,
       "tag": "0003_street_view_status",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796053456996,
+      "tag": "0004_street_view_checked_at",
+      "breakpoints": true
     }
   ]
 }

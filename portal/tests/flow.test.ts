@@ -870,13 +870,16 @@ describe('Street View som saknas', () => {
       expect(denied.streetViewStatus).toBe('error');
       expect(errors.mock.calls.some((c) => String(c[0]).includes('Street View svarade REQUEST_DENIED'))).toBe(true);
 
-      // Efter 5 minuter: inget nytt anrop. Efter 20 minuter: nytt försök som lyckas.
+      // Efter 5 minuter: inget nytt anrop. Efter 20 minuter: bara ett nytt Street View-anrop
+      // (adressen slås inte upp igen) som lyckas.
       const calledBefore = calls.length;
       expect(await ensureFreshGeocode(db, denied, at('2027-06-01', '10:05'))).toBe(denied);
       expect(calls.length).toBe(calledBefore);
       const fixed = await ensureFreshGeocode(db, denied, at('2027-06-01', '10:20'));
+      expect(calls.slice(calledBefore)).toEqual(['streetview']);
       expect(fixed.panoId).toBe('pano-1');
       expect(fixed.streetViewStatus).toBe('ok');
+      expect(fixed.geocodedAt).toEqual(denied.geocodedAt);
     } finally {
       delete process.env.GOOGLE_MAPS_SERVER_KEY;
       vi.unstubAllGlobals();
@@ -901,15 +904,29 @@ describe('Street View som saknas', () => {
     }
   });
 
-  it('ett adressuppslag från före ändringen utan Street View kollas om direkt', async () => {
+  it('ett adressuppslag från före ändringen utan Street View kollas om direkt, utan att adressen slås upp igen', async () => {
     const T = at('2027-06-03', '10:00');
     const [p] = await db.select().from(properties).limit(1);
     const [old] = await db
       .update(properties)
-      .set({ geocodeStatus: 'ok', lat: 59.3, lng: 17.9, panoId: null, streetViewStatus: null, geocodedAt: at('2027-06-03', '09:00') })
+      .set({ geocodeStatus: 'ok', lat: 59.3, lng: 17.9, panoId: null, streetViewStatus: null, streetViewCheckedAt: null, geocodedAt: at('2027-06-03', '09:00') })
       .where(eq(properties.id, p.id))
       .returning();
-    // Utan nyckel blir det nya försöket "disabled" – det visar att uppslaget gjordes om.
-    expect((await ensureFreshGeocode(db, old, T)).geocodeStatus).toBe('disabled');
+
+    // Utan nyckel ändras ingenting: kartan ligger kvar.
+    expect(await ensureFreshGeocode(db, old, T)).toBe(old);
+
+    process.env.GOOGLE_MAPS_SERVER_KEY = 'test-key';
+    try {
+      const calls = fakeGoogle([{ status: 'OK' }]);
+      const fixed = await ensureFreshGeocode(db, old, T);
+      expect(calls).toEqual(['streetview']);
+      expect(fixed.panoId).toBe('pano-1');
+      expect(fixed.lat).toBe(59.3);
+      expect(fixed.geocodeStatus).toBe('ok');
+    } finally {
+      delete process.env.GOOGLE_MAPS_SERVER_KEY;
+      vi.unstubAllGlobals();
+    }
   });
 });

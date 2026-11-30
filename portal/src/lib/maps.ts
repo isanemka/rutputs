@@ -60,6 +60,42 @@ interface MetadataResponse {
   location?: { lat: number; lng: number };
 }
 
+/** Närmaste panorama vid koordinaterna. Kastar aldrig: fel ger status error och loggas. */
+async function lookupStreetView(key: string, lat: number, lng: number) {
+  try {
+    const meta = await googleJson<MetadataResponse>(
+      `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=60&source=outdoor&key=${key}`
+    );
+    if (meta.status === 'OK' && meta.pano_id && meta.location) {
+      return { panoId: meta.pano_id, heading: Math.round(bearing(meta.location, { lat, lng })), streetViewStatus: 'ok' as StreetViewStatus };
+    }
+    if (meta.status === 'ZERO_RESULTS' || meta.status === 'NOT_FOUND') {
+      return { panoId: null, heading: null, streetViewStatus: 'none' as StreetViewStatus };
+    }
+    console.error(`[maps] Street View svarade ${meta.status}`, meta.error_message ?? '');
+  } catch (error) {
+    console.error('[maps] Street View-uppslag misslyckades', error instanceof Error ? error.message : error);
+  }
+  return { panoId: null, heading: null, streetViewStatus: 'error' as StreetViewStatus };
+}
+
+/**
+ * Nytt Street View-försök för en adress som redan har giltiga koordinater.
+ * Adressuppslaget görs inte om, så ett tillfälligt fel där kan inte skriva över
+ * koordinaterna eller dölja kartan.
+ */
+async function refreshStreetView(db: Executor, property: Property, now: Date): Promise<Property> {
+  const key = env.googleServerKey;
+  if (!key || property.lat === null || property.lng === null) return property;
+  const streetView = await lookupStreetView(key, property.lat, property.lng);
+  const [updated] = await db
+    .update(properties)
+    .set({ ...streetView, streetViewCheckedAt: now })
+    .where(eq(properties.id, property.id))
+    .returning();
+  return updated;
+}
+
 /** Slår upp koordinater och Street View för en adress och sparar resultatet. */
 export async function enrichProperty(db: Executor, property: Property, now = new Date()): Promise<Property> {
   const key = env.googleServerKey;
@@ -92,26 +128,8 @@ export async function enrichProperty(db: Executor, property: Property, now = new
     }
 
     const { lat, lng } = geo.results[0].geometry.location;
-    let panoId: string | null = null;
-    let heading: number | null = null;
-    let streetViewStatus: StreetViewStatus = 'error';
-    // Eget försök: misslyckas bara Street View behålls koordinaterna och kartan.
-    try {
-      const meta = await googleJson<MetadataResponse>(
-        `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=60&source=outdoor&key=${key}`
-      );
-      if (meta.status === 'OK' && meta.pano_id && meta.location) {
-        panoId = meta.pano_id;
-        heading = Math.round(bearing(meta.location, { lat, lng }));
-        streetViewStatus = 'ok';
-      } else if (meta.status === 'ZERO_RESULTS' || meta.status === 'NOT_FOUND') {
-        streetViewStatus = 'none';
-      } else {
-        console.error(`[maps] Street View svarade ${meta.status}`, meta.error_message ?? '');
-      }
-    } catch (error) {
-      console.error('[maps] Street View-uppslag misslyckades', error instanceof Error ? error.message : error);
-    }
+    // Misslyckas bara Street View behålls koordinaterna och kartan.
+    const streetView = await lookupStreetView(key, lat, lng);
 
     const [updated] = await db
       .update(properties)
@@ -120,9 +138,8 @@ export async function enrichProperty(db: Executor, property: Property, now = new
         lat,
         lng,
         formattedAddress: geo.results[0].formatted_address,
-        panoId,
-        heading,
-        streetViewStatus,
+        ...streetView,
+        streetViewCheckedAt: now,
         geocodedAt: now,
       })
       .where(eq(properties.id, property.id))
@@ -139,20 +156,25 @@ export async function enrichProperty(db: Executor, property: Property, now = new
   }
 }
 
-/** Gör om uppslaget om det aldrig gjorts, har gått ut, eller om Street View saknas och det är dags att försöka igen. */
+/**
+ * Gör om adressuppslaget om det aldrig gjorts eller har gått ut. Är adressen
+ * aktuell men Street View saknas görs bara ett nytt Street View-försök, när det är dags.
+ */
 export async function ensureFreshGeocode(db: Executor, property: Property, now = new Date()) {
-  const age = property.geocodedAt ? now.getTime() - property.geocodedAt.getTime() : Infinity;
+  const since = (d: Date | null) => (d ? now.getTime() - d.getTime() : Infinity);
   const maxAge = GEOCODE_MAX_AGE[property.geocodeStatus];
-  const streetViewRetry =
-    property.geocodeStatus === 'ok' && !property.panoId
-      ? STREET_VIEW_RETRY[property.streetViewStatus === 'none' ? 'none' : 'error']
-      : undefined;
   const stale =
     property.geocodeStatus === 'pending' ||
     (property.geocodeStatus === 'disabled' && env.googleServerKey) ||
-    (maxAge !== undefined && age > maxAge) ||
-    (streetViewRetry !== undefined && age > streetViewRetry);
-  return stale ? enrichProperty(db, property, now) : property;
+    (maxAge !== undefined && since(property.geocodedAt) > maxAge);
+  if (stale) return enrichProperty(db, property, now);
+
+  if (property.geocodeStatus === 'ok' && !property.panoId) {
+    // Rader från före kolumnen saknar status och tidpunkt och kontrolleras direkt.
+    const retry = STREET_VIEW_RETRY[property.streetViewStatus === 'none' ? 'none' : 'error'];
+    if (since(property.streetViewCheckedAt) > retry) return refreshStreetView(db, property, now);
+  }
+  return property;
 }
 
 export interface MapViews {
