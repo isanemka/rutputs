@@ -702,6 +702,19 @@ describe('inloggning som varar och avvisade putsare', () => {
     expect(await userForSessionToken(db, token, later(366))).toBeNull();
   });
 
+  it('den sista förlängningen når ända fram till ettårsgränsen', async () => {
+    const T = at('2027-03-07', '12:00');
+    await requestLoginCode(db, ADMIN, T);
+    const { token } = await verifyLoginCode(db, ADMIN, codeSentTo(ADMIN), T);
+    const later = (days: number) => new Date(T.getTime() + days * DAY);
+    // Besök dag 274 ger utgång dag 364; besöket dag 276 ska förlänga till dag 365 (mindre än ett dygn).
+    for (const days of [80, 160, 240, 274, 276]) {
+      expect(await userForSessionToken(db, token, later(days))).not.toBeNull();
+    }
+    expect(await userForSessionToken(db, token, later(364.5))).not.toBeNull();
+    expect(await userForSessionToken(db, token, later(365.1))).toBeNull();
+  });
+
   it('en inloggning som inte används går ut efter 90 dagar', async () => {
     const T = at('2027-03-02', '12:00');
     await requestLoginCode(db, ADMIN, T);

@@ -26,9 +26,11 @@ export const SESSION_MAX_DAYS = 365;
 const MAX_CODES_PER_HOUR = 5;
 const MAX_ATTEMPTS = 5;
 
-/** När sessionen går ut om den används nu: om SESSION_IDLE_DAYS, men aldrig senare än SESSION_MAX_DAYS efter inloggningen. */
-const sessionExpiry = (createdAt: Date, now: Date) =>
-  new Date(Math.min(now.getTime() + hours(24 * SESSION_IDLE_DAYS), createdAt.getTime() + hours(24 * SESSION_MAX_DAYS)));
+/** Sessionens yttersta gräns: SESSION_MAX_DAYS efter inloggningen. */
+const sessionCap = (createdAt: Date) => createdAt.getTime() + hours(24 * SESSION_MAX_DAYS);
+
+/** När sessionen går ut om den används nu: om SESSION_IDLE_DAYS, men aldrig senare än den yttersta gränsen. */
+const sessionExpiry = (createdAt: Date, now: Date) => new Date(Math.min(now.getTime() + hours(24 * SESSION_IDLE_DAYS), sessionCap(createdAt)));
 
 const codeHash = (phone: string, code: string) => sha256(`${env.appSecret}:login:${phone}:${code}`);
 
@@ -156,9 +158,11 @@ export async function userForSessionToken(db: DB, token: string | undefined, now
     .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, now)));
   if (!row || !(await isAllowed(db, row.user))) return null;
 
-  // Förnya högst en gång per dygn, så att inte varje sidvisning blir en skrivning.
+  // Förnya högst en gång per dygn, så att inte varje sidvisning blir en skrivning. Den
+  // sista förlängningen upp till den yttersta gränsen görs alltid, även om den är kortare.
   const renewed = sessionExpiry(row.session.createdAt, now);
-  if (renewed.getTime() - row.session.expiresAt.getTime() > hours(24)) {
+  const gain = renewed.getTime() - row.session.expiresAt.getTime();
+  if (gain > hours(24) || (gain > 0 && renewed.getTime() === sessionCap(row.session.createdAt))) {
     await db.update(sessions).set({ expiresAt: renewed }).where(eq(sessions.id, row.session.id));
   }
   return row.user;
