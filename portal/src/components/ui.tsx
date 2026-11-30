@@ -5,23 +5,33 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ');
 }
 
-export function Logo({ href = '/' }: { href?: string }) {
-  return (
-    <Link href={href} className="font-display text-xl font-bold tracking-tight text-white">
-      Rut<span className="text-accent">puts</span>
+/** Loggan som i sajtens sidhuvud: ikon, "RUTPUTS" och en rad under. */
+export function BrandMark({ headline = 'Fönsterputs i Stockholm', href }: { headline?: string; href?: string }) {
+  const content = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icons/favicon.png" alt="" width={40} height={40} className="size-9 sm:size-10" />
+      <span className="grid leading-tight">
+        <span className="text-[0.68rem] uppercase tracking-[0.16em] text-white/90">Rutputs</span>
+        <span className="text-base font-bold text-sky">{headline}</span>
+      </span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className="inline-flex min-w-0 items-center gap-3" aria-label="Rutputs startsida">
+      {content}
     </Link>
+  ) : (
+    <span className="inline-flex min-w-0 items-center gap-3">{content}</span>
   );
 }
 
-/** Enkel sidhuvud-rad för offentliga sidor (kund, putsare via länk, onboarding). */
+/** Sidhuvud för länksidor (kund, putsare via SMS-länk, onboarding). */
 export function PublicHeader({ subtitle }: { subtitle?: string }) {
   return (
-    <header className="bg-brand-dark">
-      <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-        <span className="font-display text-xl font-bold tracking-tight text-white">
-          Rut<span className="text-accent">puts</span>
-        </span>
-        {subtitle && <span className="text-sm text-slate-300">{subtitle}</span>}
+    <header className="sticky top-0 z-10 border-b border-white/10 bg-brand/90 backdrop-blur-lg">
+      <div className="mx-auto flex max-w-2xl items-center px-4 py-3">
+        <BrandMark headline={subtitle} />
       </div>
     </header>
   );
@@ -36,7 +46,7 @@ export function Card({ children, className, title, actions }: { children: React.
     <section className={cx('card', className)}>
       {(title || actions) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-lg font-semibold text-slate-900">{title}</h2>}
+          {title && <h2 className="text-xl font-semibold text-slate-800">{title}</h2>}
           {actions}
         </div>
       )}
@@ -53,7 +63,7 @@ export function Notice({ tone = 'info', children, title }: { tone?: 'info' | 'su
     error: 'border-red-200 bg-red-50 text-red-900',
   };
   return (
-    <div className={cx('rounded-lg border px-4 py-3 text-sm', tones[tone])} role={tone === 'error' ? 'alert' : undefined}>
+    <div className={cx('rounded-2xl border px-4 py-3 text-sm', tones[tone])} role={tone === 'error' ? 'alert' : undefined}>
       {title && <p className="mb-0.5 font-semibold">{title}</p>}
       <div>{children}</div>
     </div>
@@ -126,5 +136,5 @@ export function Pill({ children, tone = 'slate' }: { children: React.ReactNode; 
 }
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">{children}</p>;
+  return <p className="rounded-2xl border border-dashed border-slate-300 bg-white/50 px-4 py-6 text-center text-sm text-slate-500">{children}</p>;
 }

@@ -1,16 +1,38 @@
 @import 'tailwindcss';
 
+/*
+ * Samma designspråk som rutputs.nu (src/css/app.sass och quasar.variables.sass):
+ * Chakra Petch överallt, blågrå text (#455A64), ljusblå bakgrund, vita paneler
+ * med stora rundade hörn och mjuka skuggor, orange knappar med svart text i versaler.
+ */
 @theme {
   --color-brand: #455a64;
   --color-brand-dark: #212931;
   --color-brand-soft: #eceff1;
   --color-accent: #ff6101;
-  --color-accent-dark: #d94f00;
+  --color-accent-dark: #c04d00;
   --color-accent-soft: #fff1e8;
   --color-sky: #9cd3ff;
-  --color-page: #f5f6f7;
+  --color-footer: #314047;
+
+  /* Tailwinds gråskala ersätts med sajtens blågrå toner (Material Blue Grey). */
+  --color-slate-50: #f4f8fb;
+  --color-slate-100: #eceff1;
+  --color-slate-200: #cfd8dc;
+  --color-slate-300: #b0bec5;
+  --color-slate-400: #90a4ae;
+  --color-slate-500: #546e7a;
+  --color-slate-600: #4b636e;
+  --color-slate-700: #455a64;
+  --color-slate-800: #37474f;
+  --color-slate-900: #263238;
+
   --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Chakra Petch', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-panel: 22px;
+  --radius-tile: 16px;
+  --shadow-panel: 0 24px 70px rgba(33, 41, 49, 0.12);
 }
 
 html {
@@ -18,8 +40,10 @@ html {
 }
 
 body {
-  background: var(--color-page);
-  color: #1f2933;
+  background:
+    radial-gradient(circle at top left, rgba(156, 211, 255, 0.32), transparent 32%),
+    linear-gradient(180deg, #f7fbfd 0%, #eef8ff 42%, #e4f3ff 100%);
+  color: var(--color-brand);
   font-family: var(--font-sans);
 }
 
@@ -27,45 +51,64 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
+  line-height: 1.1;
 }
 
-/* Formulärfält: samma utseende överallt, 16 px så att iOS inte zoomar. */
+/* Formulärfält: 16 px så att iOS inte zoomar. */
 @utility field {
-  @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 shadow-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-slate-100;
+  @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:bg-slate-100;
 }
 
 @utility label {
-  @apply mb-1 block text-sm font-medium text-slate-700;
+  @apply mb-1 block text-sm font-semibold text-slate-700;
 }
 
 @utility hint {
   @apply mt-1 text-xs text-slate-500;
 }
 
+/* Knappar som Quasars q-btn på sajten: versaler, lätt rundade hörn. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded px-4 py-2.5 text-sm font-semibold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-accent text-black hover:bg-accent-dark;
+  @apply btn bg-accent text-black shadow-md hover:bg-[#e85700];
 }
 
 @utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+  @apply btn border border-slate-300 bg-white text-slate-700 hover:border-accent hover:bg-accent-soft;
 }
 
 @utility btn-dark {
-  @apply btn bg-brand text-white hover:bg-brand-dark;
+  @apply btn bg-brand text-white hover:bg-slate-800;
 }
 
 @utility btn-danger {
   @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
 }
 
+/* Sajtens editorial-panel. */
 @utility card {
-  @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5;
+  border-radius: var(--radius-panel);
+  border: 1px solid rgba(69, 90, 100, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-panel);
+  @apply p-4 sm:p-6;
+}
+
+/* Sajtens mini-card/area-link: rader och rutor inne i en panel. */
+@utility tile {
+  border-radius: var(--radius-tile);
+  border: 1px solid rgba(69, 90, 100, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+/* Sajtens section-kicker. */
+@utility kicker {
+  @apply mb-2 block text-xs font-bold uppercase tracking-[0.14em] text-accent-dark;
 }
 
 @utility link {
-  @apply font-medium text-brand underline decoration-brand/30 underline-offset-2 hover:decoration-brand;
+  @apply font-medium text-accent-dark underline decoration-accent/40 underline-offset-2 hover:decoration-accent;
 }

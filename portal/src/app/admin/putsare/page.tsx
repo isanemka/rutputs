@@ -44,7 +44,7 @@ export default async function CleanersPage() {
   return (
     <PageShell wide>
       <div className="space-y-5">
-        <h1 className="text-2xl font-bold text-slate-900">Putsare</h1>
+        <h1 className="text-3xl font-medium text-slate-700">Putsare</h1>
 
         <Card title="Bjud in en putsare">
           <p className="mb-3 text-sm text-slate-600">
@@ -60,7 +60,7 @@ export default async function CleanersPage() {
                 const s = stats.find((x) => x.cleanerId === c.id);
                 return (
                   <li key={c.id}>
-                    <Link href={`/admin/putsare/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-brand">
+                    <Link href={`/admin/putsare/${c.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 tile px-4 py-3 transition hover:border-accent hover:bg-accent-soft/60">
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium text-slate-900">{c.companyName}</span>
                         <span className="block truncate text-sm text-slate-500">

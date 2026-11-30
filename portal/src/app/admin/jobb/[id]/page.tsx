@@ -100,7 +100,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
         ← Alla jobb
       </Link>
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-3xl font-medium text-slate-700">
           {jobRef(job.id)} · {customer.name}
         </h1>
         <StatusBadge status={job.status} />
@@ -143,7 +143,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   const range = rangeCheck(customerPays, property.propertyType, settings.pricing);
                   const futureSlots = slots.filter((s) => s.startsAt > now);
                   return (
-                    <li key={bid.id} className={`rounded-lg border p-3 ${isChosen ? 'border-accent bg-accent-soft/40' : 'border-slate-200'}`}>
+                    <li key={bid.id} className={`rounded-tile border p-4 ${isChosen ? 'border-accent bg-accent-soft/40' : 'border-slate-200 bg-white/70'}`}>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold text-slate-900">{cleaner?.companyName ?? 'Putsare'}</span>
                         {isChosen && <Pill tone="sky">Vald</Pill>}

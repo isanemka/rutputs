@@ -3,7 +3,7 @@ import type { MapViews } from '@/lib/maps';
 /** Street View-bild, interaktiv Street View, satellitbild och länk till Google Maps. */
 export function MapCard({ views, address }: { views: MapViews; address: string }) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section className="overflow-hidden rounded-panel border border-slate-200 bg-white/95 shadow-panel">
       {views.streetViewImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={views.streetViewImage} alt={`Street View: ${address}`} className="aspect-[16/10] w-full bg-slate-100 object-cover" />
@@ -14,7 +14,7 @@ export function MapCard({ views, address }: { views: MapViews; address: string }
       )}
       <div className="space-y-2 p-3">
         {views.streetViewEmbed && (
-          <details className="group rounded-lg border border-slate-200">
+          <details className="group rounded-tile border border-slate-200">
             <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-slate-800">Vrid runt i Street View</summary>
             <iframe
               title="Street View"
@@ -27,7 +27,7 @@ export function MapCard({ views, address }: { views: MapViews; address: string }
           </details>
         )}
         {views.satelliteEmbed && (
-          <details className="rounded-lg border border-slate-200">
+          <details className="rounded-tile border border-slate-200">
             <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-slate-800">Satellitbild</summary>
             <iframe
               title="Satellitbild"

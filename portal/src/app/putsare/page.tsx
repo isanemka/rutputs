@@ -33,7 +33,7 @@ async function load(cleanerId: number) {
 function JobRow({ row, meta }: { row: Row; meta: React.ReactNode }) {
   return (
     <li>
-      <Link href={`/putsare/jobb/${row.inv.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-brand">
+      <Link href={`/putsare/jobb/${row.inv.id}`} className="flex items-center justify-between gap-3 tile px-4 py-3 transition hover:border-accent hover:bg-accent-soft/60">
         <span className="min-w-0">
           <span className="block font-medium text-slate-900">
             {propertyLabel(row.property.propertyType)}, {row.job.windowCount} fönster – {row.property.city}
@@ -85,7 +85,7 @@ export default async function CleanerHome() {
   return (
     <PageShell>
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">Mina jobb</h1>
+        <h1 className="text-3xl font-medium text-slate-700">Mina jobb</h1>
         {cleaner.status === 'pending' && (
           <Notice tone="info" title="Väntar på godkännande">
             Vi går igenom dina uppgifter. Du får ett SMS när du kan börja få förfrågningar.

@@ -75,10 +75,10 @@ export function CleanerJob({
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-slate-500">
+        <span className="kicker">
           Förfrågan {jobRef(job.id)} · {property.city}
-        </p>
-        <h1 className="text-2xl font-bold text-slate-900">
+        </span>
+        <h1 className="text-3xl font-medium text-slate-700">
           {propertyLabel(property.propertyType)}, {job.windowCount} fönster
         </h1>
       </div>

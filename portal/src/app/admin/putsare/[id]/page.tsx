@@ -38,7 +38,7 @@ export default async function CleanerAdminPage({ params }: { params: Promise<{ i
       <Link href="/admin/putsare" className="link mb-4 inline-block text-sm">
         ← Alla putsare
       </Link>
-      <h1 className="mb-5 text-2xl font-bold text-slate-900">{c.companyName}</h1>
+      <h1 className="mb-5 text-3xl font-medium text-slate-700">{c.companyName}</h1>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">

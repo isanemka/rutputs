@@ -5,7 +5,7 @@ export default async function CleanerLayout({ children }: { children: React.Reac
   const { cleaner } = await requireCleaner();
   return (
     <>
-      <AppHeader home="/putsare" name={cleaner.companyName} nav={[{ href: '/putsare', label: 'Mina jobb' }]} />
+      <AppHeader home="/putsare" headline={cleaner.companyName} nav={[{ href: '/putsare', label: 'Mina jobb' }]} />
       {children}
     </>
   );

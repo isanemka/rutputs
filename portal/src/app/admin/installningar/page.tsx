@@ -59,7 +59,7 @@ export default async function SettingsPage() {
 
   return (
     <PageShell>
-      <h1 className="mb-5 text-2xl font-bold text-slate-900">Inställningar</h1>
+      <h1 className="mb-5 text-3xl font-medium text-slate-700">Inställningar</h1>
       <ActionForm action={saveSettingsAction} className="space-y-5">
         <Card title="Hemsidans priser (efter RUT)">
           <p className="mb-3 text-sm text-slate-600">

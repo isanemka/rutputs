@@ -31,7 +31,7 @@ export function OfferForm({
   const range = price ? rangeCheck(price.customerPaysOre, propertyType, pricing) : null;
 
   return (
-    <ActionForm action={sendOfferAction} className="mt-3 rounded-lg bg-slate-50 p-3">
+    <ActionForm action={sendOfferAction} className="mt-3 rounded-tile bg-slate-50 p-3">
       <input type="hidden" name="jobId" value={jobId} />
       <input type="hidden" name="bidId" value={bidId} />
       <div className="flex flex-wrap items-end gap-3">

@@ -43,7 +43,7 @@ function JobLine({ row, right }: { row: JobListRow; right?: React.ReactNode }) {
   const { job, property, customer } = row;
   return (
     <li>
-      <Link href={`/admin/jobb/${job.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-brand">
+      <Link href={`/admin/jobb/${job.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 tile px-4 py-3 transition hover:border-accent hover:bg-accent-soft/60">
         <span className="w-14 font-mono text-sm text-slate-500">{jobRef(job.id)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-slate-900">
@@ -83,15 +83,15 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="card">
             <p className="text-sm text-slate-500">Bokade jobb i {monthName}</p>
-            <p className="font-display text-3xl font-bold text-slate-900">{stats.count}</p>
+            <p className="font-display text-3xl font-semibold text-slate-800">{stats.count}</p>
           </div>
           <div className="card">
             <p className="text-sm text-slate-500">Din marginal i {monthName} (exkl. moms)</p>
-            <p className="font-display text-3xl font-bold text-slate-900">{formatKr(stats.markup)}</p>
+            <p className="font-display text-3xl font-semibold text-slate-800">{formatKr(stats.markup)}</p>
           </div>
           <div className="card">
             <p className="text-sm text-slate-500">Omsättning i {monthName} (exkl. moms)</p>
-            <p className="font-display text-3xl font-bold text-slate-900">{formatKr(stats.revenue)}</p>
+            <p className="font-display text-3xl font-semibold text-slate-800">{formatKr(stats.revenue)}</p>
           </div>
         </div>
 
@@ -100,7 +100,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             <ul className="space-y-2">
               {counts.pendingCleaners > 0 && (
                 <li>
-                  <Link href="/admin/putsare" className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-brand">
+                  <Link href="/admin/putsare" className="flex items-center justify-between tile px-4 py-3 transition hover:border-accent hover:bg-accent-soft/60">
                     <span className="font-medium">{counts.pendingCleaners} putsare väntar på godkännande</span>
                     <Pill tone="amber">Granska</Pill>
                   </Link>
@@ -108,7 +108,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               )}
               {counts.failedMessages > 0 && (
                 <li>
-                  <Link href="/admin/meddelanden?status=failed" className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 hover:border-brand">
+                  <Link href="/admin/meddelanden?status=failed" className="flex items-center justify-between tile px-4 py-3 transition hover:border-accent hover:bg-accent-soft/60">
                     <span className="font-medium">{counts.failedMessages} meddelanden kunde inte skickas</span>
                     <Pill tone="red">Kontrollera</Pill>
                   </Link>

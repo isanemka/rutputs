@@ -31,7 +31,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <PageShell wide>
-      <h1 className="mb-4 text-2xl font-bold text-slate-900">Meddelanden</h1>
+      <h1 className="mb-4 text-3xl font-medium text-slate-700">Meddelanden</h1>
       <div className="mb-3 flex gap-2">
         {FILTERS.map((f) => (
           <Link

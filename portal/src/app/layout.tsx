@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: { default: 'Rutputs portal', template: '%s · Rutputs' },
   description: 'Förfrågningar, bud och bokningar för Rutputs fönsterputs.',
   robots: { index: false, follow: false },
-  icons: { icon: 'https://www.rutputs.nu/icons/favicon.png' },
+  icons: { icon: '/icons/favicon.png' },
 };
 
 export const viewport: Viewport = {
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
         />
       </head>
       <body className="min-h-dvh antialiased">{children}</body>

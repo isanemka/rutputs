@@ -5,6 +5,7 @@ import { Card, Notice, PageShell, PublicHeader } from '@/components/ui';
 import { getDb } from '@/db';
 import { AREA_PRESETS, getInviteByToken } from '@/lib/cleaners';
 import { getSettings } from '@/lib/settings';
+import { formatPhone } from '@/lib/validation';
 import { onboardingAction } from '../actions';
 
 export const metadata: Metadata = { title: 'Bli putsare', referrer: 'no-referrer' };
@@ -65,7 +66,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ tok
         <PublicHeader subtitle="Bli putsare" />
         <PageShell>
           <div className="space-y-4">
-            <h1 className="text-2xl font-bold text-slate-900">Tack, dina uppgifter är mottagna!</h1>
+            <h1 className="text-3xl font-medium text-slate-700">Tack, dina uppgifter är mottagna!</h1>
             <Notice tone="success">
               Vi går igenom uppgifterna och kontrollerar F-skatten. Du får ett SMS när du är godkänd och kan börja få förfrågningar.
             </Notice>
@@ -86,7 +87,8 @@ export default async function OnboardingPage({ params }: { params: Promise<{ tok
       <PageShell>
         <div className="space-y-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Bli putsare hos Rutputs</h1>
+            <span className="kicker">Underleverantör</span>
+            <h1 className="text-3xl font-medium text-slate-700">Bli putsare hos Rutputs</h1>
             <p className="mt-2 text-slate-600">
               Du får förfrågningar via SMS från kunder i ditt område. Du lämnar pris exkl. moms och några tider som passar. Rutputs sköter kunden,
               faktureringen och RUT-avdraget – du fakturerar oss när jobbet är gjort.
@@ -114,7 +116,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ tok
             <Card title="Kontaktperson">
               <div className="space-y-3">
                 <Field name="contactName" label="Namn" autoComplete="name" defaultValue={invite.name} />
-                <Field name="phone" label="Mobilnummer" type="tel" inputMode="tel" autoComplete="tel" defaultValue={invite.phone} hint="Förfrågningar och påminnelser kommer hit via SMS. Du loggar också in med det." />
+                <Field name="phone" label="Mobilnummer" type="tel" inputMode="tel" autoComplete="tel" defaultValue={invite.phone ? formatPhone(invite.phone) : null} hint="Förfrågningar och påminnelser kommer hit via SMS. Du loggar också in med det." />
                 <Field name="email" label="E-post" type="email" inputMode="email" autoComplete="email" defaultValue={invite.email} />
               </div>
             </Card>
@@ -125,7 +127,7 @@ export default async function OnboardingPage({ params }: { params: Promise<{ tok
                 <p className="text-sm text-slate-600">Eller välj områden (efter postnummer):</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {AREA_PRESETS.map((a) => (
-                    <label key={a.prefix} className="flex items-start gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                    <label key={a.prefix} className="tile flex items-start gap-3 px-3 py-2 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
                       <input type="checkbox" name="area" value={a.prefix} className="mt-0.5 size-5 shrink-0 accent-accent" />
                       <span>
                         <span className="font-mono font-semibold">{a.prefix}x xx</span> {a.label}

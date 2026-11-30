@@ -55,16 +55,19 @@ export default async function OfferPage({ params }: { params: Promise<{ token: s
       <PublicHeader subtitle="Fönsterputs" />
       <PageShell>
         <div className="space-y-4">
-          <h1 className="text-2xl font-bold text-slate-900">
-            {isBooked ? `Tack ${firstName}, din tid är bokad!` : `Hej ${firstName}! Här är ditt pris`}
-          </h1>
+          <div>
+            <span className="kicker">{isBooked ? 'Bokning' : 'Din offert'}</span>
+            <h1 className="text-3xl font-medium text-slate-700">
+              {isBooked ? `Tack ${firstName}, din tid är bokad!` : `Hej ${firstName}! Här är ditt pris`}
+            </h1>
+          </div>
 
           {job.customerPaysOre !== null && (
-            <section className="rounded-xl bg-brand-dark p-5 text-white shadow-sm">
-              <p className="text-sm text-slate-300">{job.useRut ? 'Du betalar efter RUT-avdrag' : 'Du betalar'}</p>
+            <section className="rounded-panel bg-linear-135 from-brand/95 to-brand/85 p-6 text-white shadow-panel">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/75">{job.useRut ? 'Du betalar efter RUT-avdrag' : 'Du betalar'}</p>
               <p className="font-display text-4xl font-bold">{formatKr(job.customerPaysOre)}</p>
               {job.useRut && job.totalInclVatOre !== null && (
-                <p className="mt-1 text-sm text-slate-300">{formatKr(job.totalInclVatOre)} inkl. moms före avdrag</p>
+                <p className="mt-1 text-sm text-white/75">{formatKr(job.totalInclVatOre)} inkl. moms före avdrag</p>
               )}
             </section>
           )}
@@ -106,7 +109,7 @@ export default async function OfferPage({ params }: { params: Promise<{ token: s
                   {bookableSlots.map((slot, i) => (
                     <label
                       key={slot.id}
-                      className="flex cursor-pointer items-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+                      className="tile flex cursor-pointer items-center gap-3 px-4 py-3 transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                     >
                       <input type="radio" name="slotId" value={slot.id} required defaultChecked={i === 0} className="size-5 accent-accent" />
                       <span className="font-medium text-slate-900">{formatSlot(slot.startsAt)}</span>
@@ -123,7 +126,7 @@ export default async function OfferPage({ params }: { params: Promise<{ token: s
                   <textarea id="accessInfo" name="accessInfo" rows={2} className="field" />
                 </div>
 
-                <details className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700">
+                <details className="rounded-tile border border-slate-200 px-3 py-2 text-sm text-slate-700">
                   <summary className="cursor-pointer font-medium">Villkor</summary>
                   <div className="mt-2 space-y-2 whitespace-pre-line">{settings.terms.customerTerms}</div>
                 </details>
