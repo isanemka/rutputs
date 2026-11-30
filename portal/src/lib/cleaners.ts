@@ -165,7 +165,10 @@ export async function setCleanerStatus(
   // Status och välkomst-SMS sparas tillsammans: misslyckas kön är putsaren inte
   // godkänd än, och nästa försök skickar SMS:et.
   return db.transaction(async (tx) => {
-    const [current] = await tx.select().from(cleaners).where(eq(cleaners.id, cleanerId)).for('update');
+    // FOR NO KEY UPDATE: serialiserar statusändringar men blockerar inte nyckelkontrollen
+    // (FOR KEY SHARE) när andra transaktioner köar meddelanden till putsaren. Med FOR UPDATE
+    // kunde en avvisning och en samtidig bokning vänta på varandra (deadlock).
+    const [current] = await tx.select().from(cleaners).where(eq(cleaners.id, cleanerId)).for('no key update');
     if (!current) throw new FlowError('Putsaren finns inte');
     if (status === 'active' && !current.fSkattVerifiedAt && !opts.fSkattVerified) {
       throw new FlowError('Kontrollera F-skatten (t.ex. på skatteverket.se) innan du godkänner');

@@ -56,11 +56,13 @@ export function summarize(job: Job, property: Property): JobSummary {
 }
 
 /**
- * Låser jobbets rad (SELECT … FOR UPDATE) i en transaktion. Allt som ändrar
+ * Låser jobbets rad (SELECT … FOR NO KEY UPDATE) i en transaktion. Allt som ändrar
  * bud, offert eller bokning tar låset först, så att de inte kan korsa varandra.
+ * NO KEY UPDATE räcker eftersom ingen ändrar jobbets nyckel, och det blockerar inte
+ * nyckelkontroller (FOR KEY SHARE) när andra transaktioner skriver rader som pekar på jobbet.
  */
 export async function lockJob(tx: Tx, jobId: number) {
-  const [row] = await tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)).for('update');
+  const [row] = await tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)).for('no key update');
   if (!row) throw new FlowError('Jobbet finns inte');
 }
 
