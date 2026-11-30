@@ -50,7 +50,11 @@ export async function queueMessage(db: Executor, input: QueueInput, now: Date, q
 }
 
 /** Skickar meddelanden som är på tur. Säker att köra parallellt: varje rad låses med en villkorad uppdatering. */
-export async function processOutbox(db: Executor, now: Date, opts: { limit?: number; ids?: number[] } = {}) {
+export async function processOutbox(
+  db: Executor,
+  now: Date,
+  opts: { limit?: number; ids?: number[]; /** För tester: aktuell tid för varje meddelande. */ clock?: () => Date } = {}
+) {
   // Rader som fastnat i "sending" (t.ex. avbruten funktion) läggs tillbaka i kön.
   await db
     .update(messages)
@@ -60,7 +64,8 @@ export async function processOutbox(db: Executor, now: Date, opts: { limit?: num
   // Tysta timmar gäller även omförsök, försenade rader och manuella omförsök:
   // SMS som blivit på tur under tysta timmar flyttas till morgonen.
   const settings = await getSettings(db);
-  const allowedAt = nextAllowedSendTime(now, { start: settings.timing.quietStart, end: settings.timing.quietEnd });
+  const quiet = { start: settings.timing.quietStart, end: settings.timing.quietEnd };
+  const allowedAt = nextAllowedSendTime(now, quiet);
   if (allowedAt > now) {
     await db
       .update(messages)
@@ -91,7 +96,31 @@ export async function processOutbox(db: Executor, now: Date, opts: { limit?: num
   let sent = 0;
   let failed = 0;
 
+  // Klockan räknas fram under körningen (now + förfluten tid), så att en körning
+  // som börjar 20:59 inte skickar SMS efter 21:00. Testerna styr now.
+  const startedAt = Date.now();
+  const clock = opts.clock ?? (() => new Date(now.getTime() + (Date.now() - startedAt)));
+
   for (const { id } of due) {
+    const current = clock();
+    const allowed = nextAllowedSendTime(current, quiet);
+    if (allowed > current) {
+      // Tysta timmar har börjat: skjut upp SMS (utom inloggningskoder) i stället för att ta raden.
+      const [deferred] = await db
+        .update(messages)
+        .set({ sendAfter: allowed })
+        .where(
+          and(
+            eq(messages.id, id),
+            eq(messages.status, 'queued'),
+            eq(messages.channel, 'sms'),
+            notInArray(messages.kind, URGENT_SMS_KINDS)
+          )
+        )
+        .returning({ id: messages.id });
+      if (deferred) continue;
+    }
+
     const [claimed] = await db
       .update(messages)
       .set({ status: 'sending', attempts: sql`${messages.attempts} + 1`, sendAfter: now })

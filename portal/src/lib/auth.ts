@@ -1,5 +1,5 @@
 import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
-import type { DB } from '@/db';
+import type { DB, Executor } from '@/db';
 import { cleaners, loginCodes, sessions, users, type User } from '@/db/schema';
 import { randomCode, randomToken, sha256 } from './crypto';
 import { env } from './env';
@@ -30,13 +30,13 @@ const allowedAdminPhones = () => env.adminPhones.map(normalizePhone).filter((p):
  * nummer bort där spärras både inloggning och befintliga sessioner. Avvisade
  * putsare spärras likadant.
  */
-async function isAllowed(db: DB, user: User) {
+async function isAllowed(db: Executor, user: User) {
   if (user.role === 'admin') return allowedAdminPhones().includes(user.phone);
   const [c] = await db.select().from(cleaners).where(eq(cleaners.userId, user.id));
   return !!c && c.status !== 'rejected';
 }
 
-async function findOrBootstrapUser(db: DB, phone: string): Promise<User | null> {
+async function findOrBootstrapUser(db: Executor, phone: string): Promise<User | null> {
   const [user] = await db.select().from(users).where(eq(users.phone, phone));
   if (user) return (await isAllowed(db, user)) ? user : null;
   if (allowedAdminPhones().includes(phone)) {
@@ -50,31 +50,39 @@ async function findOrBootstrapUser(db: DB, phone: string): Promise<User | null> 
 export async function requestLoginCode(db: DB, phoneInput: string, now = new Date()) {
   const phone = normalizePhone(phoneInput);
   if (!phone) throw new FlowError('Ange ett giltigt mobilnummer');
-
-  const [{ count }] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(loginCodes)
-    .where(and(eq(loginCodes.phone, phone), gt(loginCodes.createdAt, new Date(now.getTime() - hours(1)))));
-  if (count >= MAX_CODES_PER_HOUR) throw new FlowError('För många försök. Vänta en stund och försök igen.');
-
-  const user = await findOrBootstrapUser(db, phone);
-  if (!user) return { phone, sent: false };
-
-  const code = randomCode();
-  await db.insert(loginCodes).values({
-    phone,
-    codeHash: codeHash(phone, code),
-    expiresAt: new Date(now.getTime() + minutes(CODE_TTL_MINUTES)),
-    createdAt: now,
-  });
   const settings = await getSettings(db);
-  const msg = await queueMessage(
-    db,
-    { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true },
-    now,
-    quietHours(settings)
-  );
-  await processOutbox(db, now, { ids: [msg.id] });
+
+  // Ett transaktionslås per nummer (pg_advisory_xact_lock) gör att samtidiga
+  // anrop räknar och skapar koder i tur och ordning, så att gränsen på fem
+  // koder i timmen inte går att kringgå. Låset släpps när transaktionen slutar.
+  const issued = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`login:${phone}`}))`);
+    const [{ count }] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(loginCodes)
+      .where(and(eq(loginCodes.phone, phone), gt(loginCodes.createdAt, new Date(now.getTime() - hours(1)))));
+    if (count >= MAX_CODES_PER_HOUR) throw new FlowError('För många försök. Vänta en stund och försök igen.');
+
+    const user = await findOrBootstrapUser(tx, phone);
+    if (!user) return null;
+
+    const code = randomCode();
+    await tx.insert(loginCodes).values({
+      phone,
+      codeHash: codeHash(phone, code),
+      expiresAt: new Date(now.getTime() + minutes(CODE_TTL_MINUTES)),
+      createdAt: now,
+    });
+    return queueMessage(
+      tx,
+      { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true },
+      now,
+      quietHours(settings)
+    );
+  });
+
+  if (!issued) return { phone, sent: false };
+  await processOutbox(db, now, { ids: [issued.id] });
   return { phone, sent: true };
 }
 

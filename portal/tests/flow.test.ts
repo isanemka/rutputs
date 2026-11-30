@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
-import { bids, customers, jobInvitations, jobs, messages, users } from '@/db/schema';
+import { bids, cleaners, customers, jobInvitations, jobs, loginCodes, messages, properties, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
 import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
 import { decryptPii } from '@/lib/crypto';
@@ -9,6 +9,7 @@ import {
   adminStep,
   confirmBooking,
   createJobFromIntake,
+  cancelJob,
   declineInvitation,
   getInvitationByToken,
   getJobByOfferToken,
@@ -17,7 +18,9 @@ import {
   reportNoTimeFits,
   sendOffer,
   submitBid,
+  withdrawOffer,
 } from '@/lib/jobs';
+import { ensureFreshGeocode } from '@/lib/maps';
 import { processOutbox } from '@/lib/messaging/outbox';
 import { runScheduler } from '@/lib/reminders';
 import { stockholmDateTime } from '@/lib/time';
@@ -239,8 +242,11 @@ describe('hela flödet', () => {
   it('skickar köade meddelanden', async () => {
     const result = await processOutbox(db, at('2026-12-05', '12:00'), { limit: 500 });
     expect(result.failed).toBe(0);
-    const queued = (await db.select().from(messages)).filter((m) => m.status !== 'sent');
-    expect(queued).toHaveLength(0);
+    const all = await db.select().from(messages);
+    // Offertutskick som ännu låg i kön när kunden bokade stoppades; allt annat har gått iväg.
+    const cancelled = all.filter((m) => m.status === 'cancelled');
+    expect(new Set(cancelled.map((m) => m.kind))).toEqual(new Set(['customer_offer', 'customer_offer_email', 'customer_offer_reminder']));
+    expect(all.filter((m) => m.status !== 'sent' && m.status !== 'cancelled')).toHaveLength(0);
   });
 
   async function inviteOf(cleanerId: number) {
@@ -450,5 +456,106 @@ describe('samtidighet och behörighet', () => {
     } finally {
       process.env.ADMIN_PHONES = ADMIN;
     }
+  });
+});
+
+describe('missade fynd från granskningen', () => {
+  async function bookedJob(street: string, phone: string, T: Date, bookAt = T) {
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone, street }, T);
+    const invs = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+    const { bidId } = await submitBid(db, invs[0].id, { priceExVatOre: 150000, slots: [at('2027-01-12', '09:00')] }, T);
+    await sendOffer(db, jobId, bidId, { markupOre: 30000 }, T);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const slot = (await getCleanerJobView(db, invs[0].id, T)).slots[0];
+    await confirmBooking(db, jobId, { offerRevision: job.offerSentAt!.getTime(), slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, bookAt);
+    return { jobId, invs };
+  }
+
+  it('ett nej skriver aldrig över en bokning', async () => {
+    const T = at('2027-01-05', '10:00');
+    const { invs } = await bookedJob('Nejvägen 1', '073-151 51 51', T);
+    await expect(declineInvitation(db, invs[0].id, 'ångrar mig', T)).rejects.toThrow('stängd');
+    const [winner] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, invs[0].id));
+    expect(winner.status).toBe('won');
+  });
+
+  it('en ny förfrågan med andra sidor eller spröjs blir ett nytt jobb', async () => {
+    const T = at('2027-01-05', '11:00');
+    const a = await createJobFromIntake(db, { ...intake, phone: '073-161 61 61', street: 'Dubblettvägen 1', cleaningSides: 'outside' }, T);
+    const b = await createJobFromIntake(db, { ...intake, phone: '073-161 61 61', street: 'Dubblettvägen 1', cleaningSides: 'all' }, new Date(T.getTime() + 60_000));
+    const c = await createJobFromIntake(db, { ...intake, phone: '073-161 61 61', street: 'Dubblettvägen 1', cleaningSides: 'all', hasSprojs: true }, new Date(T.getTime() + 120_000));
+    expect(new Set([a.jobId, b.jobId, c.jobId]).size).toBe(3);
+    expect(b.duplicate).toBe(false);
+  });
+
+  it('"ingen tid passar" går till putsaren vars bud offerten gäller just nu', async () => {
+    const T = at('2027-01-05', '12:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-171 71 71', street: 'Bytesvägen 1' }, T);
+    const invs = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+    expect(invs.length).toBeGreaterThanOrEqual(2);
+    const first = await submitBid(db, invs[0].id, { priceExVatOre: 150000, slots: [at('2027-01-12', '09:00')] }, T);
+    const second = await submitBid(db, invs[1].id, { priceExVatOre: 140000, slots: [at('2027-01-13', '09:00')] }, T);
+    await sendOffer(db, jobId, first.bidId, {}, T);
+    await sendOffer(db, jobId, second.bidId, {}, new Date(T.getTime() + 60_000));
+    await reportNoTimeFits(db, jobId, null, new Date(T.getTime() + 120_000));
+    const [cleanerB] = await db.select().from(cleaners).where(eq(cleaners.id, invs[1].cleanerId));
+    const asks = await msgs({ kind: 'cleaner_new_times', jobId });
+    expect(asks.map((m) => m.recipient)).toEqual([cleanerB.phone]);
+  });
+
+  it('avbokning stoppar köade bekräftelser men skickar avbokningsbeskedet', async () => {
+    const T = at('2027-01-05', '14:00');
+    // Kunden bokar 22:30, så bekräftelserna köas till 07:00.
+    const { jobId } = await bookedJob('Kvällsvägen 1', '073-181 81 81', T, at('2027-01-05', '22:30'));
+    expect((await msgs({ kind: 'customer_booked', jobId }))[0].status).toBe('queued');
+    await cancelJob(db, jobId, { reason: 'Kunden ångrade sig', notifyCustomer: true, notifyCleaner: true }, at('2027-01-05', '23:00'));
+    expect((await msgs({ kind: 'customer_booked', jobId }))[0].status).toBe('cancelled');
+    expect((await msgs({ kind: 'cleaner_won', jobId }))[0].status).toBe('cancelled');
+    expect((await msgs({ kind: 'customer_cancelled', jobId }))[0].status).toBe('queued');
+    expect((await msgs({ kind: 'cleaner_cancelled', jobId }))[0].status).toBe('queued');
+  });
+
+  it('en återtagen offert skickas inte ut på morgonen', async () => {
+    const T = at('2027-01-06', '22:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-191 91 91', street: 'Ångervägen 1' }, at('2027-01-06', '10:00'));
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 150000, slots: [at('2027-01-12', '09:00')] }, at('2027-01-06', '11:00'));
+    await sendOffer(db, jobId, bidId, {}, T);
+    expect((await msgs({ kind: 'customer_offer', jobId }))[0].status).toBe('queued');
+    await withdrawOffer(db, jobId, new Date(T.getTime() + 60_000));
+    expect((await msgs({ kind: 'customer_offer', jobId }))[0].status).toBe('cancelled');
+  });
+
+  it('samtidiga kodbegäranden kan inte gå förbi gränsen på fem i timmen', async () => {
+    const now = at('2027-01-07', '12:00');
+    const phone = '+46700000001';
+    await Promise.allSettled(Array.from({ length: 10 }, () => requestLoginCode(db, phone, now)));
+    const codes = (await db.select().from(loginCodes).where(eq(loginCodes.phone, phone))).filter(
+      (c) => c.createdAt.getTime() > now.getTime() - 3600_000 && c.createdAt.getTime() <= now.getTime()
+    );
+    expect(codes.length).toBe(5);
+  });
+
+  it('SMS i en körning som passerar 21:00 skjuts upp', async () => {
+    const [row] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: '+46708888888', body: 'Sent i körningen', kind: 'customer_day_before', sendAfter: at('2027-01-08', '20:50') })
+      .returning();
+    await processOutbox(db, at('2027-01-08', '20:59'), { ids: [row.id], clock: () => at('2027-01-08', '21:01') });
+    const [after] = await db.select().from(messages).where(eq(messages.id, row.id));
+    expect(after.status).toBe('queued');
+    expect(after.sendAfter.toISOString()).toBe(at('2027-01-09', '07:00').toISOString());
+  });
+
+  it('ett misslyckat kartuppslag görs om efter en kvart, inte efter 30 dagar', async () => {
+    const [p] = await db.select().from(properties).limit(1);
+    const [failed] = await db
+      .update(properties)
+      .set({ geocodeStatus: 'error', geocodedAt: at('2027-01-08', '12:00') })
+      .where(eq(properties.id, p.id))
+      .returning();
+    // Utan Google-nyckel blir ett nytt försök "disabled" – det visar att uppslaget gjordes om.
+    expect((await ensureFreshGeocode(db, failed, at('2027-01-08', '12:05'))).geocodeStatus).toBe('error');
+    expect((await ensureFreshGeocode(db, failed, at('2027-01-08', '12:20'))).geocodeStatus).toBe('disabled');
   });
 });

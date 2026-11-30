@@ -54,7 +54,7 @@ function SlotInputs({ existing, now }: { existing: Date[]; now: Date }) {
   );
 }
 
-const HOUR_OPTIONS = Array.from({ length: 20 }, (_, i) => (i + 1) / 2);
+const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, i) => i * 5);
 
 export function CleanerJob({
   view,
@@ -216,19 +216,23 @@ export function CleanerJob({
           <ActionForm action={markDoneAction} className="space-y-4" confirm="Klarmarkera jobbet?">
             <RefFields refValue={refValue} />
             <div>
-              <label htmlFor="hours" className="label">
-                Hur lång tid tog jobbet?
-              </label>
-              <select id="hours" name="hours" required className="field" defaultValue="">
-                <option value="" disabled>
-                  Välj
-                </option>
-                {HOUR_OPTIONS.map((h) => (
-                  <option key={h} value={h}>
-                    {h.toLocaleString('sv-SE')} {h === 1 ? 'timme' : 'timmar'}
-                  </option>
-                ))}
-              </select>
+              <span className="label">Hur lång tid tog jobbet?</span>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-2">
+                  <input name="workedHours" type="number" inputMode="numeric" min={0} max={24} step={1} required className="field" aria-label="Timmar" placeholder="0" />
+                  <span className="text-sm text-slate-600">tim</span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <select name="workedMinutes" className="field" aria-label="Minuter" defaultValue="0">
+                    {MINUTE_OPTIONS.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-sm text-slate-600">min</span>
+                </label>
+              </div>
               <p className="hint">Arbetad tid totalt, behövs för RUT-ansökan.</p>
             </div>
             <div>

@@ -16,7 +16,8 @@ import { hours } from './time';
  * uppslag görs om när jobbet visas.
  */
 
-const GEOCODE_MAX_AGE = hours(24 * 30);
+/** Hur länge ett uppslag gäller: lyckade 30 dagar (Googles villkor), adress som inte hittas 7 dagar, fel 15 minuter. */
+const GEOCODE_MAX_AGE: Record<string, number> = { ok: hours(24 * 30), not_found: hours(24 * 7), error: hours(0.25) };
 
 export function mapsSearchUrl(address: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -117,10 +118,11 @@ export async function enrichProperty(db: Executor, property: Property, now = new
 
 /** Gör om uppslaget om det aldrig gjorts eller är äldre än 30 dagar. */
 export async function ensureFreshGeocode(db: Executor, property: Property, now = new Date()) {
+  const maxAge = GEOCODE_MAX_AGE[property.geocodeStatus];
   const stale =
     property.geocodeStatus === 'pending' ||
     (property.geocodeStatus === 'disabled' && env.googleServerKey) ||
-    (property.geocodedAt && now.getTime() - property.geocodedAt.getTime() > GEOCODE_MAX_AGE);
+    (maxAge !== undefined && (!property.geocodedAt || now.getTime() - property.geocodedAt.getTime() > maxAge));
   return stale ? enrichProperty(db, property, now) : property;
 }
 

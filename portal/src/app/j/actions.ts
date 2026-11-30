@@ -86,7 +86,10 @@ export async function markDoneAction(_: ActionResult | null, formData: FormData)
     const db = await getDb();
     const view = await getCleanerJobView(db, invitationId);
     if (view.mode !== 'booked') throw new FlowError('Jobbet kan inte klarmarkeras');
-    const workedMinutes = Math.round(Number(String(formData.get('hours') ?? '').replace(',', '.')) * 60);
+    const workedHours = Number(formData.get('workedHours') ?? 0);
+    const extraMinutes = Number(formData.get('workedMinutes') ?? 0);
+    if (!Number.isInteger(workedHours) || !Number.isInteger(extraMinutes)) throw new FlowError('Ange tiden i hela timmar och minuter');
+    const workedMinutes = workedHours * 60 + extraMinutes;
     await markDone(db, view.job.id, { workedMinutes, note: String(formData.get('note') ?? '') }, `cleaner:${view.cleaner.id}`);
     flushOutboxSoon();
     revalidatePath('/', 'layout');

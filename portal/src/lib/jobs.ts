@@ -8,6 +8,7 @@ import {
   customers,
   jobInvitations,
   jobs,
+  messages,
   properties,
   type Bid,
   type BidSlot,
@@ -61,6 +62,17 @@ export function summarize(job: Job, property: Property): JobSummary {
 async function lockJob(tx: Tx, jobId: number) {
   const [row] = await tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)).for('update');
   if (!row) throw new FlowError('Jobbet finns inte');
+}
+
+/** Utskick som hör till en offert till kunden. */
+const OFFER_MESSAGE_KINDS = ['customer_offer', 'customer_offer_email', 'customer_offer_reminder'];
+
+/** Stoppar köade (ännu ej skickade) meddelanden för ett jobb, alla eller av vissa slag. */
+async function cancelQueuedMessages(tx: Tx, jobId: number, kinds?: string[]) {
+  await tx
+    .update(messages)
+    .set({ status: 'cancelled' })
+    .where(and(eq(messages.jobId, jobId), eq(messages.status, 'queued'), kinds ? inArray(messages.kind, kinds) : undefined));
 }
 
 async function loadJob(db: Executor, jobId: number) {
@@ -173,6 +185,8 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
           eq(jobs.customerId, customer.id),
           eq(jobs.propertyId, property.id),
           eq(jobs.windowCount, input.windowCount),
+          eq(jobs.cleaningSides, input.cleaningSides),
+          eq(jobs.hasSprojs, input.hasSprojs),
           gt(jobs.createdAt, new Date(now.getTime() - minutes(10)))
         )
       )
@@ -195,29 +209,25 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
       })
       .returning();
     await addEvent(tx, job.id, 'created', 'Förfrågan inkom från rutputs.nu', 'customer');
-    return { job, property, customer, duplicate: false };
+
+    // Förfrågningar till putsarna och notisen till dig sparas i samma
+    // transaktion som jobbet. Misslyckas något finns inget halvt jobb, och ett
+    // omförsök skapar jobbet på nytt i stället för att träffa dubblettkontrollen.
+    let invited = 0;
+    if (settings.autoSendInvitations) {
+      const eligible = await eligibleCleaners(tx, postalCode);
+      invited = (await sendInvitationsLocked(tx, job.id, eligible.map((c) => c.id), now, 'system', settings)).length;
+    }
+    await notifyAdmins(tx, settings, 'admin_new_job', tpl.adminNewJob(summarize(job, property), invited, adminJobLink(job.id)), job.id, now);
+    return { job, property, customer, duplicate: false, invited };
   });
 
-  if (created.duplicate) {
-    return { jobId: created.job.id, propertyId: created.property.id, invited: 0, duplicate: true };
-  }
-
-  let invited = 0;
-  if (settings.autoSendInvitations) {
-    const eligible = await eligibleCleaners(db, postalCode);
-    invited = (await sendInvitations(db, created.job.id, eligible.map((c) => c.id), now)).length;
-  }
-
-  await notifyAdmins(
-    db,
-    settings,
-    'admin_new_job',
-    tpl.adminNewJob(summarize(created.job, created.property), invited, adminJobLink(created.job.id)),
-    created.job.id,
-    now
-  );
-
-  return { jobId: created.job.id, propertyId: created.property.id, invited, duplicate: false };
+  return {
+    jobId: created.job.id,
+    propertyId: created.property.id,
+    invited: created.duplicate ? 0 : (created.invited ?? 0),
+    duplicate: created.duplicate,
+  };
 }
 
 /** Aktiva putsare som täcker postnumret. */
@@ -233,16 +243,24 @@ export async function eligibleCleaners(db: Executor, postalCode: string) {
 const OPEN_FOR_BIDS: JobStatus[] = ['new', 'awaiting_bids', 'offer_sent', 'needs_new_times'];
 
 export async function sendInvitations(db: DB, jobId: number, cleanerIds: number[], now = new Date(), actor = 'system') {
-  const { job, property } = await loadJob(db, jobId);
+  const settings = await getSettings(db);
+  return db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    return sendInvitationsLocked(tx, jobId, cleanerIds, now, actor, settings);
+  });
+}
+
+/** Skapar förfrågningar och köar utskicken. Körs i anroparens transaktion. */
+async function sendInvitationsLocked(tx: Tx, jobId: number, cleanerIds: number[], now: Date, actor: string, settings: AppSettings) {
+  const { job, property } = await loadJob(tx, jobId);
   if (!OPEN_FOR_BIDS.includes(job.status)) throw new FlowError('Jobbet tar inte emot fler bud');
   if (!cleanerIds.length) return [];
 
-  const settings = await getSettings(db);
   const quiet = quietHours(settings);
-  const existing = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+  const existing = await tx.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
   const newIds = cleanerIds.filter((id) => !existing.some((e) => e.cleanerId === id));
   if (!newIds.length) return [];
-  const targets = await db
+  const targets = await tx
     .select()
     .from(cleaners)
     .where(and(inArray(cleaners.id, newIds), eq(cleaners.status, 'active')));
@@ -252,25 +270,25 @@ export async function sendInvitations(db: DB, jobId: number, cleanerIds: number[
   let firstSend: Date | null = null;
 
   for (const cleaner of targets) {
-    const [inv] = await db
+    const [inv] = await tx
       .insert(jobInvitations)
       .values({ jobId, cleanerId: cleaner.id, tokenSalt: randomSalt() })
       .returning();
     const link = invitationLink(inv);
     const sms = await queueMessage(
-      db,
+      tx,
       { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerInvitationSms(summary, link), kind: 'cleaner_invitation', jobId, cleanerId: cleaner.id },
       now,
       quiet
     );
     const mail = tpl.cleanerInvitationEmail(summary, property.street, link);
     await queueMessage(
-      db,
+      tx,
       { channel: 'email', recipient: cleaner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_invitation_email', jobId, cleanerId: cleaner.id, notBefore: sms.sendAfter },
       now,
       quiet
     );
-    const [updated] = await db
+    const [updated] = await tx
       .update(jobInvitations)
       .set({ sentAt: sms.sendAfter })
       .where(eq(jobInvitations.id, inv.id))
@@ -281,7 +299,7 @@ export async function sendInvitations(db: DB, jobId: number, cleanerIds: number[
 
   if (created.length) {
     if (job.status === 'new' || !job.bidDeadline) {
-      await db
+      await tx
         .update(jobs)
         .set({
           status: job.status === 'new' ? 'awaiting_bids' : job.status,
@@ -291,7 +309,7 @@ export async function sendInvitations(db: DB, jobId: number, cleanerIds: number[
         .where(eq(jobs.id, jobId));
     }
     await addEvent(
-      db,
+      tx,
       jobId,
       'invited',
       `Förfrågan skickad till ${targets.map((c) => c.companyName).join(', ')}`,
@@ -462,20 +480,32 @@ export async function submitBid(db: DB, invitationId: number, input: BidInput, n
 }
 
 export async function declineInvitation(db: DB, invitationId: number, reason: string | null, now = new Date()) {
-  const view = await getCleanerJobView(db, invitationId, now);
-  if (view.mode !== 'bid') throw new FlowError('Förfrågan är redan stängd');
-  await db
-    .update(jobInvitations)
-    .set({ status: 'declined', declinedAt: now, declineReason: reason?.trim().slice(0, 500) || null })
-    .where(eq(jobInvitations.id, invitationId));
-  if (view.bid) await db.update(bids).set({ status: 'withdrawn', updatedAt: now }).where(eq(bids.id, view.bid.id));
-  await addEvent(
-    db,
-    view.job.id,
-    'declined',
-    `${view.cleaner.companyName} tackade nej${reason ? `: ${reason}` : ''}`,
-    `cleaner:${view.cleaner.id}`
-  );
+  // Under jobbets radlås: annars kunde ett nej skriva över en bokning som
+  // hann bli klar mellan kontrollen och uppdateringen.
+  await db.transaction(async (tx) => {
+    const [inv] = await tx.select({ jobId: jobInvitations.jobId }).from(jobInvitations).where(eq(jobInvitations.id, invitationId));
+    if (!inv) throw new FlowError('Förfrågan finns inte');
+    await lockJob(tx, inv.jobId);
+    const view = await getCleanerJobView(tx, invitationId, now);
+    if (view.mode !== 'bid') throw new FlowError('Förfrågan är redan stängd');
+    await tx
+      .update(jobInvitations)
+      .set({ status: 'declined', declinedAt: now, declineReason: reason?.trim().slice(0, 500) || null })
+      .where(and(eq(jobInvitations.id, invitationId), inArray(jobInvitations.status, ['pending', 'bid'])));
+    if (view.bid) {
+      await tx
+        .update(bids)
+        .set({ status: 'withdrawn', updatedAt: now })
+        .where(and(eq(bids.id, view.bid.id), eq(bids.status, 'active')));
+    }
+    await addEvent(
+      tx,
+      view.job.id,
+      'declined',
+      `${view.cleaner.companyName} tackade nej${reason ? `: ${reason}` : ''}`,
+      `cleaner:${view.cleaner.id}`
+    );
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -555,6 +585,8 @@ async function sendOfferLocked(
     .returning();
   if (!updated) throw new FlowError('Jobbet har ändrats – ladda om sidan');
 
+  // Äldre offertutskick som fortfarande ligger i kön (t.ex. med ett annat pris) ersätts av detta.
+  await cancelQueuedMessages(tx, jobId, OFFER_MESSAGE_KINDS);
   const link = offerLink(updated)!;
   const priceText = `${formatKr(price.customerPaysOre)} efter RUT-avdrag`;
   const quiet = quietHours(settings);
@@ -589,24 +621,29 @@ async function sendOfferLocked(
 }
 
 export async function withdrawOffer(db: DB, jobId: number, now = new Date()) {
-  const [updated] = await db
-    .update(jobs)
-    .set({
-      status: 'awaiting_bids',
-      chosenBidId: null,
-      markupOre: null,
-      totalExVatOre: null,
-      totalInclVatOre: null,
-      rutDeductionOre: null,
-      customerPaysOre: null,
-      offerSentAt: null,
-      offerExpiresAt: null,
-      updatedAt: now,
-    })
-    .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['offer_sent', 'needs_new_times'])))
-    .returning();
-  if (!updated) throw new FlowError('Det finns ingen aktiv offert att dra tillbaka');
-  await addEvent(db, jobId, 'offer_withdrawn', 'Offerten drogs tillbaka', 'admin');
+  await db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    const [updated] = await tx
+      .update(jobs)
+      .set({
+        status: 'awaiting_bids',
+        chosenBidId: null,
+        markupOre: null,
+        totalExVatOre: null,
+        totalInclVatOre: null,
+        rutDeductionOre: null,
+        customerPaysOre: null,
+        offerSentAt: null,
+        offerExpiresAt: null,
+        updatedAt: now,
+      })
+      .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['offer_sent', 'needs_new_times'])))
+      .returning();
+    if (!updated) throw new FlowError('Det finns ingen aktiv offert att dra tillbaka');
+    // En offert som köats till morgonen (tysta timmar) ska inte gå ut efter att den dragits tillbaka.
+    await cancelQueuedMessages(tx, jobId, OFFER_MESSAGE_KINDS);
+    await addEvent(tx, jobId, 'offer_withdrawn', 'Offerten drogs tillbaka', 'admin');
+  });
 }
 
 export async function getJobByOfferToken(db: Executor, token: string) {
@@ -701,6 +738,8 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
       .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent'), eq(jobs.offerSentAt, new Date(input.offerRevision))))
       .returning();
     if (!updated) throw new FlowError('Bokningen kunde inte genomföras – ladda om sidan och försök igen');
+    // Köade offertutskick och påminnelser om offerten behövs inte längre.
+    await cancelQueuedMessages(tx, jobId, OFFER_MESSAGE_KINDS);
 
     const quiet = quietHours(settings);
     const summary = summarize(job, property);
@@ -801,28 +840,33 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
 }
 
 export async function reportNoTimeFits(db: DB, jobId: number, comment: string | null, now = new Date()) {
-  const { job, property } = await loadJob(db, jobId);
-  const trimmed = comment?.trim().slice(0, 500) || null;
-  const [updated] = await db
-    .update(jobs)
-    .set({ status: 'needs_new_times', noTimeFitsAt: now, noTimeFitsComment: trimmed, updatedAt: now })
-    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent')))
-    .returning();
-  if (!updated) throw new FlowError('Offerten är inte längre aktuell');
-
   const settings = await getSettings(db);
-  const summary = summarize(job, property);
-  const [bid] = await db.select().from(bids).where(eq(bids.id, job.chosenBidId!));
-  const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.id, bid.invitationId));
-  const [cleaner] = await db.select().from(cleaners).where(eq(cleaners.id, bid.cleanerId));
-  await queueMessage(
-    db,
-    { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerNeedsNewTimes(summary, invitationLink(inv)), kind: 'cleaner_new_times', jobId, cleanerId: cleaner.id },
-    now,
-    quietHours(settings)
-  );
-  await notifyAdmins(db, settings, 'admin_no_time_fits', tpl.adminNoTimeFits(summary, trimmed, adminJobLink(jobId)), jobId, now);
-  await addEvent(db, jobId, 'no_time_fits', `Kunden hittade ingen tid som passar${trimmed ? `: "${trimmed}"` : ''}`, 'customer');
+  const trimmed = comment?.trim().slice(0, 500) || null;
+  // Under jobbets radlås och i en transaktion: det valda budet läses om efter
+  // låset (så att rätt putsare får frågan även om offerten bytts samtidigt), och
+  // ändras läget sparas också SMS:et till putsaren – annars inget av dem.
+  await db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    const { job, property } = await loadJob(tx, jobId);
+    if (job.status !== 'offer_sent' || !job.chosenBidId) throw new FlowError('Offerten är inte längre aktuell');
+    await tx
+      .update(jobs)
+      .set({ status: 'needs_new_times', noTimeFitsAt: now, noTimeFitsComment: trimmed, updatedAt: now })
+      .where(eq(jobs.id, jobId));
+
+    const summary = summarize(job, property);
+    const [bid] = await tx.select().from(bids).where(eq(bids.id, job.chosenBidId));
+    const [inv] = await tx.select().from(jobInvitations).where(eq(jobInvitations.id, bid.invitationId));
+    const [cleaner] = await tx.select().from(cleaners).where(eq(cleaners.id, bid.cleanerId));
+    await queueMessage(
+      tx,
+      { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerNeedsNewTimes(summary, invitationLink(inv)), kind: 'cleaner_new_times', jobId, cleanerId: cleaner.id },
+      now,
+      quietHours(settings)
+    );
+    await notifyAdmins(tx, settings, 'admin_no_time_fits', tpl.adminNoTimeFits(summary, trimmed, adminJobLink(jobId)), jobId, now);
+    await addEvent(tx, jobId, 'no_time_fits', `Kunden hittade ingen tid som passar${trimmed ? `: "${trimmed}"` : ''}`, 'customer');
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -836,32 +880,37 @@ export async function markDone(
   actor: string,
   now = new Date()
 ) {
-  const { job, property, customer } = await loadJob(db, jobId);
-  if (job.status !== 'booked') throw new FlowError('Jobbet kan inte klarmarkeras i nuvarande läge');
-  if (job.scheduledStart && job.scheduledStart.getTime() - now.getTime() > hours(12)) {
-    throw new FlowError('Jobbet kan klarmarkeras tidigast samma dag som det utförs');
-  }
   if (!Number.isInteger(input.workedMinutes) || input.workedMinutes < 10 || input.workedMinutes > 24 * 60) {
     throw new FlowError('Ange hur lång tid jobbet tog (mellan 10 minuter och 24 timmar)');
   }
-  const [updated] = await db
-    .update(jobs)
-    .set({ status: 'done', completedAt: now, workedMinutes: input.workedMinutes, completionNote: input.note?.trim().slice(0, 1000) || null, updatedAt: now })
-    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'booked')))
-    .returning();
-  if (!updated) throw new FlowError('Jobbet är redan klarmarkerat');
-
   const settings = await getSettings(db);
-  const summary = summarize(job, property);
-  await notifyAdmins(db, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, adminJobLink(jobId)), jobId, now);
-  await queueMessage(
-    db,
-    { channel: 'sms', recipient: customer.phone, body: tpl.customerThanks(customer.name, settings.reviewUrl), kind: 'customer_thanks', jobId },
-    now,
-    quietHours(settings)
-  );
-  await addEvent(db, jobId, 'done', `Jobbet klarmarkerat (${(input.workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h)`, actor);
-  return updated;
+  // Klarmarkering, händelse och utskick sparas tillsammans: misslyckas något är
+  // jobbet fortfarande bokat och putsaren kan klarmarkera igen.
+  return db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    const { job, property, customer } = await loadJob(tx, jobId);
+    if (job.status !== 'booked') throw new FlowError('Jobbet kan inte klarmarkeras i nuvarande läge');
+    if (job.scheduledStart && job.scheduledStart.getTime() - now.getTime() > hours(12)) {
+      throw new FlowError('Jobbet kan klarmarkeras tidigast samma dag som det utförs');
+    }
+    const [updated] = await tx
+      .update(jobs)
+      .set({ status: 'done', completedAt: now, workedMinutes: input.workedMinutes, completionNote: input.note?.trim().slice(0, 1000) || null, updatedAt: now })
+      .where(and(eq(jobs.id, jobId), eq(jobs.status, 'booked')))
+      .returning();
+    if (!updated) throw new FlowError('Jobbet är redan klarmarkerat');
+
+    const summary = summarize(job, property);
+    await notifyAdmins(tx, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, adminJobLink(jobId)), jobId, now);
+    await queueMessage(
+      tx,
+      { channel: 'sms', recipient: customer.phone, body: tpl.customerThanks(customer.name, settings.reviewUrl), kind: 'customer_thanks', jobId },
+      now,
+      quietHours(settings)
+    );
+    await addEvent(tx, jobId, 'done', `Jobbet klarmarkerat (${(input.workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h)`, actor);
+    return updated;
+  });
 }
 
 type AdminStep = 'invoiced' | 'cleaner_invoice' | 'closed';
@@ -914,6 +963,10 @@ export async function cancelJob(
       .update(jobs)
       .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason?.trim() || null, updatedAt: now })
       .where(eq(jobs.id, jobId));
+    // Förfrågningar, offerter, bekräftelser och påminnelser som ännu ligger i kön
+    // (t.ex. till kl 07 efter tysta timmar) ska inte gå ut för ett avbokat jobb.
+    // Avbokningsbeskeden nedan köas efter detta och påverkas inte.
+    await cancelQueuedMessages(tx, jobId);
     const invitations = await tx.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
     for (const inv of invitations) {
       if (inv.status === 'won' && wasBooked && input.notifyCleaner) {

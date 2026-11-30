@@ -139,17 +139,18 @@ export async function submitOnboarding(db: DB, inviteId: number, input: Onboardi
       .where(and(eq(cleanerInvites.id, inviteId), isNull(cleanerInvites.usedAt)))
       .returning();
     if (!claimed) throw new FlowError('Inbjudan har redan använts');
+
+    // Notiserna köas i samma transaktion: misslyckas något är inbjudan inte förbrukad och kan användas igen.
+    const mail = tpl.cleanerOnboardingEmail(c.contactName, settings.company);
+    await queueMessage(
+      tx,
+      { channel: 'email', recipient: c.email, subject: mail.subject, body: mail.body, kind: 'cleaner_onboarding_email', cleanerId: c.id },
+      now,
+      quietHours(settings)
+    );
+    await notifyAdmins(tx, settings, 'admin_cleaner_signup', tpl.adminCleanerSignup(c.companyName, absoluteUrl(`/admin/putsare/${c.id}`)), null, now);
     return c;
   });
-
-  const mail = tpl.cleanerOnboardingEmail(cleaner.contactName, settings.company);
-  await queueMessage(
-    db,
-    { channel: 'email', recipient: cleaner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_onboarding_email', cleanerId: cleaner.id },
-    now,
-    quietHours(settings)
-  );
-  await notifyAdmins(db, settings, 'admin_cleaner_signup', tpl.adminCleanerSignup(cleaner.companyName, absoluteUrl(`/admin/putsare/${cleaner.id}`)), null, now);
   return cleaner;
 }
 
@@ -160,31 +161,35 @@ export async function setCleanerStatus(
   opts: { fSkattVerified?: boolean } = {},
   now = new Date()
 ) {
-  const [current] = await db.select().from(cleaners).where(eq(cleaners.id, cleanerId));
-  if (!current) throw new FlowError('Putsaren finns inte');
-  if (status === 'active' && !current.fSkattVerifiedAt && !opts.fSkattVerified) {
-    throw new FlowError('Kontrollera F-skatten (t.ex. på skatteverket.se) innan du godkänner');
-  }
-  const [updated] = await db
-    .update(cleaners)
-    .set({
-      status,
-      approvedAt: status === 'active' ? (current.approvedAt ?? now) : current.approvedAt,
-      fSkattVerifiedAt: opts.fSkattVerified ? (current.fSkattVerifiedAt ?? now) : current.fSkattVerifiedAt,
-    })
-    .where(eq(cleaners.id, cleanerId))
-    .returning();
+  const settings = await getSettings(db);
+  // Status och välkomst-SMS sparas tillsammans: misslyckas kön är putsaren inte
+  // godkänd än, och nästa försök skickar SMS:et.
+  return db.transaction(async (tx) => {
+    const [current] = await tx.select().from(cleaners).where(eq(cleaners.id, cleanerId)).for('update');
+    if (!current) throw new FlowError('Putsaren finns inte');
+    if (status === 'active' && !current.fSkattVerifiedAt && !opts.fSkattVerified) {
+      throw new FlowError('Kontrollera F-skatten (t.ex. på skatteverket.se) innan du godkänner');
+    }
+    const [updated] = await tx
+      .update(cleaners)
+      .set({
+        status,
+        approvedAt: status === 'active' ? (current.approvedAt ?? now) : current.approvedAt,
+        fSkattVerifiedAt: opts.fSkattVerified ? (current.fSkattVerifiedAt ?? now) : current.fSkattVerifiedAt,
+      })
+      .where(eq(cleaners.id, cleanerId))
+      .returning();
 
-  if (status === 'active' && !current.approvedAt) {
-    const settings = await getSettings(db);
-    await queueMessage(
-      db,
-      { channel: 'sms', recipient: updated.phone, body: tpl.cleanerApproved(absoluteUrl('/logga-in')), kind: 'cleaner_approved', cleanerId },
-      now,
-      quietHours(settings)
-    );
-  }
-  return updated;
+    if (status === 'active' && !current.approvedAt) {
+      await queueMessage(
+        tx,
+        { channel: 'sms', recipient: updated.phone, body: tpl.cleanerApproved(absoluteUrl('/logga-in')), kind: 'cleaner_approved', cleanerId },
+        now,
+        quietHours(settings)
+      );
+    }
+    return updated;
+  });
 }
 
 export async function updateCleanerAreas(
