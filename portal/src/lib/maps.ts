@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { Executor } from '@/db';
 import { properties, type Property, type StreetViewStatus } from '@/db/schema';
 import { signImageParams } from './crypto';
@@ -87,13 +87,32 @@ async function lookupStreetView(key: string, lat: number, lng: number) {
 async function refreshStreetView(db: Executor, property: Property, now: Date): Promise<Property> {
   const key = env.googleServerKey;
   if (!key || property.lat === null || property.lng === null) return property;
-  const streetView = await lookupStreetView(key, property.lat, property.lng);
+  const current = async () => (await db.select().from(properties).where(eq(properties.id, property.id)))[0] ?? property;
+
+  // Ta försöket med en villkorad uppdatering: bara den sidvisning som hinner först
+  // frågar Google. Två samtidiga försök kan då inte skriva över varandras resultat.
+  const [claimed] = await db
+    .update(properties)
+    .set({ streetViewCheckedAt: now })
+    .where(
+      and(
+        eq(properties.id, property.id),
+        property.streetViewCheckedAt ? eq(properties.streetViewCheckedAt, property.streetViewCheckedAt) : isNull(properties.streetViewCheckedAt),
+        eq(properties.geocodeStatus, 'ok'),
+        isNull(properties.panoId)
+      )
+    )
+    .returning();
+  if (!claimed || claimed.lat === null || claimed.lng === null) return current();
+
+  const streetView = await lookupStreetView(key, claimed.lat, claimed.lng);
+  // Spara bara om försöket fortfarande är vårt (ingen ny uppslagning eller nytt försök under tiden).
   const [updated] = await db
     .update(properties)
-    .set({ ...streetView, streetViewCheckedAt: now })
-    .where(eq(properties.id, property.id))
+    .set(streetView)
+    .where(and(eq(properties.id, property.id), eq(properties.streetViewCheckedAt, now), eq(properties.geocodeStatus, 'ok')))
     .returning();
-  return updated;
+  return updated ?? current();
 }
 
 /** Slår upp koordinater och Street View för en adress och sparar resultatet. */

@@ -887,6 +887,58 @@ describe('Street View som saknas', () => {
     }
   });
 
+  it('två samtidiga försök frågar Google en gång, och ett sent svar skriver inte över ett nyare resultat', async () => {
+    process.env.GOOGLE_MAPS_SERVER_KEY = 'test-key';
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const T = at('2027-06-04', '10:00');
+      fakeGoogle([{ status: 'REQUEST_DENIED' }]);
+      const stale = await ensureFreshGeocode(db, await freshProperty('Samtidiggatan 1', T), T);
+      expect(stale.streetViewStatus).toBe('error');
+
+      // Två sidvisningar samtidigt efter 20 minuter: bara den ena anropar Google.
+      const calls = fakeGoogle([{ status: 'OK' }, { status: 'ZERO_RESULTS' }]);
+      const later = at('2027-06-04', '10:20');
+      const [a, b] = await Promise.all([ensureFreshGeocode(db, stale, later), ensureFreshGeocode(db, stale, later)]);
+      expect(calls).toEqual(['streetview']);
+      const [row] = await db.select().from(properties).where(eq(properties.id, stale.id));
+      expect(row.panoId).toBe('pano-1');
+      expect([a.panoId, b.panoId]).toContain('pano-1');
+
+      // Ett försök vars svar kommer efter att någon annan hunnit uppdatera raden sparas inte.
+      const [reset] = await db
+        .update(properties)
+        .set({ panoId: null, streetViewStatus: 'error', streetViewCheckedAt: at('2027-06-04', '10:00') })
+        .where(eq(properties.id, stale.id))
+        .returning();
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => {
+          await gate;
+          return new Response(JSON.stringify({ status: 'ZERO_RESULTS' }), { status: 200 });
+        })
+      );
+      const slow = ensureFreshGeocode(db, reset, at('2027-06-04', '10:40'));
+      await new Promise((r) => setTimeout(r, 20));
+      // Under tiden: en ny uppslagning sparar ett panorama med en annan tidsstämpel.
+      await db
+        .update(properties)
+        .set({ panoId: 'pano-2', streetViewStatus: 'ok', streetViewCheckedAt: at('2027-06-04', '10:41') })
+        .where(eq(properties.id, stale.id));
+      release();
+      expect((await slow).panoId).toBe('pano-2');
+      const [after] = await db.select().from(properties).where(eq(properties.id, stale.id));
+      expect(after.panoId).toBe('pano-2');
+      expect(after.streetViewStatus).toBe('ok');
+    } finally {
+      delete process.env.GOOGLE_MAPS_SERVER_KEY;
+      vi.unstubAllGlobals();
+      errors.mockRestore();
+    }
+  });
+
   it('kollar igen efter tre dagar när Google inte har någon bild vid adressen', async () => {
     process.env.GOOGLE_MAPS_SERVER_KEY = 'test-key';
     try {
