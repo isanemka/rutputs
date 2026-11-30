@@ -24,7 +24,8 @@ export const env = {
     return secret;
   },
   get piiKey() {
-    return process.env.PII_ENCRYPTION_KEY ?? required('APP_SECRET', DEV_SECRET);
+    // Tomt värde (t.ex. "PII_ENCRYPTION_KEY=" från .env.example) räknas som ej satt.
+    return process.env.PII_ENCRYPTION_KEY || required('APP_SECRET', DEV_SECRET);
   },
   get intakeSecret() {
     return required('INTAKE_SECRET', 'dev-intake-secret');
@@ -32,10 +33,18 @@ export const env = {
   get cronSecret() {
     return process.env.CRON_SECRET ?? '';
   },
+  /**
+   * Utan uppgifter loggas SMS bara – men i produktion bara om SMS_DRIVER=log
+   * är satt uttryckligen. Annars misslyckas utskicket och syns som misslyckat
+   * i admin, i stället för att markeras som skickat utan att ha gått iväg.
+   */
   get smsDriver(): '46elks' | 'log' {
     const explicit = process.env.SMS_DRIVER;
     if (explicit === '46elks' || explicit === 'log') return explicit;
-    return process.env.ELKS_API_USER && process.env.ELKS_API_PASSWORD ? '46elks' : 'log';
+    return this.smsConfigured || isProd ? '46elks' : 'log';
+  },
+  get smsConfigured() {
+    return !!(process.env.ELKS_API_USER && process.env.ELKS_API_PASSWORD);
   },
   get elksUser() {
     return required('ELKS_API_USER');
@@ -47,10 +56,14 @@ export const env = {
   get smsFrom() {
     return process.env.SMS_FROM ?? 'Rutputs';
   },
+  /** Som smsDriver: i produktion krävs SES om inte EMAIL_DRIVER=log är satt. */
   get emailDriver(): 'ses' | 'log' {
     const explicit = process.env.EMAIL_DRIVER;
     if (explicit === 'ses' || explicit === 'log') return explicit;
-    return process.env.AWS_REGION && process.env.SES_FROM_EMAIL ? 'ses' : 'log';
+    return this.emailConfigured || isProd ? 'ses' : 'log';
+  },
+  get emailConfigured() {
+    return !!(process.env.AWS_REGION && process.env.SES_FROM_EMAIL);
   },
   get sesFrom() {
     return required('SES_FROM_EMAIL');
@@ -61,8 +74,12 @@ export const env = {
   get googleServerKey() {
     return process.env.GOOGLE_MAPS_SERVER_KEY ?? '';
   },
+  /**
+   * Nyckeln hamnar i iframe-adresser i webbläsaren, så den faller aldrig
+   * tillbaka på serverns nyckel. Utan den visas bara länken till Google Maps.
+   */
   get googleEmbedKey() {
-    return process.env.GOOGLE_MAPS_EMBED_KEY ?? process.env.GOOGLE_MAPS_SERVER_KEY ?? '';
+    return process.env.GOOGLE_MAPS_EMBED_KEY || '';
   },
   /** Kommaseparerade mobilnummer som får logga in som admin. */
   get adminPhones() {

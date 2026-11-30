@@ -1,6 +1,11 @@
 import type { MapViews } from '@/lib/maps';
 
-/** Street View-bild, interaktiv Street View, satellitbild och länk till Google Maps. */
+/**
+ * Street View-bild, interaktiv Street View, satellitbild och länk till Google Maps.
+ * Iframes skickar bara ursprunget (https://app.rutputs.nu) som referrer: sidans
+ * adress innehåller länk-token som ger åtkomst till jobbet och får inte nå Google.
+ * Ursprunget räcker för nyckelns begränsning till app.rutputs.nu.
+ */
 export function MapCard({ views, address }: { views: MapViews; address: string }) {
   return (
     <section className="overflow-hidden rounded-panel border border-slate-200 bg-white/95 shadow-panel">
@@ -20,7 +25,7 @@ export function MapCard({ views, address }: { views: MapViews; address: string }
               title="Street View"
               src={views.streetViewEmbed}
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin"
               className="aspect-[4/3] w-full border-0"
               allowFullScreen
             />
@@ -33,7 +38,7 @@ export function MapCard({ views, address }: { views: MapViews; address: string }
               title="Satellitbild"
               src={views.satelliteEmbed}
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin"
               className="aspect-[4/3] w-full border-0"
               allowFullScreen
             />

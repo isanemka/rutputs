@@ -25,7 +25,10 @@ export function OfferForm({
   propertyType: PropertyType;
   label: string;
 }) {
-  const [markup, setMarkup] = useState(String(Math.round(suggestedMarkupOre / 100)));
+  // Behåll ören: ett sparat pålägg på 877,90 kr får inte bli 878 kr, då ändras kundpriset när offerten skickas om.
+  const [markup, setMarkup] = useState(
+    suggestedMarkupOre % 100 === 0 ? String(suggestedMarkupOre / 100) : (suggestedMarkupOre / 100).toFixed(2).replace('.', ',')
+  );
   const markupOre = parseKronor(markup);
   const price = markupOre !== null ? customerPrice(bidOre, markupOre, pricing, true, siteMinOre(propertyType, pricing)) : null;
   const range = price ? rangeCheck(price.customerPaysOre, propertyType, pricing) : null;

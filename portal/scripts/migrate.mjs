@@ -2,6 +2,11 @@
 // Lokalt med PGlite migreras databasen automatiskt när appen startar, så då
 // hoppar skriptet över.
 import path from 'node:path';
+import nextEnv from '@next/env';
+
+// Läs .env, .env.local m.fl. på samma sätt som Next.js, så att samma
+// DATABASE_URL används av migreringen och av appen.
+nextEnv.loadEnvConfig(process.cwd());
 
 const url = process.env.DATABASE_URL ?? '';
 

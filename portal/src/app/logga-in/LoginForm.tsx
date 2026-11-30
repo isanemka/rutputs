@@ -44,7 +44,7 @@ export function LoginForm() {
           <SubmitButton name="intent" value="code" className="w-full" pendingText="Loggar in…">
             Logga in
           </SubmitButton>
-          <button type="submit" name="intent" value="phone" className="btn-secondary w-full">
+          <button type="submit" name="intent" value="phone" formNoValidate className="btn-secondary w-full">
             Skicka ny kod
           </button>
         </>

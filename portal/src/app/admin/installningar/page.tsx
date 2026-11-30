@@ -51,9 +51,10 @@ export default async function SettingsPage() {
     house: customerPrice(bid, suggestedMarkupOre(bid, p), p, true, siteMinOre('house', p)),
   }));
   const integrations: [string, boolean][] = [
-    ['SMS via 46elks', env.smsDriver === '46elks'],
-    ['Mejl via Amazon SES', env.emailDriver === 'ses'],
+    ['SMS via 46elks', env.smsConfigured],
+    ['Mejl via Amazon SES', env.emailConfigured],
     ['Google Maps (geokodning och Street View)', !!env.googleServerKey],
+    ['Google Maps (interaktiv karta)', !!env.googleEmbedKey],
     ['Cron-hemlighet', !!env.cronSecret],
   ];
 

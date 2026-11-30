@@ -110,14 +110,16 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
   const settings = await getSettings(db);
 
   const created = await db.transaction(async (tx) => {
-    let [customer] = await tx.select().from(customers).where(eq(customers.phone, phone)).limit(1);
-    if (customer) {
-      [customer] = await tx
-        .update(customers)
-        .set({ name: input.name, email: input.email })
-        .where(eq(customers.id, customer.id))
-        .returning();
-    } else {
+    // Formuläret är öppet för alla, så en befintlig kund återanvänds bara när
+    // både telefon och e-post stämmer, och kundens uppgifter skrivs aldrig
+    // över. Annars kunde den som känner till ett nummer byta e-post på en
+    // annan kund och få dennes offerter och bokningslänkar.
+    let [customer] = await tx
+      .select()
+      .from(customers)
+      .where(and(eq(customers.phone, phone), sql`lower(${customers.email}) = lower(${input.email})`))
+      .limit(1);
+    if (!customer) {
       [customer] = await tx.insert(customers).values({ name: input.name, email: input.email, phone }).returning();
     }
 
@@ -602,6 +604,8 @@ export async function getOfferView(db: Executor, jobId: number, now = new Date()
 // ---------------------------------------------------------------------------
 
 export interface BookingInput {
+  /** offerSentAt (ms) för offerten kunden såg. Bokningen avvisas om offerten skickats om sedan dess. */
+  offerRevision: number;
   slotId: number;
   useRut: boolean;
   buyers: { personnummer: string; sharePercent: number }[];
@@ -615,6 +619,9 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
   if (job.status === 'booked') throw new FlowError('Bokningen är redan bekräftad');
   if (job.status !== 'offer_sent') throw new FlowError('Offerten är inte längre aktuell');
   if (view.expired) throw new FlowError('Offerten har gått ut. Kontakta oss så tar vi fram nya tider.');
+  if (!job.offerSentAt || job.offerSentAt.getTime() !== input.offerRevision) {
+    throw new FlowError('Offerten har uppdaterats sedan du öppnade sidan. Ladda om sidan och kontrollera pris och tider.');
+  }
   if (!input.acceptedTerms) throw new FlowError('Du behöver godkänna villkoren');
   const slot = view.bookableSlots.find((s) => s.id === input.slotId);
   if (!slot) throw new FlowError('Välj en av de lediga tiderna');
@@ -638,120 +645,124 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
 
   const totalIncl = job.totalInclVatOre ?? 0;
   const customerPaysOre = input.useRut ? (job.customerPaysOre ?? totalIncl) : totalIncl;
-  const [updated] = await db
-    .update(jobs)
-    .set({
-      status: 'booked',
-      selectedSlotId: slot.id,
-      scheduledStart: slot.startsAt,
-      confirmedAt: now,
-      useRut: input.useRut,
-      rutBuyers,
-      customerPaysOre,
-      rutDeductionOre: totalIncl - customerPaysOre,
-      accessInfo: input.accessInfo?.trim().slice(0, 500) || null,
-      updatedAt: now,
-    })
-    .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent')))
-    .returning();
-  if (!updated) throw new FlowError('Bokningen kunde inte genomföras – ladda om sidan och försök igen');
-
   const settings = await getSettings(db);
-  const quiet = quietHours(settings);
-  const summary = summarize(job, property);
-  const chosenBidId = job.chosenBidId!;
-  const [chosenBid] = await db.update(bids).set({ status: 'accepted', updatedAt: now }).where(eq(bids.id, chosenBidId)).returning();
-  await db
-    .update(bids)
-    .set({ status: 'rejected', updatedAt: now })
-    .where(and(eq(bids.jobId, jobId), eq(bids.status, 'active')));
+  // Bokning, bud, förfrågningar och utskick sparas tillsammans: går något fel
+  // är inget bokat och kunden kan försöka igen.
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(jobs)
+      .set({
+        status: 'booked',
+        selectedSlotId: slot.id,
+        scheduledStart: slot.startsAt,
+        confirmedAt: now,
+        useRut: input.useRut,
+        rutBuyers,
+        customerPaysOre,
+        rutDeductionOre: totalIncl - customerPaysOre,
+        accessInfo: input.accessInfo?.trim().slice(0, 500) || null,
+        updatedAt: now,
+      })
+      .where(and(eq(jobs.id, jobId), eq(jobs.status, 'offer_sent'), eq(jobs.offerSentAt, new Date(input.offerRevision))))
+      .returning();
+    if (!updated) throw new FlowError('Bokningen kunde inte genomföras – ladda om sidan och försök igen');
 
-  const invitations = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
-  const [winner] = await db.select().from(cleaners).where(eq(cleaners.id, chosenBid.cleanerId));
-  for (const inv of invitations) {
-    if (inv.id === chosenBid.invitationId) {
-      await db.update(jobInvitations).set({ status: 'won' }).where(eq(jobInvitations.id, inv.id));
-      const link = invitationLink(inv);
-      await queueMessage(
-        db,
-        {
-          channel: 'sms',
-          recipient: winner.phone,
-          body: tpl.cleanerWonSms(summary, { start: slot.startsAt, street: property.street, customerName: customer.name, customerPhone: customer.phone }, link),
-          kind: 'cleaner_won',
-          jobId,
-          cleanerId: winner.id,
-        },
-        now,
-        quiet
-      );
-      const mail = tpl.cleanerWonEmail(
-        summary,
-        {
-          start: slot.startsAt,
-          street: property.street,
-          postalCode: property.postalCode,
-          customerName: customer.name,
-          customerPhone: customer.phone,
-          customerEmail: customer.email,
-          accessInfo: updated.accessInfo,
-          customerMessage: job.customerMessage,
-          priceExVat: chosenBid.priceExVatOre,
-        },
-        link
-      );
-      await queueMessage(
-        db,
-        { channel: 'email', recipient: winner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_won_email', jobId, cleanerId: winner.id },
-        now,
-        quiet
-      );
-    } else if (inv.status === 'bid') {
-      await db.update(jobInvitations).set({ status: 'lost' }).where(eq(jobInvitations.id, inv.id));
-      const [loser] = await db.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
-      if (loser) {
+    const quiet = quietHours(settings);
+    const summary = summarize(job, property);
+    const chosenBidId = job.chosenBidId!;
+    const [chosenBid] = await tx.update(bids).set({ status: 'accepted', updatedAt: now }).where(eq(bids.id, chosenBidId)).returning();
+    await tx
+      .update(bids)
+      .set({ status: 'rejected', updatedAt: now })
+      .where(and(eq(bids.jobId, jobId), eq(bids.status, 'active')));
+
+    const invitations = await tx.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+    const [winner] = await tx.select().from(cleaners).where(eq(cleaners.id, chosenBid.cleanerId));
+    for (const inv of invitations) {
+      if (inv.id === chosenBid.invitationId) {
+        await tx.update(jobInvitations).set({ status: 'won' }).where(eq(jobInvitations.id, inv.id));
+        const link = invitationLink(inv);
         await queueMessage(
-          db,
-          { channel: 'sms', recipient: loser.phone, body: tpl.cleanerLost(summary), kind: 'cleaner_lost', jobId, cleanerId: loser.id },
+          tx,
+          {
+            channel: 'sms',
+            recipient: winner.phone,
+            body: tpl.cleanerWonSms(summary, { start: slot.startsAt, street: property.street, customerName: customer.name, customerPhone: customer.phone }, link),
+            kind: 'cleaner_won',
+            jobId,
+            cleanerId: winner.id,
+          },
           now,
           quiet
         );
+        const mail = tpl.cleanerWonEmail(
+          summary,
+          {
+            start: slot.startsAt,
+            street: property.street,
+            postalCode: property.postalCode,
+            customerName: customer.name,
+            customerPhone: customer.phone,
+            customerEmail: customer.email,
+            accessInfo: updated.accessInfo,
+            customerMessage: job.customerMessage,
+            priceExVat: chosenBid.priceExVatOre,
+          },
+          link
+        );
+        await queueMessage(
+          tx,
+          { channel: 'email', recipient: winner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_won_email', jobId, cleanerId: winner.id },
+          now,
+          quiet
+        );
+      } else if (inv.status === 'bid') {
+        await tx.update(jobInvitations).set({ status: 'lost' }).where(eq(jobInvitations.id, inv.id));
+        const [loser] = await tx.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
+        if (loser) {
+          await queueMessage(
+            tx,
+            { channel: 'sms', recipient: loser.phone, body: tpl.cleanerLost(summary), kind: 'cleaner_lost', jobId, cleanerId: loser.id },
+            now,
+            quiet
+          );
+        }
+      } else if (inv.status === 'pending') {
+        await tx.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
       }
-    } else if (inv.status === 'pending') {
-      await db.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
     }
-  }
 
-  await db.update(customers).set({ preferredCleanerId: winner.id }).where(eq(customers.id, customer.id));
+    await tx.update(customers).set({ preferredCleanerId: winner.id }).where(eq(customers.id, customer.id));
 
-  const link = offerLink(updated)!;
-  await queueMessage(
-    db,
-    { channel: 'sms', recipient: customer.phone, body: tpl.customerBookedSms(slot.startsAt), kind: 'customer_booked', jobId },
-    now,
-    quiet
-  );
-  const mail = tpl.customerBookedEmail(
-    customer.name,
-    summary,
-    { start: slot.startsAt, street: property.street, customerPays: customerPaysOre, fullPrice: totalIncl, useRut: input.useRut },
-    link
-  );
-  await queueMessage(
-    db,
-    { channel: 'email', recipient: customer.email, subject: mail.subject, body: mail.body, kind: 'customer_booked_email', jobId },
-    now,
-    quiet
-  );
-  await notifyAdmins(db, settings, 'admin_booked', tpl.adminBooked(summary, slot.startsAt, winner.companyName, adminJobLink(jobId)), jobId, now);
-  await addEvent(
-    db,
-    jobId,
-    'booked',
-    `Kunden bokade ${formatSlot(slot.startsAt)} med ${winner.companyName}${input.useRut ? '' : ' (utan RUT-avdrag)'}`,
-    'customer'
-  );
-  return updated;
+    const link = offerLink(updated)!;
+    await queueMessage(
+      tx,
+      { channel: 'sms', recipient: customer.phone, body: tpl.customerBookedSms(slot.startsAt), kind: 'customer_booked', jobId },
+      now,
+      quiet
+    );
+    const mail = tpl.customerBookedEmail(
+      customer.name,
+      summary,
+      { start: slot.startsAt, street: property.street, customerPays: customerPaysOre, fullPrice: totalIncl, useRut: input.useRut },
+      link
+    );
+    await queueMessage(
+      tx,
+      { channel: 'email', recipient: customer.email, subject: mail.subject, body: mail.body, kind: 'customer_booked_email', jobId },
+      now,
+      quiet
+    );
+    await notifyAdmins(tx, settings, 'admin_booked', tpl.adminBooked(summary, slot.startsAt, winner.companyName, adminJobLink(jobId)), jobId, now);
+    await addEvent(
+      tx,
+      jobId,
+      'booked',
+      `Kunden bokade ${formatSlot(slot.startsAt)} med ${winner.companyName}${input.useRut ? '' : ' (utan RUT-avdrag)'}`,
+      'customer'
+    );
+    return updated;
+  });
 }
 
 export async function reportNoTimeFits(db: DB, jobId: number, comment: string | null, now = new Date()) {

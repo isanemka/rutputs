@@ -3,7 +3,12 @@ import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { z } from 'zod';
 
 const { AWS_REGION, SES_FROM_EMAIL, SES_TO_EMAIL } = process.env;
-const PORTAL_REQUEST_TIMEOUT_MS = 6500;
+// Portalen och mejlet körs efter varandra (mejlet länkar till jobbet i
+// portalen). Tillsammans måste de hinna inom formulärets tidsgräns på 10 s
+// (src/components/PriceListComponent.vue), annars ser kunden ett fel trots att
+// förfrågan kom fram och skickar den igen.
+const PORTAL_REQUEST_TIMEOUT_MS = 4500;
+const EMAIL_TIMEOUT_MS = 3500;
 
 const ses =
   AWS_REGION && SES_FROM_EMAIL && SES_TO_EMAIL
@@ -156,7 +161,8 @@ async function sendEmailCopy(requestLabel, subject, text) {
           Subject: { Data: subject, Charset: 'UTF-8' },
           Body: { Text: { Data: text, Charset: 'UTF-8' } },
         },
-      })
+      }),
+      { abortSignal: AbortSignal.timeout(EMAIL_TIMEOUT_MS) }
     );
     console.info(`${requestLabel} SES send succeeded`);
     return true;

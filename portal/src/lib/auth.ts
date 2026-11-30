@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import type { DB } from '@/db';
 import { cleaners, loginCodes, sessions, users, type User } from '@/db/schema';
 import { randomCode, randomToken, sha256 } from './crypto';
@@ -83,12 +83,24 @@ export async function verifyLoginCode(db: DB, phoneInput: string, codeInput: str
     .where(and(eq(loginCodes.phone, phone), isNull(loginCodes.consumedAt), gt(loginCodes.expiresAt, now)))
     .orderBy(desc(loginCodes.createdAt))
     .limit(1);
-  if (!row || row.attempts >= MAX_ATTEMPTS) throw new FlowError('Koden har gått ut. Begär en ny kod.');
+  if (!row) throw new FlowError('Koden har gått ut. Begär en ny kod.');
 
-  if (row.codeHash !== codeHash(phone, code)) {
-    await db.update(loginCodes).set({ attempts: row.attempts + 1 }).where(eq(loginCodes.id, row.id));
-    throw new FlowError('Fel kod');
-  }
+  // Reservera ett försök i samma uppdatering som kontrollerar gränsen, så att
+  // samtidiga gissningar inte kan läsa samma räknare och komma förbi den.
+  const [reserved] = await db
+    .update(loginCodes)
+    .set({ attempts: sql`${loginCodes.attempts} + 1` })
+    .where(
+      and(
+        eq(loginCodes.id, row.id),
+        lt(loginCodes.attempts, MAX_ATTEMPTS),
+        isNull(loginCodes.consumedAt),
+        gt(loginCodes.expiresAt, now)
+      )
+    )
+    .returning();
+  if (!reserved) throw new FlowError('Koden har gått ut. Begär en ny kod.');
+  if (reserved.codeHash !== codeHash(phone, code)) throw new FlowError('Fel kod');
   const [consumed] = await db
     .update(loginCodes)
     .set({ consumedAt: now })

@@ -1,5 +1,6 @@
-import { and, eq, inArray, isNull, lt } from 'drizzle-orm';
-import type { DB } from '@/db';
+import { and, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
+import type { DB, Tx } from '@/db';
 import { bids, cleaners, customers, jobInvitations, jobs, properties } from '@/db/schema';
 import { addEvent, notifyAdmins, quietHours } from './notify';
 import { queueMessage } from './messaging/outbox';
@@ -11,8 +12,39 @@ import { summarize } from './jobs';
 
 /**
  * Körs av cron var 5:e minut. Varje påminnelse har en tidsstämpel på jobbet
- * eller förfrågan, så samma påminnelse skickas aldrig två gånger.
+ * eller förfrågan. Den sätts med en villkorad uppdatering ("bara om den är
+ * tom") i samma transaktion som meddelandena köas: två körningar samtidigt
+ * kan inte båda ta samma påminnelse, och misslyckas kön rullas stämpeln
+ * tillbaka så att nästa körning försöker igen.
  */
+async function claimJob(db: DB, jobId: number, column: PgColumn, now: Date, act: (tx: Tx) => Promise<void>, extra?: SQL) {
+  return db.transaction(async (tx) => {
+    const claimed = await tx
+      .update(jobs)
+      .set({ [columnKey(column)]: now })
+      .where(and(eq(jobs.id, jobId), isNull(column), extra))
+      .returning({ id: jobs.id });
+    if (!claimed.length) return false;
+    await act(tx);
+    return true;
+  });
+}
+
+const COLUMN_KEYS: Record<string, keyof typeof jobs.$inferInsert> = {
+  no_bids_alert_at: 'noBidsAlertAt',
+  offer_reminder_at: 'offerReminderAt',
+  offer_expired_alert_at: 'offerExpiredAlertAt',
+  day_before_reminder_at: 'dayBeforeReminderAt',
+  completion_reminder_at: 'completionReminderAt',
+  completion_alert_at: 'completionAlertAt',
+};
+
+function columnKey(column: PgColumn) {
+  const key = COLUMN_KEYS[column.name];
+  if (!key) throw new Error(`Okänd påminnelsekolumn ${column.name}`);
+  return key;
+}
+
 export async function runScheduler(db: DB, now = new Date()) {
   const settings = await getSettings(db);
   const t = settings.timing;
@@ -36,14 +68,22 @@ export async function runScheduler(db: DB, now = new Date()) {
     );
   for (const { inv, job, property, cleaner } of pendingInvites) {
     if (job.bidDeadline && job.bidDeadline < now) continue;
-    await queueMessage(
-      db,
-      { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerBidReminder(summarize(job, property), invitationLink(inv)), kind: 'cleaner_bid_reminder', jobId: job.id, cleanerId: cleaner.id },
-      now,
-      quiet
-    );
-    await db.update(jobInvitations).set({ reminderSentAt: now }).where(eq(jobInvitations.id, inv.id));
-    counts.bidReminders++;
+    const sent = await db.transaction(async (tx) => {
+      const claimed = await tx
+        .update(jobInvitations)
+        .set({ reminderSentAt: now })
+        .where(and(eq(jobInvitations.id, inv.id), isNull(jobInvitations.reminderSentAt), eq(jobInvitations.status, 'pending')))
+        .returning({ id: jobInvitations.id });
+      if (!claimed.length) return false;
+      await queueMessage(
+        tx,
+        { channel: 'sms', recipient: cleaner.phone, body: tpl.cleanerBidReminder(summarize(job, property), invitationLink(inv)), kind: 'cleaner_bid_reminder', jobId: job.id, cleanerId: cleaner.id },
+        now,
+        quiet
+      );
+      return true;
+    });
+    if (sent) counts.bidReminders++;
   }
 
   // 2. Budtiden ute utan ett enda bud → larm till dig.
@@ -53,16 +93,18 @@ export async function runScheduler(db: DB, now = new Date()) {
     .innerJoin(properties, eq(properties.id, jobs.propertyId))
     .where(and(eq(jobs.status, 'awaiting_bids'), isNull(jobs.noBidsAlertAt), lt(jobs.bidDeadline, now)));
   for (const { job, property } of overdue) {
-    const jobBids = await db
-      .select({ id: bids.id })
-      .from(bids)
-      .where(and(eq(bids.jobId, job.id), eq(bids.status, 'active')));
-    await db.update(jobs).set({ noBidsAlertAt: now }).where(eq(jobs.id, job.id));
-    if (jobBids.length === 0) {
-      await notifyAdmins(db, settings, 'admin_no_bids', tpl.adminNoBids(summarize(job, property), adminJobLink(job.id)), job.id, now);
-      await addEvent(db, job.id, 'no_bids', 'Budtiden gick ut utan bud');
-      counts.noBids++;
-    }
+    let alerted = false;
+    await claimJob(db, job.id, jobs.noBidsAlertAt, now, async (tx) => {
+      const jobBids = await tx
+        .select({ id: bids.id })
+        .from(bids)
+        .where(and(eq(bids.jobId, job.id), eq(bids.status, 'active')));
+      if (jobBids.length > 0) return;
+      await notifyAdmins(tx, settings, 'admin_no_bids', tpl.adminNoBids(summarize(job, property), adminJobLink(job.id)), job.id, now);
+      await addEvent(tx, job.id, 'no_bids', 'Budtiden gick ut utan bud');
+      alerted = true;
+    });
+    if (alerted) counts.noBids++;
   }
 
   // 3. Påminn kunden om offerten, och larma när den gått ut.
@@ -73,24 +115,41 @@ export async function runScheduler(db: DB, now = new Date()) {
     .innerJoin(customers, eq(customers.id, jobs.customerId))
     .where(eq(jobs.status, 'offer_sent'));
   for (const { job, property, customer } of offers) {
+    const onlyIfStillOffered = eq(jobs.status, 'offer_sent');
     if (job.offerExpiresAt && job.offerExpiresAt < now) {
       if (!job.offerExpiredAlertAt) {
-        await db.update(jobs).set({ offerExpiredAlertAt: now }).where(eq(jobs.id, job.id));
-        await notifyAdmins(db, settings, 'admin_offer_expired', tpl.adminOfferExpired(summarize(job, property), adminJobLink(job.id)), job.id, now);
-        await addEvent(db, job.id, 'offer_expired', 'Offerten gick ut utan svar');
-        counts.offerExpired++;
+        const done = await claimJob(
+          db,
+          job.id,
+          jobs.offerExpiredAlertAt,
+          now,
+          async (tx) => {
+            await notifyAdmins(tx, settings, 'admin_offer_expired', tpl.adminOfferExpired(summarize(job, property), adminJobLink(job.id)), job.id, now);
+            await addEvent(tx, job.id, 'offer_expired', 'Offerten gick ut utan svar');
+          },
+          onlyIfStillOffered
+        );
+        if (done) counts.offerExpired++;
       }
       continue;
     }
     if (!job.offerReminderAt && job.offerSentAt && job.offerSentAt.getTime() + hours(t.offerReminderAfterHours) < now.getTime()) {
-      await db.update(jobs).set({ offerReminderAt: now }).where(eq(jobs.id, job.id));
-      await queueMessage(
+      const done = await claimJob(
         db,
-        { channel: 'sms', recipient: customer.phone, body: tpl.customerOfferReminder(customer.name, offerLink(job)!), kind: 'customer_offer_reminder', jobId: job.id },
+        job.id,
+        jobs.offerReminderAt,
         now,
-        quiet
+        async (tx) => {
+          await queueMessage(
+            tx,
+            { channel: 'sms', recipient: customer.phone, body: tpl.customerOfferReminder(customer.name, offerLink(job)!), kind: 'customer_offer_reminder', jobId: job.id },
+            now,
+            quiet
+          );
+        },
+        onlyIfStillOffered
       );
-      counts.offerReminders++;
+      if (done) counts.offerReminders++;
     }
   }
 
@@ -115,29 +174,54 @@ export async function runScheduler(db: DB, now = new Date()) {
     if (!start || !winner) continue;
     const summary = summarize(job, property);
     const link = invitationLink(winner.inv);
+    const onlyIfBooked = eq(jobs.status, 'booked');
 
     const reminderAt = dayBeforeAt(start, t.dayBeforeReminderHour);
     if (!job.dayBeforeReminderAt && now >= reminderAt && now < start) {
-      await db.update(jobs).set({ dayBeforeReminderAt: now }).where(eq(jobs.id, job.id));
-      // Bokat efter påminnelsetiden: bekräftelsen räcker, ingen påminnelse.
-      if (job.confirmedAt && job.confirmedAt < reminderAt) {
-        await queueMessage(db, { channel: 'sms', recipient: winner.cleaner.phone, body: tpl.cleanerDayBefore(summary, { start, street: property.street }, link), kind: 'cleaner_day_before', jobId: job.id, cleanerId: winner.cleaner.id }, now, quiet);
-        await queueMessage(db, { channel: 'sms', recipient: customer.phone, body: tpl.customerDayBefore(start), kind: 'customer_day_before', jobId: job.id }, now, quiet);
-        counts.dayBefore++;
-      }
+      // Bokat efter påminnelsetiden: bekräftelsen räcker, stämpeln sätts ändå.
+      const remind = !!job.confirmedAt && job.confirmedAt < reminderAt;
+      const done = await claimJob(
+        db,
+        job.id,
+        jobs.dayBeforeReminderAt,
+        now,
+        async (tx) => {
+          if (!remind) return;
+          await queueMessage(tx, { channel: 'sms', recipient: winner.cleaner.phone, body: tpl.cleanerDayBefore(summary, { start, street: property.street }, link), kind: 'cleaner_day_before', jobId: job.id, cleanerId: winner.cleaner.id }, now, quiet);
+          await queueMessage(tx, { channel: 'sms', recipient: customer.phone, body: tpl.customerDayBefore(start), kind: 'customer_day_before', jobId: job.id }, now, quiet);
+        },
+        onlyIfBooked
+      );
+      if (done && remind) counts.dayBefore++;
     }
 
     if (!job.completionReminderAt && now.getTime() > start.getTime() + hours(t.completionReminderAfterHours)) {
-      await db.update(jobs).set({ completionReminderAt: now }).where(eq(jobs.id, job.id));
-      await queueMessage(db, { channel: 'sms', recipient: winner.cleaner.phone, body: tpl.cleanerCompletionReminder(summary, property.street, link), kind: 'cleaner_completion_reminder', jobId: job.id, cleanerId: winner.cleaner.id }, now, quiet);
-      counts.completionReminders++;
+      const done = await claimJob(
+        db,
+        job.id,
+        jobs.completionReminderAt,
+        now,
+        async (tx) => {
+          await queueMessage(tx, { channel: 'sms', recipient: winner.cleaner.phone, body: tpl.cleanerCompletionReminder(summary, property.street, link), kind: 'cleaner_completion_reminder', jobId: job.id, cleanerId: winner.cleaner.id }, now, quiet);
+        },
+        onlyIfBooked
+      );
+      if (done) counts.completionReminders++;
     }
 
     if (!job.completionAlertAt && now.getTime() > start.getTime() + hours(t.completionAlertAfterHours)) {
-      await db.update(jobs).set({ completionAlertAt: now }).where(eq(jobs.id, job.id));
-      await notifyAdmins(db, settings, 'admin_completion_overdue', tpl.adminCompletionOverdue(summary, winner.cleaner.companyName, adminJobLink(job.id)), job.id, now);
-      await addEvent(db, job.id, 'completion_overdue', 'Inte klarmarkerat ett dygn efter starttid');
-      counts.completionAlerts++;
+      const done = await claimJob(
+        db,
+        job.id,
+        jobs.completionAlertAt,
+        now,
+        async (tx) => {
+          await notifyAdmins(tx, settings, 'admin_completion_overdue', tpl.adminCompletionOverdue(summary, winner.cleaner.companyName, adminJobLink(job.id)), job.id, now);
+          await addEvent(tx, job.id, 'completion_overdue', 'Inte klarmarkerat ett dygn efter starttid');
+        },
+        onlyIfBooked
+      );
+      if (done) counts.completionAlerts++;
     }
   }
 

@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
-import { jobInvitations, jobs, messages, users } from '@/db/schema';
+import { customers, jobInvitations, jobs, messages, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
 import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
 import { decryptPii } from '@/lib/crypto';
@@ -187,7 +187,7 @@ describe('hela flödet', () => {
     await confirmBooking(
       db,
       job.id,
-      { slotId: slot.id, useRut: true, buyers: [{ personnummer: '811218-9876', sharePercent: 100 }], accessInfo: 'Portkod 1234', acceptedTerms: true },
+      { offerRevision: job.offerSentAt!.getTime(), slotId: slot.id, useRut: true, buyers: [{ personnummer: '811218-9876', sharePercent: 100 }], accessInfo: 'Portkod 1234', acceptedTerms: true },
       bookedAt
     );
     const [booked] = await db.select().from(jobs).where(eq(jobs.id, jobId));
@@ -209,7 +209,7 @@ describe('hela flödet', () => {
     expect(after.customer?.name).toBe('Anna Andersson');
 
     await expect(
-      confirmBooking(db, job.id, { slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, bookedAt)
+      confirmBooking(db, job.id, { offerRevision: job.offerSentAt!.getTime(), slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, bookedAt)
     ).rejects.toThrow('redan bekräftad');
   });
 
@@ -319,5 +319,74 @@ describe('inloggning', () => {
     const res = await requestLoginCode(db, '070-123 00 00', at('2026-12-10', '12:00'));
     expect(res.sent).toBe(false);
     expect(await db.select().from(users).where(eq(users.phone, '+46701230000'))).toHaveLength(0);
+  });
+});
+
+describe('granskningsfixar', () => {
+  it('skriver inte över en befintlig kunds e-post via formuläret', async () => {
+    const T = at('2026-12-11', '10:00');
+    const first = await createJobFromIntake(db, { ...intake, phone: '073-444 44 44', email: 'kund@example.com', street: 'Ägarvägen 1' }, T);
+    const second = await createJobFromIntake(
+      db,
+      { ...intake, name: 'Någon Annan', phone: '073-444 44 44', email: 'annan@example.com', street: 'Ägarvägen 1' },
+      new Date(T.getTime() + 3600_000)
+    );
+    const [a] = await db.select().from(jobs).where(eq(jobs.id, first.jobId));
+    const [b] = await db.select().from(jobs).where(eq(jobs.id, second.jobId));
+    expect(a.customerId).not.toBe(b.customerId);
+    const [original] = await db.select().from(customers).where(eq(customers.id, a.customerId));
+    expect(original.email).toBe('kund@example.com');
+    expect(original.name).toBe('Anna Andersson');
+  });
+
+  it('avvisar en bokning mot en offert som skickats om sedan sidan öppnades', async () => {
+    const T = at('2026-12-12', '10:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-666 66 66', street: 'Revisionsvägen 2' }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 150000, slots: [at('2026-12-15', '09:00')] }, T);
+    await sendOffer(db, jobId, bidId, { markupOre: 30000 }, T);
+    const [seen] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    // Admin höjer pålägget och skickar om medan kunden har den gamla sidan öppen.
+    await sendOffer(db, jobId, bidId, { markupOre: 50000 }, new Date(T.getTime() + 60_000));
+    const slot = (await getCleanerJobView(db, inv.id, T)).slots[0];
+    const booking = { offerRevision: seen.offerSentAt!.getTime(), slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true };
+    await expect(confirmBooking(db, jobId, booking, new Date(T.getTime() + 120_000))).rejects.toThrow('Offerten har uppdaterats');
+    const [current] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    expect(current.status).toBe('offer_sent');
+    await confirmBooking(db, jobId, { ...booking, offerRevision: current.offerSentAt!.getTime() }, new Date(T.getTime() + 120_000));
+    expect((await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].status).toBe('booked');
+  });
+
+  it('stänger koden efter fem felaktiga försök, även om rätt kod kommer sedan', async () => {
+    const now = at('2026-12-12', '12:00');
+    await requestLoginCode(db, ADMIN, now);
+    const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
+    const code = /(\d{6})/.exec(sms.body)![1];
+    const wrong = code === '000000' ? '111111' : '000000';
+    const attempts = await Promise.allSettled(Array.from({ length: 8 }, () => verifyLoginCode(db, ADMIN, wrong, now)));
+    expect(attempts.every((a) => a.status === 'rejected')).toBe(true);
+    await expect(verifyLoginCode(db, ADMIN, code, now)).rejects.toThrow('gått ut');
+  });
+
+  it('skickar inte SMS under tysta timmar, inte heller omförsök', async () => {
+    const queuedAt = at('2026-12-13', '20:58');
+    const [row] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: '+46709999999', body: 'Omförsök', kind: 'cleaner_bid_reminder', sendAfter: at('2026-12-13', '21:03'), createdAt: queuedAt })
+      .returning();
+    await processOutbox(db, at('2026-12-13', '21:05'), { ids: [row.id] });
+    const [after] = await db.select().from(messages).where(eq(messages.id, row.id));
+    expect(after.status).toBe('queued');
+    expect(after.sendAfter.toISOString()).toBe(at('2026-12-14', '07:00').toISOString());
+    await processOutbox(db, at('2026-12-14', '07:01'), { ids: [row.id] });
+    expect((await db.select().from(messages).where(eq(messages.id, row.id)))[0].status).toBe('sent');
+  });
+
+  it('skickar samma påminnelse bara en gång även när cron körs samtidigt', async () => {
+    const T = at('2026-12-16', '09:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-121 21 21', street: 'Dubbelvägen 3' }, T);
+    const results = await Promise.all([runScheduler(db, at('2026-12-16', '11:00')), runScheduler(db, at('2026-12-16', '11:00'))]);
+    expect(results.reduce((sum, r) => sum + r.bidReminders, 0)).toBe(2); // två putsare, en påminnelse var
+    expect(await msgs({ kind: 'cleaner_bid_reminder', jobId })).toHaveLength(2);
   });
 });

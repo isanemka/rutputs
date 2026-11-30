@@ -27,6 +27,7 @@ export async function bookAction(_: ActionResult | null, formData: FormData): Pr
       }
     }
     await confirmBooking(await getDb(), jobId, {
+      offerRevision: Number(formData.get('revision')),
       slotId: Number(formData.get('slotId')),
       useRut,
       buyers,

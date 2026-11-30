@@ -104,6 +104,7 @@ export default async function OfferPage({ params }: { params: Promise<{ token: s
             <Card title="Välj tid och boka">
               <ActionForm action={bookAction} className="space-y-5">
                 <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="revision" value={job.offerSentAt?.getTime() ?? ''} />
                 <fieldset className="space-y-2">
                   <legend className="label">Lediga tider</legend>
                   {bookableSlots.map((slot, i) => (

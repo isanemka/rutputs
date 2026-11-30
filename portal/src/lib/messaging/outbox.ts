@@ -1,8 +1,12 @@
-import { and, asc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { Executor } from '@/db';
 import { messages, type MessageChannel } from '@/db/schema';
+import { getSettings } from '../settings';
 import { minutes, nextAllowedSendTime, type QuietHours } from '../time';
 import { sendEmail, sendSms } from './drivers';
+
+/** SMS som får gå ut även under tysta timmar. */
+export const URGENT_SMS_KINDS = ['login_code'];
 
 export interface QueueInput {
   channel: MessageChannel;
@@ -27,7 +31,8 @@ const MAX_ATTEMPTS = 3;
  */
 export async function queueMessage(db: Executor, input: QueueInput, now: Date, quiet: QuietHours) {
   const earliest = input.notBefore && input.notBefore > now ? input.notBefore : now;
-  const sendAfter = input.urgent || input.channel === 'email' ? earliest : nextAllowedSendTime(earliest, quiet);
+  const urgent = input.urgent || URGENT_SMS_KINDS.includes(input.kind);
+  const sendAfter = urgent || input.channel === 'email' ? earliest : nextAllowedSendTime(earliest, quiet);
   const [row] = await db
     .insert(messages)
     .values({
@@ -52,6 +57,24 @@ export async function processOutbox(db: Executor, now: Date, opts: { limit?: num
     .set({ status: 'queued' })
     .where(and(eq(messages.status, 'sending'), lt(messages.sendAfter, new Date(now.getTime() - minutes(10)))));
 
+  // Tysta timmar gäller även omförsök, försenade rader och manuella omförsök:
+  // SMS som blivit på tur under tysta timmar flyttas till morgonen.
+  const settings = await getSettings(db);
+  const allowedAt = nextAllowedSendTime(now, { start: settings.timing.quietStart, end: settings.timing.quietEnd });
+  if (allowedAt > now) {
+    await db
+      .update(messages)
+      .set({ sendAfter: allowedAt })
+      .where(
+        and(
+          eq(messages.status, 'queued'),
+          eq(messages.channel, 'sms'),
+          notInArray(messages.kind, URGENT_SMS_KINDS),
+          lte(messages.sendAfter, now)
+        )
+      );
+  }
+
   const due = await db
     .select({ id: messages.id })
     .from(messages)
@@ -72,7 +95,8 @@ export async function processOutbox(db: Executor, now: Date, opts: { limit?: num
     const [claimed] = await db
       .update(messages)
       .set({ status: 'sending', attempts: sql`${messages.attempts} + 1`, sendAfter: now })
-      .where(and(eq(messages.id, id), eq(messages.status, 'queued')))
+      // Kontrollera även sendAfter: en annan körning kan ha skjutit upp raden efter att listan lästes.
+      .where(and(eq(messages.id, id), eq(messages.status, 'queued'), lte(messages.sendAfter, now)))
       .returning();
     if (!claimed) continue;
 
