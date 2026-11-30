@@ -22,6 +22,13 @@
       "when": 1796049305373,
       "tag": "0002_counted_window_count",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796053138953,
+      "tag": "0003_street_view_status",
+      "breakpoints": true
     }
   ]
 }

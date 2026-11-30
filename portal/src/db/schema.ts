@@ -19,6 +19,8 @@ export type CleanerStatus = 'pending' | 'active' | 'paused' | 'rejected';
 export type PropertyType = 'house' | 'apartment';
 export type CleaningSides = 'outside' | 'both' | 'all';
 export type GeocodeStatus = 'pending' | 'ok' | 'not_found' | 'error' | 'disabled';
+/** ok = panorama hittat, none = Google har ingen bild vid adressen, error = Google nekade eller svarade inte. */
+export type StreetViewStatus = 'ok' | 'none' | 'error';
 
 /**
  * Jobbets livscykel:
@@ -138,6 +140,7 @@ export const properties = pgTable('properties', {
   formattedAddress: text('formatted_address'),
   panoId: text('pano_id'),
   heading: doublePrecision('heading'),
+  streetViewStatus: text('street_view_status').$type<StreetViewStatus>(),
   geocodedAt: ts('geocoded_at'),
   createdAt: createdAt(),
 });

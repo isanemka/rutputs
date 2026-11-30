@@ -833,3 +833,83 @@ describe('räknade fönster i tidigare jobb', () => {
     expect(detail.lastCountedAtAddress?.countedWindowCount).toBe(20);
   });
 });
+
+describe('Street View som saknas', () => {
+  /** Låtsas-Google: geokodningen lyckas alltid, Street View svarar med det som står på tur i listan. */
+  function fakeGoogle(streetView: { status: string; error_message?: string }[]) {
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const u = String(url);
+      calls.push(u.includes('/geocode/') ? 'geocode' : 'streetview');
+      const body = u.includes('/geocode/')
+        ? { status: 'OK', results: [{ formatted_address: 'Gatan 1, Bromma', geometry: { location: { lat: 59.33, lng: 17.95 } } }] }
+        : { ...streetView.shift()!, pano_id: 'pano-1', location: { lat: 59.3301, lng: 17.9501 } };
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return calls;
+  }
+
+  async function freshProperty(street: string, T: Date) {
+    const { jobId } = await createJobFromIntake(db, { ...intake, street, phone: '073-600 00 00', email: `${street.replace(/\W/g, '')}@example.com` }, T);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const [property] = await db.select().from(properties).where(eq(properties.id, job.propertyId));
+    return property;
+  }
+
+  it('försöker igen efter en kvart när Google nekar Street View, och behåller kartan under tiden', async () => {
+    process.env.GOOGLE_MAPS_SERVER_KEY = 'test-key';
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const T = at('2027-06-01', '10:00');
+      const calls = fakeGoogle([{ status: 'REQUEST_DENIED', error_message: 'not authorized' }, { status: 'OK' }]);
+      const denied = await ensureFreshGeocode(db, await freshProperty('Nekadvägen 1', T), T);
+      expect(denied.geocodeStatus).toBe('ok');
+      expect(denied.lat).not.toBeNull();
+      expect(denied.panoId).toBeNull();
+      expect(denied.streetViewStatus).toBe('error');
+      expect(errors.mock.calls.some((c) => String(c[0]).includes('Street View svarade REQUEST_DENIED'))).toBe(true);
+
+      // Efter 5 minuter: inget nytt anrop. Efter 20 minuter: nytt försök som lyckas.
+      const calledBefore = calls.length;
+      expect(await ensureFreshGeocode(db, denied, at('2027-06-01', '10:05'))).toBe(denied);
+      expect(calls.length).toBe(calledBefore);
+      const fixed = await ensureFreshGeocode(db, denied, at('2027-06-01', '10:20'));
+      expect(fixed.panoId).toBe('pano-1');
+      expect(fixed.streetViewStatus).toBe('ok');
+    } finally {
+      delete process.env.GOOGLE_MAPS_SERVER_KEY;
+      vi.unstubAllGlobals();
+      errors.mockRestore();
+    }
+  });
+
+  it('kollar igen efter tre dagar när Google inte har någon bild vid adressen', async () => {
+    process.env.GOOGLE_MAPS_SERVER_KEY = 'test-key';
+    try {
+      const T = at('2027-06-02', '10:00');
+      const calls = fakeGoogle([{ status: 'ZERO_RESULTS' }, { status: 'OK' }]);
+      const none = await ensureFreshGeocode(db, await freshProperty('Bildlösa vägen 1', T), T);
+      expect(none.streetViewStatus).toBe('none');
+      const calledBefore = calls.length;
+      expect(await ensureFreshGeocode(db, none, at('2027-06-04', '10:00'))).toBe(none);
+      expect(calls.length).toBe(calledBefore);
+      expect((await ensureFreshGeocode(db, none, at('2027-06-05', '10:01'))).panoId).toBe('pano-1');
+    } finally {
+      delete process.env.GOOGLE_MAPS_SERVER_KEY;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('ett adressuppslag från före ändringen utan Street View kollas om direkt', async () => {
+    const T = at('2027-06-03', '10:00');
+    const [p] = await db.select().from(properties).limit(1);
+    const [old] = await db
+      .update(properties)
+      .set({ geocodeStatus: 'ok', lat: 59.3, lng: 17.9, panoId: null, streetViewStatus: null, geocodedAt: at('2027-06-03', '09:00') })
+      .where(eq(properties.id, p.id))
+      .returning();
+    // Utan nyckel blir det nya försöket "disabled" – det visar att uppslaget gjordes om.
+    expect((await ensureFreshGeocode(db, old, T)).geocodeStatus).toBe('disabled');
+  });
+});

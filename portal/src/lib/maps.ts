@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Executor } from '@/db';
-import { properties, type Property } from '@/db/schema';
+import { properties, type Property, type StreetViewStatus } from '@/db/schema';
 import { signImageParams } from './crypto';
 import { env } from './env';
 import { hours } from './time';
@@ -18,6 +18,13 @@ import { hours } from './time';
 
 /** Hur länge ett uppslag gäller: lyckade 30 dagar (Googles villkor), adress som inte hittas 7 dagar, fel 15 minuter. */
 const GEOCODE_MAX_AGE: Record<string, number> = { ok: hours(24 * 30), not_found: hours(24 * 7), error: hours(0.25) };
+
+/**
+ * När adressen hittades men Street View saknas: nytt försök efter 15 minuter om
+ * Google nekade eller inte svarade (t.ex. fel inställd nyckel), efter 3 dagar om
+ * Google inte har någon bild där. Rader utan status (från före kolumnen) räknas som fel.
+ */
+const STREET_VIEW_RETRY: Record<'none' | 'error', number> = { none: hours(24 * 3), error: hours(0.25) };
 
 export function mapsSearchUrl(address: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -87,14 +94,23 @@ export async function enrichProperty(db: Executor, property: Property, now = new
     const { lat, lng } = geo.results[0].geometry.location;
     let panoId: string | null = null;
     let heading: number | null = null;
-    const meta = await googleJson<MetadataResponse>(
-      `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=60&source=outdoor&key=${key}`
-    );
-    if (meta.status === 'OK' && meta.pano_id && meta.location) {
-      panoId = meta.pano_id;
-      heading = Math.round(bearing(meta.location, { lat, lng }));
-    } else if (meta.status !== 'ZERO_RESULTS' && meta.status !== 'NOT_FOUND') {
-      console.error(`[maps] Street View svarade ${meta.status}`, meta.error_message ?? '');
+    let streetViewStatus: StreetViewStatus = 'error';
+    // Eget försök: misslyckas bara Street View behålls koordinaterna och kartan.
+    try {
+      const meta = await googleJson<MetadataResponse>(
+        `https://maps.googleapis.com/maps/api/streetview/metadata?location=${lat},${lng}&radius=60&source=outdoor&key=${key}`
+      );
+      if (meta.status === 'OK' && meta.pano_id && meta.location) {
+        panoId = meta.pano_id;
+        heading = Math.round(bearing(meta.location, { lat, lng }));
+        streetViewStatus = 'ok';
+      } else if (meta.status === 'ZERO_RESULTS' || meta.status === 'NOT_FOUND') {
+        streetViewStatus = 'none';
+      } else {
+        console.error(`[maps] Street View svarade ${meta.status}`, meta.error_message ?? '');
+      }
+    } catch (error) {
+      console.error('[maps] Street View-uppslag misslyckades', error instanceof Error ? error.message : error);
     }
 
     const [updated] = await db
@@ -106,6 +122,7 @@ export async function enrichProperty(db: Executor, property: Property, now = new
         formattedAddress: geo.results[0].formatted_address,
         panoId,
         heading,
+        streetViewStatus,
         geocodedAt: now,
       })
       .where(eq(properties.id, property.id))
@@ -122,13 +139,19 @@ export async function enrichProperty(db: Executor, property: Property, now = new
   }
 }
 
-/** Gör om uppslaget om det aldrig gjorts eller är äldre än 30 dagar. */
+/** Gör om uppslaget om det aldrig gjorts, har gått ut, eller om Street View saknas och det är dags att försöka igen. */
 export async function ensureFreshGeocode(db: Executor, property: Property, now = new Date()) {
+  const age = property.geocodedAt ? now.getTime() - property.geocodedAt.getTime() : Infinity;
   const maxAge = GEOCODE_MAX_AGE[property.geocodeStatus];
+  const streetViewRetry =
+    property.geocodeStatus === 'ok' && !property.panoId
+      ? STREET_VIEW_RETRY[property.streetViewStatus === 'none' ? 'none' : 'error']
+      : undefined;
   const stale =
     property.geocodeStatus === 'pending' ||
     (property.geocodeStatus === 'disabled' && env.googleServerKey) ||
-    (maxAge !== undefined && (!property.geocodedAt || now.getTime() - property.geocodedAt.getTime() > maxAge));
+    (maxAge !== undefined && age > maxAge) ||
+    (streetViewRetry !== undefined && age > streetViewRetry);
   return stale ? enrichProperty(db, property, now) : property;
 }
 
