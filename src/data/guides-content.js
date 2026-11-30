@@ -272,6 +272,7 @@ const guides = [
     'h1': 'Fönsterputs inför jul, nyår och andra vinterhelger',
     'intro': 'Vintern är den tid på året då smutsiga fönster syns mest. Solen står lågt, adventsljusstakarna tänds i fönstren och gästerna kommer. Här är en plan för när du ska putsa inför advent, jul och nyår 2026, vad som fungerar när det är kallt och hur du får ett bra resultat även i december.',
     'publishedAt': '2026-11-03',
+    'updatedAt': '2026-11-30',
     'readingTimeMin': 6,
     'author': 'Rutputs',
     'tags': [
@@ -288,7 +289,7 @@ const guides = [
       },
       {
         'heading': 'Så planerar du fönsterputsen inför helgerna 2026',
-        'html': '<ul>\n<li><strong>Början av november – boka och putsa utsidan.</strong> Det är ofta fortfarande plusgrader, och många vill ha rena fönster till jul, så boka i god tid. Har du inte gjort <a href="/tjanst/hostputs">höstputsen</a> än är det nu den passar bäst.</li>\n<li><strong>Före första advent (29 november) – putsa insidan.</strong> Gör det innan adventsljusstakar, stjärnor och ljusslingor kommer upp, så slipper du plocka ner dem igen.</li>\n<li><strong>Före Lucia (13 december) och julafton (24 december).</strong> Sista chansen att få rena fönster till julbord och gäster. Insidan går att putsa oavsett väder, utsidan beror på temperaturen.</li>\n<li><strong>Mellandagarna och nyårsafton (31 december).</strong> Bra tillfälle att torka av insidan och fönsterbänkarna efter julens stearin och damm, särskilt om du ska ha nyårsfest.</li>\n<li><strong>Trettondagen (6 januari) – när julpyntet åker ner.</strong> Då är fönsterbänkarna tomma och det är enkelt att putsa insidan igen – och att boka vårputsen.</li>\n</ul>'
+        'html': '<ul>\n<li><strong>Början av november – boka och putsa utsidan.</strong> Det är ofta fortfarande plusgrader, och många vill ha rena fönster till jul, så boka i god tid. Har du inte gjort <a href="/tjanst/hostputs">höstputsen</a> än är det nu den passar bäst.</li>\n<li><strong>Före första advent (29 november) – putsa insidan.</strong> Gör det innan adventsljusstakar, stjärnor och ljusslingor kommer upp, så slipper du plocka ner dem igen.</li>\n<li><strong>Före Lucia (13 december) och julafton (24 december).</strong> Sista chansen att få rena fönster till julbord och gäster. Insidan går att putsa oavsett väder, utsidan beror på temperaturen. Vill du ha hjälp, <a href="/pris">begär en offert</a> så snart som möjligt och skriv vilket datum du vill ha det klart till.</li>\n<li><strong>Mellandagarna och nyårsafton (31 december).</strong> Bra tillfälle att torka av insidan och fönsterbänkarna efter julens stearin och damm, särskilt om du ska ha nyårsfest.</li>\n<li><strong>Trettondagen (6 januari) – när julpyntet åker ner.</strong> Då är fönsterbänkarna tomma och det är enkelt att putsa insidan igen – och att boka vårputsen.</li>\n</ul>'
       },
       {
         'heading': 'Kan man putsa fönster när det är minusgrader?',
@@ -304,7 +305,7 @@ const guides = [
       },
       {
         'heading': 'Boka fönsterputs inför helgerna',
-        'html': '<p>Vill du slippa jobbet själv kan vi putsa åt dig. Priset är fast och beror på antal fönster: en lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa 799–2 199 kr. Se <a href="/pris">hela prislistan</a>.</p>\n<p>RUT-avdraget gäller även i december, och du kan använda det för fönsterputs i dina föräldrars bostad – ett praktiskt sätt att ge bort rena fönster till jul. Läs mer i <a href="/guide/rut-avdrag-fonsterputs-2026">guiden om rutavdrag</a>.</p>\n<p>Vill du ha rena fönster varje säsong utan att boka om passar ett <a href="/tjanst/abonnemang-fonsterputs">abonnemang</a>, till exempel med putsning inför jul och på våren.</p>'
+        'html': '<p>Vill du slippa jobbet själv kan vi putsa åt dig. Priset är fast och beror på antal fönster: en lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa 799–2 199 kr. Se <a href="/pris">hela prislistan</a>.</p>\n<p>RUT-avdraget gäller även i december, och du kan använda det för fönsterputs i dina föräldrars bostad – ett praktiskt sätt att ge bort rena fönster till jul. Läs mer i <a href="/guide/rut-avdrag-fonsterputs-2026">guiden om rutavdrag</a>.</p>\n<p>Vill du ha rena fönster varje säsong utan att boka om passar ett <a href="/tjanst/abonnemang-fonsterputs">abonnemang</a>, till exempel med putsning inför jul och på våren.</p>\n<p><strong>Så bokar du:</strong> fyll i <a href="/pris">offertformuläret på prissidan</a> med bostadstyp och antal fönster, och skriv om du vill ha det klart före ett visst datum, till exempel Lucia eller julafton. Vi återkommer med ett fast pris och en tid. Vill du hellre prata direkt kan du ringa <a href="tel:+46734644604">0734-64 46 04</a> eller mejla <a href="mailto:kontakt@rutputs.nu">kontakt@rutputs.nu</a>.</p>'
       }
     ],
     'faq': [

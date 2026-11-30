@@ -61,6 +61,11 @@
               <a href="tel:+46734644604" class="site-footer__contact-link">0734-64 46 04</a>
               <a href="mailto:kontakt@rutputs.nu" class="site-footer__contact-link">kontakt@rutputs.nu</a>
             </div>
+            <p class="site-footer__text site-footer__base">
+              Rutputs har sin bas i
+              <router-link to="/omrade/jarfalla" class="text-accent text-weight-bold">Järfälla</router-link>
+              och putsar fönster i hela Stockholmsområdet.
+            </p>
           </section>
 
           <section class="site-footer__panel">
@@ -317,6 +322,10 @@ export default defineComponent({
   margin: 0;
   line-height: 1.75;
   color: rgba(255, 255, 255, 0.8);
+}
+
+.site-footer__base {
+  margin-top: 1rem;
 }
 
 .site-footer__contact-list {

@@ -63,7 +63,12 @@ export default configure(function (/* ctx */) {
 
       // publicPath: '/',
       // analyze: true,
-      // env: {},
+      env: {
+        // Date of the build (prerender), so date-dependent content such as the
+        // seasonal highlight on the home page renders the same on the server
+        // and in the browser during hydration.
+        BUILD_DATE: new Date().toISOString().slice(0, 10),
+      },
       // rawDefine: {}
       // ignorePublicFolder: true,
       // minify: false,

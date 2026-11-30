@@ -152,8 +152,15 @@ function buildPages() {
     ],
   });
 
+  const areasBySlug = new Map(areas.map((area) => [area.slug, area]));
   for (const area of areas) {
     const path = `/omrade/${area.slug}`;
+    // Sub-areas (Viksjö) sit under their parent (Järfälla) in the breadcrumb,
+    // so Google sees the parent page as the hub for the municipality.
+    const parent = area.parent ? areasBySlug.get(area.parent) : null;
+    if (area.parent && !parent) {
+      throw new Error(`Area ${area.slug} has unknown parent "${area.parent}"`);
+    }
     pages.push({
       path,
       type: 'area',
@@ -162,7 +169,11 @@ function buildPages() {
       lastmod: area.updatedAt,
       changefreq: 'monthly',
       priority: '0.8',
-      breadcrumbs: [START, { name: area.name, path }],
+      breadcrumbs: [
+        START,
+        ...(parent ? [{ name: parent.name, path: `/omrade/${parent.slug}` }] : []),
+        { name: area.name, path },
+      ],
       schemas: () => [areaBusinessSchema(area), faqSchema(area.faq)],
     });
   }

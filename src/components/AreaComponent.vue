@@ -4,6 +4,10 @@
       <nav class="breadcrumbs" aria-label="Brödsmulor">
         <router-link to="/">Start</router-link>
         <span aria-hidden="true">›</span>
+        <template v-if="parentArea">
+          <router-link :to="'/omrade/' + parentArea.slug">{{ parentArea.name }}</router-link>
+          <span aria-hidden="true">›</span>
+        </template>
         <span aria-current="page">{{ area.name }}</span>
       </nav>
       <section class="hero-shell area-hero">
@@ -24,11 +28,24 @@
         </div>
       </section>
 
+      <section v-if="area.local" class="editorial-panel editorial-panel--solid">
+        <span class="section-kicker">Lokalt</span>
+        <h2 class="section-title">{{ area.local.heading }}</h2>
+        <p v-for="paragraph in area.local.paragraphs" :key="paragraph" class="section-text">{{ paragraph }}</p>
+      </section>
+
       <section class="section-grid section-grid--two">
         <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">Bostäder</span>
           <h2 class="section-title">Fönster och bostäder {{ inArea }}</h2>
           <p v-for="paragraph in area.housing" :key="paragraph" class="section-text">{{ paragraph }}</p>
+          <p v-if="parentArea" class="section-text">
+            {{ area.name }} ligger i {{ parentArea.name }}.
+            <router-link :to="'/omrade/' + parentArea.slug" class="text-accent text-weight-bold">
+              Fönsterputs {{ inParentArea }}
+            </router-link>
+            – priser och fler områden i kommunen.
+          </p>
         </div>
 
         <div class="editorial-panel">
@@ -56,9 +73,17 @@
       <section v-if="area.districts.length > 1" class="editorial-panel">
         <span class="section-kicker">Delområden</span>
         <h2 class="section-title">Här putsar vi fönster {{ inArea }}</h2>
-        <div class="mini-card-grid q-mt-lg area-districts">
+        <div
+          class="mini-card-grid q-mt-lg area-districts"
+          :class="{ 'area-districts--three': area.districts.length % 3 === 0 }"
+        >
           <article v-for="district in area.districts" :key="district.name" class="mini-card">
-            <h3 class="mini-card__title">{{ district.name }}</h3>
+            <h3 class="mini-card__title">
+              <router-link v-if="district.slug" :to="'/omrade/' + district.slug" class="text-accent">
+                Fönsterputs {{ areaLocative(district) }}
+              </router-link>
+              <template v-else>{{ district.name }}</template>
+            </h3>
             <p class="mini-card__text">{{ district.text }}</p>
           </article>
         </div>
@@ -173,6 +198,10 @@ export default defineComponent({
     // "i Kista" / "på Östermalm"
     const inArea = computed(() => (area.value ? areaLocative(area.value) : ''));
 
+    // Viksjö, Kallhäll and Veddesta belong to Järfälla.
+    const parentArea = computed(() => (area.value?.parent ? getAreaBySlug(area.value.parent) : undefined));
+    const inParentArea = computed(() => (parentArea.value ? areaLocative(parentArea.value) : ''));
+
     const hero = computed(() => heroImagesFor(route.path));
 
     const relatedServices = computed(() => {
@@ -195,6 +224,9 @@ export default defineComponent({
     return {
       area,
       inArea,
+      parentArea,
+      inParentArea,
+      areaLocative,
       hero,
       relatedServices,
       relatedGuides,
@@ -231,8 +263,13 @@ export default defineComponent({
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.area-districts--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 1023px) {
-  .area-districts {
+  .area-districts,
+  .area-districts--three {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
