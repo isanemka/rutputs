@@ -503,7 +503,7 @@ const siteSeoContent = {
     },
   ],
   privacy: {
-    updatedAt: '2026-10-31',
+    updatedAt: '2026-11-30',
     title: 'Integritetspolicy | Rutputs',
     description:
       'Läs om hur Rutputs hanterar dina personuppgifter, cookies och webbanalys i enlighet med GDPR.',

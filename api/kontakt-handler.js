@@ -3,7 +3,12 @@ import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { z } from 'zod';
 
 const { AWS_REGION, SES_FROM_EMAIL, SES_TO_EMAIL } = process.env;
-const CRM_REQUEST_TIMEOUT_MS = 6500;
+// Portalen och mejlet körs efter varandra (mejlet länkar till jobbet i
+// portalen). Tillsammans måste de hinna inom formulärets tidsgräns på 10 s
+// (src/components/PriceListComponent.vue), annars ser kunden ett fel trots att
+// förfrågan kom fram och skickar den igen.
+const PORTAL_REQUEST_TIMEOUT_MS = 4500;
+const EMAIL_TIMEOUT_MS = 3500;
 
 const ses =
   AWS_REGION && SES_FROM_EMAIL && SES_TO_EMAIL
@@ -87,20 +92,113 @@ function getSesErrorDetails(error) {
   };
 }
 
+/**
+ * Skickar förfrågan till Rutputs-portalen (portal/), som skapar jobbet och
+ * skickar det vidare till putsarna. Returnerar portalens jobb-id eller null.
+ */
+async function sendToPortal(requestLabel, payload) {
+  const url = process.env.PORTAL_INTAKE_URL;
+  const secret = process.env.PORTAL_INTAKE_SECRET;
+
+  if (!url || !secret) {
+    console.error(`${requestLabel} portal skipped: missing PORTAL_INTAKE_URL or PORTAL_INTAKE_SECRET`);
+    return { ok: false, jobId: null, invited: 0, duplicate: false };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), PORTAL_REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-intake-secret': secret },
+      signal: controller.signal,
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => '');
+      console.error(`${requestLabel} portal rejected`, { status: response.status, body: body.slice(0, 500) });
+      return { ok: false, jobId: null, invited: 0, duplicate: false };
+    }
+
+    const json = await response.json().catch(() => ({}));
+    console.info(`${requestLabel} portal accepted`, { jobId: json.jobId, invited: json.invited });
+    return { ok: true, jobId: json.jobId ?? null, invited: Number(json.invited) || 0, duplicate: Boolean(json.duplicate) };
+  } catch (error) {
+    console.error(`${requestLabel} portal failed`, {
+      message: error instanceof Error ? error.message : String(error),
+      timedOut: error instanceof Error && error.name === 'AbortError',
+    });
+    return { ok: false, jobId: null, invited: 0, duplicate: false };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Mottagen i portalen betyder inte att den gått till någon putsare: utan
+ * automatiska utskick, eller utan putsare i området, väntar jobbet på dig.
+ */
+function portalStatusLine(portal, adminLink) {
+  const link = adminLink ? `: ${adminLink}` : '.';
+  if (!portal.ok) return 'OBS: Förfrågan kom INTE in i portalen – hantera den manuellt.';
+  if (portal.duplicate) return `Samma förfrågan kom redan in för en stund sedan, inget nytt jobb skapades${link}`;
+  if (portal.invited > 0) return `Mottagen i portalen och skickad till ${portal.invited} putsare${link}`;
+  return `Mottagen i portalen men INTE skickad till någon putsare – välj putsare i portalen${link}`;
+}
+
+function portalSubject(portal) {
+  if (!portal.ok) return 'Ny förfrågan – hantera manuellt';
+  const ref = portal.jobId ? ` #${portal.jobId}` : '';
+  if (portal.duplicate) return `Ny förfrågan${ref} (dubblett)`;
+  return portal.invited > 0 ? `Ny förfrågan${ref}` : `Ny förfrågan${ref} – välj putsare`;
+}
+
+function portalAdminLink(jobId) {
+  const url = process.env.PORTAL_INTAKE_URL;
+  if (!url || !jobId) return null;
+  try {
+    return `${new URL(url).origin}/admin/jobb/${jobId}`;
+  } catch {
+    return null;
+  }
+}
+
+async function sendEmailCopy(requestLabel, subject, text) {
+  if (!ses || !SES_FROM_EMAIL || !SES_TO_EMAIL) {
+    console.error(`${requestLabel} SES email skipped: missing AWS_REGION, SES_FROM_EMAIL or SES_TO_EMAIL`);
+    return false;
+  }
+
+  try {
+    await ses.send(
+      new SendEmailCommand({
+        Source: SES_FROM_EMAIL,
+        Destination: { ToAddresses: [SES_TO_EMAIL] },
+        Message: {
+          Subject: { Data: subject, Charset: 'UTF-8' },
+          Body: { Text: { Data: text, Charset: 'UTF-8' } },
+        },
+      }),
+      { abortSignal: AbortSignal.timeout(EMAIL_TIMEOUT_MS) }
+    );
+    console.info(`${requestLabel} SES send succeeded`);
+    return true;
+  } catch (error) {
+    console.error(`${requestLabel} SES send failed`, getSesErrorDetails(error));
+    return false;
+  }
+}
+
+/**
+ * Offertformuläret. Förfrågan går till portalen och som mejl till Rutputs.
+ * Kunden får ett OK så länge minst en av dem lyckas, så att inget lead tappas
+ * om den ena vägen ligger nere.
+ */
 export default async function handleKontaktRequest(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false });
-  }
-
-  const url = process.env.PPCRM_LEADS_URL;
-  const secret = process.env.PPCRM_LEADS_SECRET;
-
-  if (!url || !secret) {
-    console.error('kontakt-handler is missing required PPCRM configuration', {
-      hasLeadsUrl: Boolean(url),
-      hasLeadsSecret: Boolean(secret),
-    });
-    return res.status(500).json({ ok: false, error: 'Ett internt fel uppstod' });
   }
 
   const parsed = schema.safeParse(req.body);
@@ -118,10 +216,28 @@ export default async function handleKontaktRequest(req, res) {
   const cleaningSidesLabel = formatCleaningSides(parsed.data.cleaningSides);
   const postalCode = normalizePostalCode(parsed.data.postalCode);
   const postalAddress = formatPostalAddress({ ...parsed.data, postalCode });
-
   const requestLabel = `[kontakt:${randomUUID()}]`;
+
+  const portal = await sendToPortal(requestLabel, {
+    name: parsed.data.name,
+    email: parsed.data.email,
+    phone: parsed.data.tel,
+    street: parsed.data.address || '',
+    postalCode,
+    city: parsed.data.city || '',
+    propertyType: parsed.data.propertyType,
+    windowCount: parsed.data.windowCount,
+    cleaningSides: parsed.data.cleaningSides,
+    hasSprojs: Boolean(parsed.data.hasSprojs),
+    message: parsed.data.message || null,
+    sourcePage: typeof req.headers.referer === 'string' ? req.headers.referer : null,
+  });
+
+  const adminLink = portalAdminLink(portal.jobId);
   const detailedMessage = [
     'Ny offertförfrågan från Rutputs.',
+    '',
+    portalStatusLine(portal, adminLink),
     '',
     `Namn: ${parsed.data.name}`,
     `E-post: ${parsed.data.email}`,
@@ -137,90 +253,10 @@ export default async function handleKontaktRequest(req, res) {
       : 'Kundens meddelande: -',
   ].join('\n');
 
-  console.info(`${requestLabel} CRM submit started`);
+  const emailed = await sendEmailCopy(requestLabel, portalSubject(portal), detailedMessage);
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), CRM_REQUEST_TIMEOUT_MS);
-
-  let upstream;
-
-  try {
-    upstream = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-webhook-secret': secret },
-      signal: controller.signal,
-      body: JSON.stringify({
-        source: 'rutputs',
-        name: parsed.data.name,
-        email: parsed.data.email,
-        phone: parsed.data.tel,
-        subject: 'Offertförfrågan',
-        message: detailedMessage,
-        website: '',
-        metadata: {
-          page: typeof req.headers.referer === 'string' ? req.headers.referer : null,
-          submitted_at: new Date().toISOString(),
-          address: parsed.data.address || null,
-          postal_code: postalCode || null,
-          city: parsed.data.city || null,
-          postal_address: postalAddress || null,
-          property_type: parsed.data.propertyType,
-          window_count: parsed.data.windowCount,
-          cleaning_sides: parsed.data.cleaningSides,
-          has_sprojs: Boolean(parsed.data.hasSprojs),
-        },
-      }),
-    });
-  } catch (error) {
-    console.error(`${requestLabel} CRM submit failed`, {
-      message: error instanceof Error ? error.message : String(error),
-      timedOut: error instanceof Error && error.name === 'AbortError',
-    });
+  if (!portal.ok && !emailed) {
     return res.status(502).json({ ok: false, error: 'Kunde inte skicka förfrågan just nu' });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  if (!upstream.ok) {
-    const crmResponseText = await upstream.text().catch(() => 'Could not read CRM response body');
-    console.error(`${requestLabel} CRM submit failed`, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      body: crmResponseText,
-    });
-    return res.status(502).json({ ok: false, error: 'CRM avvisade' });
-  }
-
-  console.info(`${requestLabel} CRM submit succeeded`);
-
-  if (!ses || !SES_FROM_EMAIL || !SES_TO_EMAIL) {
-    console.error(
-      `${requestLabel} SES email skipped: missing AWS_REGION, SES_FROM_EMAIL or SES_TO_EMAIL`
-    );
-    return res.status(200).json({ ok: true });
-  }
-
-  try {
-    console.info(`${requestLabel} SES send started`, {
-      from: SES_FROM_EMAIL,
-      to: SES_TO_EMAIL,
-      region: AWS_REGION,
-    });
-
-    await ses.send(
-      new SendEmailCommand({
-        Source: SES_FROM_EMAIL,
-        Destination: { ToAddresses: [SES_TO_EMAIL] },
-        Message: {
-          Subject: { Data: 'Inskickat formulär', Charset: 'UTF-8' },
-          Body: { Text: { Data: detailedMessage, Charset: 'UTF-8' } },
-        },
-      })
-    );
-
-    console.info(`${requestLabel} SES send succeeded`);
-  } catch (error) {
-    console.error(`${requestLabel} SES send failed`, getSesErrorDetails(error));
   }
 
   return res.status(200).json({ ok: true });

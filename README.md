@@ -22,10 +22,15 @@ npm run dev
 
 To use the application please update the .env file named ".env-template". Ask the code owner for correct config settings. Please also change the file name to: ".env"
 
-For the CRM-backed booking flow you now also need:
+The quote form (`/api/kontakt`) sends each request to the Rutputs portal and emails a copy via SES. Set:
 
-- `PPCRM_LEADS_URL` and `PPCRM_LEADS_SECRET` for lead submission
-- `PPCRM_AVAILABILITY_URL` and `PPCRM_AVAILABILITY_SECRET` for the availability feed used by the booking picker
+- `PORTAL_INTAKE_URL` (e.g. `https://app.rutputs.nu/api/intake`) and `PORTAL_INTAKE_SECRET` (same value as `INTAKE_SECRET` in the portal)
+
+The customer gets an OK as long as either the portal or the email succeeds.
+
+### Portal (`portal/`)
+
+The portal is a separate Next.js app in `portal/` that sends requests to the window cleaners, collects bids, sends the customer an offer, books the job and sends reminders. See [portal/README.md](portal/README.md).
 
 ### Access the nodemailer
 

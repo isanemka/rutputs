@@ -1,0 +1,139 @@
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import type { Executor } from '@/db';
+import {
+  bidSlots,
+  bids,
+  cleaners,
+  customers,
+  jobEvents,
+  jobInvitations,
+  jobs,
+  messages,
+  properties,
+  type JobStatus,
+} from '@/db/schema';
+import { FlowError } from './notify';
+
+export async function listJobs(db: Executor, statuses?: JobStatus[], limit = 200) {
+  const rows = await db
+    .select({ job: jobs, property: properties, customer: customers })
+    .from(jobs)
+    .innerJoin(properties, eq(properties.id, jobs.propertyId))
+    .innerJoin(customers, eq(customers.id, jobs.customerId))
+    .where(statuses ? inArray(jobs.status, statuses) : undefined)
+    .orderBy(desc(jobs.createdAt))
+    .limit(limit);
+
+  const ids = rows.map((r) => r.job.id);
+  const bidCounts = ids.length
+    ? await db
+        .select({ jobId: bids.jobId, count: sql<number>`count(*)::int` })
+        .from(bids)
+        .where(and(inArray(bids.jobId, ids), inArray(bids.status, ['active', 'accepted'])))
+        .groupBy(bids.jobId)
+    : [];
+  const inviteCounts = ids.length
+    ? await db
+        .select({ jobId: jobInvitations.jobId, count: sql<number>`count(*)::int` })
+        .from(jobInvitations)
+        .where(inArray(jobInvitations.jobId, ids))
+        .groupBy(jobInvitations.jobId)
+    : [];
+
+  return rows.map((r) => ({
+    ...r,
+    bidCount: bidCounts.find((b) => b.jobId === r.job.id)?.count ?? 0,
+    inviteCount: inviteCounts.find((b) => b.jobId === r.job.id)?.count ?? 0,
+  }));
+}
+
+export type JobListRow = Awaited<ReturnType<typeof listJobs>>[number];
+
+export async function getJobDetail(db: Executor, jobId: number) {
+  const [row] = await db
+    .select({ job: jobs, property: properties, customer: customers })
+    .from(jobs)
+    .innerJoin(properties, eq(properties.id, jobs.propertyId))
+    .innerJoin(customers, eq(customers.id, jobs.customerId))
+    .where(eq(jobs.id, jobId));
+  if (!row) throw new FlowError('Jobbet finns inte');
+
+  const invitations = await db
+    .select({ inv: jobInvitations, cleaner: cleaners })
+    .from(jobInvitations)
+    .innerJoin(cleaners, eq(cleaners.id, jobInvitations.cleanerId))
+    .where(eq(jobInvitations.jobId, jobId))
+    .orderBy(asc(jobInvitations.id));
+
+  const jobBids = await db.select().from(bids).where(eq(bids.jobId, jobId)).orderBy(asc(bids.priceExVatOre));
+  const slots = jobBids.length
+    ? await db
+        .select()
+        .from(bidSlots)
+        .where(inArray(bidSlots.bidId, jobBids.map((b) => b.id)))
+        .orderBy(asc(bidSlots.startsAt))
+    : [];
+
+  const events = await db.select().from(jobEvents).where(eq(jobEvents.jobId, jobId)).orderBy(desc(jobEvents.createdAt));
+  const jobMessages = await db.select().from(messages).where(eq(messages.jobId, jobId)).orderBy(desc(messages.createdAt));
+  const activeCleaners = await db.select().from(cleaners).where(eq(cleaners.status, 'active')).orderBy(asc(cleaners.companyName));
+
+  const previousJobs = await db
+    .select({ id: jobs.id, status: jobs.status, createdAt: jobs.createdAt })
+    .from(jobs)
+    .where(and(eq(jobs.customerId, row.customer.id), sql`${jobs.id} <> ${jobId}`))
+    .orderBy(desc(jobs.createdAt));
+
+  return {
+    ...row,
+    invitations,
+    bids: jobBids.map((b) => ({
+      bid: b,
+      slots: slots.filter((s) => s.bidId === b.id),
+      cleaner: invitations.find((i) => i.cleaner.id === b.cleanerId)?.cleaner ?? null,
+    })),
+    events,
+    messages: jobMessages,
+    activeCleaners,
+    previousJobs,
+  };
+}
+
+export async function dashboardCounts(db: Executor) {
+  const statusCounts = await db
+    .select({ status: jobs.status, count: sql<number>`count(*)::int` })
+    .from(jobs)
+    .groupBy(jobs.status);
+  const pendingCleaners = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(cleaners)
+    .where(eq(cleaners.status, 'pending'));
+  const failedMessages = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(messages)
+    .where(eq(messages.status, 'failed'));
+  return {
+    byStatus: Object.fromEntries(statusCounts.map((s) => [s.status, s.count])) as Partial<Record<JobStatus, number>>,
+    pendingCleaners: pendingCleaners[0]?.count ?? 0,
+    failedMessages: failedMessages[0]?.count ?? 0,
+  };
+}
+
+/** Marginal och antal för jobb med tid i en viss månad (bokade och framåt). */
+export async function monthStats(db: Executor, from: Date, to: Date) {
+  const [row] = await db
+    .select({
+      count: sql<number>`count(*)::int`,
+      markup: sql<number>`coalesce(sum(${jobs.markupOre}), 0)::int`,
+      revenue: sql<number>`coalesce(sum(${jobs.totalExVatOre}), 0)::int`,
+    })
+    .from(jobs)
+    .where(
+      and(
+        inArray(jobs.status, ['booked', 'done', 'invoiced', 'closed']),
+        sql`${jobs.scheduledStart} >= ${from.toISOString()}`,
+        sql`${jobs.scheduledStart} < ${to.toISOString()}`
+      )
+    );
+  return row;
+}

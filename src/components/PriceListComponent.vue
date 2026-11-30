@@ -646,7 +646,7 @@ export default defineComponent({
         cleaningSides: this.form.cleaningSides,
         hasSprojs: this.form.hasSprojs,
       }, {
-        timeout: 7000
+        timeout: 10000
       })
       .then(() => {
         trackEvent('lead_form_submit', {
