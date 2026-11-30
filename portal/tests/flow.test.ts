@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
-import { customers, jobInvitations, jobs, messages, users } from '@/db/schema';
+import { bids, customers, jobInvitations, jobs, messages, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
 import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
 import { decryptPii } from '@/lib/crypto';
@@ -388,5 +388,67 @@ describe('granskningsfixar', () => {
     const results = await Promise.all([runScheduler(db, at('2026-12-16', '11:00')), runScheduler(db, at('2026-12-16', '11:00'))]);
     expect(results.reduce((sum, r) => sum + r.bidReminders, 0)).toBe(2); // två putsare, en påminnelse var
     expect(await msgs({ kind: 'cleaner_bid_reminder', jobId })).toHaveLength(2);
+  });
+});
+
+describe('samtidighet och behörighet', () => {
+  async function offeredJob(street: string, phone: string, T: Date) {
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone, street }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 150000, slots: [at('2026-12-22', '09:00')] }, T);
+    await sendOffer(db, jobId, bidId, { markupOre: 30000 }, T);
+    return { jobId, inv, bidId };
+  }
+
+  it('en omskickad offert och en bokning samtidigt lämnar jobbet i ett konsekvent läge', async () => {
+    const T = at('2026-12-18', '10:00');
+    const { jobId, inv, bidId } = await offeredJob('Krockvägen 1', '073-131 31 31', T);
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const slot = (await getCleanerJobView(db, inv.id, T)).slots[0];
+    const later = new Date(T.getTime() + 60_000);
+    const [resend, booking] = await Promise.allSettled([
+      sendOffer(db, jobId, bidId, { markupOre: 40000 }, later),
+      confirmBooking(db, jobId, { offerRevision: job.offerSentAt!.getTime(), slotId: slot.id, useRut: false, buyers: [], acceptedTerms: true }, later),
+    ]);
+    const [final] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    if (booking.status === 'fulfilled') {
+      expect(resend.status).toBe('rejected');
+      expect(final.status).toBe('booked');
+      expect(final.markupOre).toBe(job.markupOre);
+    } else {
+      expect(resend.status).toBe('fulfilled');
+      expect(final.status).toBe('offer_sent');
+    }
+  });
+
+  it('ett ändrat bud kan inte smyga in under en offert som skickas samtidigt', async () => {
+    const T = at('2026-12-18', '12:00');
+    const { jobId } = await createJobFromIntake(db, { ...intake, phone: '073-141 41 41', street: 'Krockvägen 2' }, T);
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId)).limit(1);
+    const { bidId } = await submitBid(db, inv.id, { priceExVatOre: 150000, slots: [at('2026-12-22', '09:00')] }, T);
+    await Promise.allSettled([
+      sendOffer(db, jobId, bidId, { markupOre: 30000 }, T),
+      submitBid(db, inv.id, { priceExVatOre: 250000, slots: [at('2026-12-22', '09:00')] }, T),
+    ]);
+    const [final] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const [bid] = await db.select().from(bids).where(eq(bids.id, bidId));
+    // Offertens belopp bygger alltid på det bud som gäller.
+    expect(final.totalExVatOre! - final.markupOre!).toBe(bid.priceExVatOre);
+  });
+
+  it('ett nummer som tas bort ur ADMIN_PHONES kan inte logga in och förlorar sin session', async () => {
+    const now = at('2026-12-19', '12:00');
+    await requestLoginCode(db, ADMIN, now);
+    const [sms] = (await msgs({ kind: 'login_code', recipient: ADMIN })).slice(-1);
+    const { token } = await verifyLoginCode(db, ADMIN, /(\d{6})/.exec(sms.body)![1], now);
+    expect(await userForSessionToken(db, token, now)).not.toBeNull();
+
+    process.env.ADMIN_PHONES = '+46700000002';
+    try {
+      expect(await userForSessionToken(db, token, now)).toBeNull();
+      expect((await requestLoginCode(db, ADMIN, new Date(now.getTime() + 60_000))).sent).toBe(false);
+    } finally {
+      process.env.ADMIN_PHONES = ADMIN;
+    }
   });
 });

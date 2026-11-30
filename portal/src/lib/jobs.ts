@@ -1,6 +1,6 @@
 import { and, asc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { DB, Executor } from '@/db';
+import type { DB, Executor, Tx } from '@/db';
 import {
   bidSlots,
   bids,
@@ -52,6 +52,15 @@ export function summarize(job: Job, property: Property): JobSummary {
     propertyType: property.propertyType,
     city: property.city,
   };
+}
+
+/**
+ * Låser jobbets rad (SELECT … FOR UPDATE) i en transaktion. Allt som ändrar
+ * bud, offert eller bokning tar låset först, så att de inte kan korsa varandra.
+ */
+async function lockJob(tx: Tx, jobId: number) {
+  const [row] = await tx.select({ id: jobs.id }).from(jobs).where(eq(jobs.id, jobId)).for('update');
+  if (!row) throw new FlowError('Jobbet finns inte');
 }
 
 async function loadJob(db: Executor, jobId: number) {
@@ -384,65 +393,72 @@ async function replaceSlots(db: Executor, bidId: number, slots: Date[]) {
 }
 
 export async function submitBid(db: DB, invitationId: number, input: BidInput, now = new Date()) {
-  const view = await getCleanerJobView(db, invitationId, now);
-  const { job, property, invitation, cleaner } = view;
   const settings = await getSettings(db);
   const slots = validateSlots(input.slots, now);
-  const summary = summarize(job, property);
+  // Läget kontrolleras och budet skrivs under jobbets radlås, så att en offert
+  // inte kan skickas på budet mitt emellan (då skulle priset ändras under den).
+  return db.transaction(async (tx) => {
+    const [inv] = await tx.select({ jobId: jobInvitations.jobId }).from(jobInvitations).where(eq(jobInvitations.id, invitationId));
+    if (!inv) throw new FlowError('Förfrågan finns inte');
+    await lockJob(tx, inv.jobId);
+    const view = await getCleanerJobView(tx, invitationId, now);
+    const { job, property, invitation, cleaner } = view;
+    const summary = summarize(job, property);
 
-  if (view.mode === 'new_times' && view.bid) {
-    // Putsaren föreslår nya tider på ett redan valt bud. Priset ligger fast.
-    await replaceSlots(db, view.bid.id, slots);
-    await db.update(bids).set({ updatedAt: now }).where(eq(bids.id, view.bid.id));
-    await addEvent(db, job.id, 'new_times', `${cleaner.companyName} föreslog nya tider: ${slots.map(formatSlot).join(', ')}`, `cleaner:${cleaner.id}`);
-    await sendOffer(db, job.id, view.bid.id, { markupOre: job.markupOre ?? undefined, actor: `cleaner:${cleaner.id}` }, now);
-    return { bidId: view.bid.id, resentOffer: true };
-  }
+    if (view.mode === 'new_times' && view.bid) {
+      // Putsaren föreslår nya tider på ett redan valt bud. Priset ligger fast.
+      await replaceSlots(tx, view.bid.id, slots);
+      await tx.update(bids).set({ updatedAt: now }).where(eq(bids.id, view.bid.id));
+      await addEvent(tx, job.id, 'new_times', `${cleaner.companyName} föreslog nya tider: ${slots.map(formatSlot).join(', ')}`, `cleaner:${cleaner.id}`);
+      await sendOfferLocked(tx, job.id, view.bid.id, { markupOre: job.markupOre ?? undefined, actor: `cleaner:${cleaner.id}` }, now, settings);
+      return { bidId: view.bid.id, resentOffer: true };
+    }
 
-  if (view.mode === 'waiting') {
-    throw new FlowError('Ditt pris har redan skickats till kunden. Kontakta Rutputs om något behöver ändras.');
-  }
-  if (view.mode !== 'bid') throw new FlowError('Förfrågan är stängd');
+    if (view.mode === 'waiting') {
+      throw new FlowError('Ditt pris har redan skickats till kunden. Kontakta Rutputs om något behöver ändras.');
+    }
+    if (view.mode !== 'bid') throw new FlowError('Förfrågan är stängd');
 
-  if (!Number.isInteger(input.priceExVatOre) || input.priceExVatOre < 10000 || input.priceExVatOre > 10_000_000) {
-    throw new FlowError('Ange ett pris mellan 100 och 100 000 kr');
-  }
-  const comment = input.comment?.trim().slice(0, 1000) || null;
+    if (!Number.isInteger(input.priceExVatOre) || input.priceExVatOre < 10000 || input.priceExVatOre > 10_000_000) {
+      throw new FlowError('Ange ett pris mellan 100 och 100 000 kr');
+    }
+    const comment = input.comment?.trim().slice(0, 1000) || null;
 
-  let bid = view.bid;
-  if (bid) {
-    [bid] = await db
-      .update(bids)
-      .set({ priceExVatOre: input.priceExVatOre, comment, status: 'active', updatedAt: now })
-      .where(eq(bids.id, bid.id))
-      .returning();
-  } else {
-    [bid] = await db
-      .insert(bids)
-      .values({ jobId: job.id, cleanerId: cleaner.id, invitationId: invitation.id, priceExVatOre: input.priceExVatOre, comment, createdAt: now, updatedAt: now })
-      .returning();
-  }
-  await replaceSlots(db, bid.id, slots);
-  await db.update(jobInvitations).set({ status: 'bid' }).where(eq(jobInvitations.id, invitation.id));
+    let bid = view.bid;
+    if (bid) {
+      [bid] = await tx
+        .update(bids)
+        .set({ priceExVatOre: input.priceExVatOre, comment, status: 'active', updatedAt: now })
+        .where(eq(bids.id, bid.id))
+        .returning();
+    } else {
+      [bid] = await tx
+        .insert(bids)
+        .values({ jobId: job.id, cleanerId: cleaner.id, invitationId: invitation.id, priceExVatOre: input.priceExVatOre, comment, createdAt: now, updatedAt: now })
+        .returning();
+    }
+    await replaceSlots(tx, bid.id, slots);
+    await tx.update(jobInvitations).set({ status: 'bid' }).where(eq(jobInvitations.id, invitation.id));
 
-  const preview = priceForBid(input.priceExVatOre, property.propertyType, settings);
-  const range = rangeCheck(preview.customerPaysOre, property.propertyType, settings.pricing);
-  await addEvent(
-    db,
-    job.id,
-    view.bid ? 'bid_updated' : 'bid',
-    `${cleaner.companyName} ${view.bid ? 'ändrade sitt bud till' : 'lämnade bud:'} ${formatKr(input.priceExVatOre)} exkl. moms, ${slots.length} tid${slots.length > 1 ? 'er' : ''}`,
-    `cleaner:${cleaner.id}`
-  );
-  await notifyAdmins(
-    db,
-    settings,
-    'admin_new_bid',
-    tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, preview.customerPaysOre, preview.raisedToMinimum ? 'höjt till hemsidans lägsta pris' : rangeText(range, true), adminJobLink(job.id)),
-    job.id,
-    now
-  );
-  return { bidId: bid.id, resentOffer: false };
+    const preview = priceForBid(input.priceExVatOre, property.propertyType, settings);
+    const range = rangeCheck(preview.customerPaysOre, property.propertyType, settings.pricing);
+    await addEvent(
+      tx,
+      job.id,
+      view.bid ? 'bid_updated' : 'bid',
+      `${cleaner.companyName} ${view.bid ? 'ändrade sitt bud till' : 'lämnade bud:'} ${formatKr(input.priceExVatOre)} exkl. moms, ${slots.length} tid${slots.length > 1 ? 'er' : ''}`,
+      `cleaner:${cleaner.id}`
+    );
+    await notifyAdmins(
+      tx,
+      settings,
+      'admin_new_bid',
+      tpl.adminNewBid(summary, cleaner.companyName, input.priceExVatOre, preview.customerPaysOre, preview.raisedToMinimum ? 'höjt till hemsidans lägsta pris' : rangeText(range, true), adminJobLink(job.id)),
+      job.id,
+      now
+    );
+    return { bidId: bid.id, resentOffer: false };
+  });
 }
 
 export async function declineInvitation(db: DB, invitationId: number, reason: string | null, now = new Date()) {
@@ -484,11 +500,29 @@ export async function sendOffer(
   opts: { markupOre?: number; actor?: string } = {},
   now = new Date()
 ) {
-  const { job, property, customer } = await loadJob(db, jobId);
+  const settings = await getSettings(db);
+  // Jobbets rad låses så att offerten inte kan krocka med en samtidig bokning,
+  // ett ändrat bud eller en avbokning: läget läses först när låset är taget.
+  return db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    return sendOfferLocked(tx, jobId, bidId, opts, now, settings);
+  });
+}
+
+/** Skickar offerten. Anroparen måste hålla jobbets radlås (lockJob) i samma transaktion. */
+async function sendOfferLocked(
+  tx: Tx,
+  jobId: number,
+  bidId: number,
+  opts: { markupOre?: number; actor?: string },
+  now: Date,
+  settings: AppSettings
+) {
+  const { job, property, customer } = await loadJob(tx, jobId);
   if (!['awaiting_bids', 'offer_sent', 'needs_new_times'].includes(job.status)) {
     throw new FlowError('Offert kan inte skickas i jobbets nuvarande läge');
   }
-  const loaded = await loadBidWithSlots(db, bidId);
+  const loaded = await loadBidWithSlots(tx, bidId);
   if (!loaded || loaded.bid.jobId !== jobId || loaded.bid.status !== 'active') throw new FlowError('Budet är inte aktivt');
   const futureSlots = loaded.slots.filter((s) => s.startsAt.getTime() > now.getTime() + hours(2));
   if (!futureSlots.length) throw new FlowError('Budet har inga kommande tider kvar – be putsaren om nya tider');
@@ -496,10 +530,9 @@ export async function sendOffer(
     throw new FlowError('Ogiltigt pålägg');
   }
 
-  const settings = await getSettings(db);
   const price = priceForBid(loaded.bid.priceExVatOre, property.propertyType, settings, opts.markupOre);
   const salt = job.offerTokenSalt ?? randomSalt();
-  const [updated] = await db
+  const [updated] = await tx
     .update(jobs)
     .set({
       status: 'offer_sent',
@@ -518,14 +551,15 @@ export async function sendOffer(
       noTimeFitsAt: null,
       updatedAt: now,
     })
-    .where(eq(jobs.id, jobId))
+    .where(and(eq(jobs.id, jobId), inArray(jobs.status, ['awaiting_bids', 'offer_sent', 'needs_new_times'])))
     .returning();
+  if (!updated) throw new FlowError('Jobbet har ändrats – ladda om sidan');
 
   const link = offerLink(updated)!;
   const priceText = `${formatKr(price.customerPaysOre)} efter RUT-avdrag`;
   const quiet = quietHours(settings);
   await queueMessage(
-    db,
+    tx,
     { channel: 'sms', recipient: customer.phone, body: tpl.customerOfferSms(customer.name, priceText, link), kind: 'customer_offer', jobId },
     now,
     quiet
@@ -537,15 +571,15 @@ export async function sendOffer(
     link
   );
   await queueMessage(
-    db,
+    tx,
     { channel: 'email', recipient: customer.email, subject: mail.subject, body: mail.body, kind: 'customer_offer_email', jobId },
     now,
     quiet
   );
 
-  const [cleaner] = await db.select().from(cleaners).where(eq(cleaners.id, loaded.bid.cleanerId));
+  const [cleaner] = await tx.select().from(cleaners).where(eq(cleaners.id, loaded.bid.cleanerId));
   await addEvent(
-    db,
+    tx,
     jobId,
     'offer_sent',
     `Offert skickad till kunden: ${priceText} (bud ${formatKr(loaded.bid.priceExVatOre)} från ${cleaner?.companyName ?? 'putsare'} + pålägg ${formatKr(price.markupOre)}, exkl. moms)`,
@@ -649,6 +683,7 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
   // Bokning, bud, förfrågningar och utskick sparas tillsammans: går något fel
   // är inget bokat och kunden kan försöka igen.
   return db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
     const [updated] = await tx
       .update(jobs)
       .set({
@@ -865,31 +900,35 @@ export async function cancelJob(
   input: { reason: string | null; notifyCustomer: boolean; notifyCleaner: boolean },
   now = new Date()
 ) {
-  const { job, property, customer } = await loadJob(db, jobId);
-  if (['closed', 'cancelled', 'invoiced'].includes(job.status)) throw new FlowError('Jobbet kan inte avbokas');
   const settings = await getSettings(db);
   const quiet = quietHours(settings);
-  const summary = summarize(job, property);
-  const wasBooked = job.status === 'booked';
+  // Under jobbets radlås: läget som avgör vem som ska få besked läses om efter låset.
+  return db.transaction(async (tx) => {
+    await lockJob(tx, jobId);
+    const { job, property, customer } = await loadJob(tx, jobId);
+    if (['closed', 'cancelled', 'invoiced'].includes(job.status)) throw new FlowError('Jobbet kan inte avbokas');
+    const summary = summarize(job, property);
+    const wasBooked = job.status === 'booked';
 
-  await db
-    .update(jobs)
-    .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason?.trim() || null, updatedAt: now })
-    .where(eq(jobs.id, jobId));
-  const invitations = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
-  for (const inv of invitations) {
-    if (inv.status === 'won' && wasBooked && input.notifyCleaner) {
-      const [c] = await db.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
-      await queueMessage(db, { channel: 'sms', recipient: c.phone, body: tpl.cleanerCancelled(summary, job.scheduledStart), kind: 'cleaner_cancelled', jobId, cleanerId: c.id }, now, quiet);
+    await tx
+      .update(jobs)
+      .set({ status: 'cancelled', cancelledAt: now, cancelReason: input.reason?.trim() || null, updatedAt: now })
+      .where(eq(jobs.id, jobId));
+    const invitations = await tx.select().from(jobInvitations).where(eq(jobInvitations.jobId, jobId));
+    for (const inv of invitations) {
+      if (inv.status === 'won' && wasBooked && input.notifyCleaner) {
+        const [c] = await tx.select().from(cleaners).where(eq(cleaners.id, inv.cleanerId));
+        await queueMessage(tx, { channel: 'sms', recipient: c.phone, body: tpl.cleanerCancelled(summary, job.scheduledStart), kind: 'cleaner_cancelled', jobId, cleanerId: c.id }, now, quiet);
+      }
+      if (['pending', 'bid'].includes(inv.status)) {
+        await tx.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
+      }
     }
-    if (['pending', 'bid'].includes(inv.status)) {
-      await db.update(jobInvitations).set({ status: 'withdrawn' }).where(eq(jobInvitations.id, inv.id));
+    if (input.notifyCustomer) {
+      await queueMessage(tx, { channel: 'sms', recipient: customer.phone, body: tpl.customerCancelled(job.scheduledStart), kind: 'customer_cancelled', jobId }, now, quiet);
     }
-  }
-  if (input.notifyCustomer) {
-    await queueMessage(db, { channel: 'sms', recipient: customer.phone, body: tpl.customerCancelled(job.scheduledStart), kind: 'customer_cancelled', jobId }, now, quiet);
-  }
-  await addEvent(db, jobId, 'cancelled', `Jobbet avbokat${input.reason ? `: ${input.reason}` : ''}`, 'admin');
+    await addEvent(tx, jobId, 'cancelled', `Jobbet avbokat${input.reason ? `: ${input.reason}` : ''}`, 'admin');
+  });
 }
 
 /** Manuell påminnelse från admin till en putsare som inte svarat. */

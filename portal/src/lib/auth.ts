@@ -23,17 +23,23 @@ const MAX_ATTEMPTS = 5;
 
 const codeHash = (phone: string, code: string) => sha256(`${env.appSecret}:login:${phone}:${code}`);
 
+const allowedAdminPhones = () => env.adminPhones.map(normalizePhone).filter((p): p is string => !!p);
+
+/**
+ * Om användaren får logga in just nu. Admin styrs av ADMIN_PHONES: tas ett
+ * nummer bort där spärras både inloggning och befintliga sessioner. Avvisade
+ * putsare spärras likadant.
+ */
+async function isAllowed(db: DB, user: User) {
+  if (user.role === 'admin') return allowedAdminPhones().includes(user.phone);
+  const [c] = await db.select().from(cleaners).where(eq(cleaners.userId, user.id));
+  return !!c && c.status !== 'rejected';
+}
+
 async function findOrBootstrapUser(db: DB, phone: string): Promise<User | null> {
   const [user] = await db.select().from(users).where(eq(users.phone, phone));
-  if (user) {
-    if (user.role === 'cleaner') {
-      const [c] = await db.select().from(cleaners).where(eq(cleaners.userId, user.id));
-      if (!c || c.status === 'rejected') return null;
-    }
-    return user;
-  }
-  const adminPhones = env.adminPhones.map(normalizePhone).filter(Boolean);
-  if (adminPhones.includes(phone)) {
+  if (user) return (await isAllowed(db, user)) ? user : null;
+  if (allowedAdminPhones().includes(phone)) {
     const [created] = await db.insert(users).values({ role: 'admin', phone, name: 'Admin' }).returning();
     return created;
   }
@@ -129,7 +135,8 @@ export async function userForSessionToken(db: DB, token: string | undefined, now
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, sha256(token)), gt(sessions.expiresAt, now)));
-  return row?.user ?? null;
+  if (!row) return null;
+  return (await isAllowed(db, row.user)) ? row.user : null;
 }
 
 export async function deleteSession(db: DB, token: string | undefined) {
