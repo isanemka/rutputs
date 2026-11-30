@@ -74,6 +74,8 @@ export async function requestLoginCode(db: DB, phoneInput: string, now = new Dat
 
     const user = await findOrBootstrapUser(tx, phone);
     if (!user) return null;
+    // Kopplas till putsaren, så att koden stoppas om putsaren avvisas innan den hunnit skickas.
+    const [cleaner] = user.role === 'cleaner' ? await tx.select({ id: cleaners.id }).from(cleaners).where(eq(cleaners.userId, user.id)) : [];
 
     const code = randomCode();
     await tx.insert(loginCodes).values({
@@ -84,7 +86,7 @@ export async function requestLoginCode(db: DB, phoneInput: string, now = new Dat
     });
     return queueMessage(
       tx,
-      { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true },
+      { channel: 'sms', recipient: phone, body: tpl.loginCode(code), kind: 'login_code', urgent: true, cleanerId: cleaner?.id ?? null },
       now,
       quietHours(settings)
     );

@@ -66,7 +66,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
   const link = offerLink(job);
   const winnerInvitation = invitations.find((i) => i.inv.status === 'won') ?? null;
   // Kundens uppgift, och vad en putsare räknade (det här jobbet eller senast på adressen).
-  const lastCounted = previousJobs.find((p) => p.countedWindowCount);
+  const lastCounted = previousJobs.find((p) => p.sameAddress && p.countedWindowCount);
   const windowsText = job.countedWindowCount
     ? `${job.windowCount} st enligt kunden, ${job.countedWindowCount} enligt putsaren`
     : lastCounted
@@ -444,7 +444,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                           {previousJobs.map((p) => (
                             <Link key={p.id} href={`/admin/jobb/${p.id}`} className="link">
                               {jobRef(p.id)}
-                              {p.countedWindowCount ? ` (${p.countedWindowCount} fönster)` : ''}
+                              {p.countedWindowCount ? ` (${p.countedWindowCount} fönster${p.sameAddress ? '' : ', annan adress'})` : ''}
                             </Link>
                           ))}
                         </span>,

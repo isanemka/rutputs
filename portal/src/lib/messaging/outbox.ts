@@ -40,7 +40,12 @@ const ALLOWED_TO_REJECTED_CLEANER = ['cleaner_cancelled'];
 export async function cancelQueuedForCleaner(db: Executor, cleanerId: number) {
   await db
     .update(messages)
-    .set({ status: 'cancelled', error: 'Putsaren är avvisad' })
+    .set({
+      status: 'cancelled',
+      error: 'Putsaren är avvisad',
+      // Samma maskering som redactBody, för t.ex. en inloggningskod som väntade på omförsök.
+      body: sql`case when ${inArray(messages.kind, SECRET_KINDS)} then regexp_replace(${messages.body}, '[0-9]{4,}', '******', 'g') else ${messages.body} end`,
+    })
     .where(
       and(
         eq(messages.cleanerId, cleanerId),

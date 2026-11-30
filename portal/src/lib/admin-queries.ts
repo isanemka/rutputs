@@ -78,22 +78,28 @@ export async function getJobDetail(db: Executor, jobId: number) {
   const jobMessages = await db.select().from(messages).where(eq(messages.jobId, jobId)).orderBy(desc(messages.createdAt));
   const activeCleaners = await db.select().from(cleaners).where(eq(cleaners.status, 'active')).orderBy(asc(cleaners.companyName));
 
-  // Samma kund, eller samma adress även om kunden angett andra kontaktuppgifter.
-  const sameAddress = db
-    .select({ id: properties.id })
-    .from(properties)
-    .where(and(eq(properties.postalCode, row.property.postalCode), sql`lower(${properties.street}) = lower(${row.property.street})`));
-  const previousJobs = await db
-    .select({
-      id: jobs.id,
-      status: jobs.status,
-      createdAt: jobs.createdAt,
-      windowCount: jobs.windowCount,
-      countedWindowCount: jobs.countedWindowCount,
-    })
-    .from(jobs)
-    .where(and(or(eq(jobs.customerId, row.customer.id), inArray(jobs.propertyId, sameAddress)), sql`${jobs.id} <> ${jobId}`))
-    .orderBy(desc(jobs.createdAt));
+  // Samma kund (alla adresser), eller samma adress även om kunden angett andra
+  // kontaktuppgifter. sameAddress skiljer dem åt: räknade fönster gäller bara adressen.
+  const addressPropertyIds = (
+    await db
+      .select({ id: properties.id })
+      .from(properties)
+      .where(and(eq(properties.postalCode, row.property.postalCode), sql`lower(${properties.street}) = lower(${row.property.street})`))
+  ).map((p) => p.id);
+  const previousJobs = (
+    await db
+      .select({
+        id: jobs.id,
+        status: jobs.status,
+        createdAt: jobs.createdAt,
+        propertyId: jobs.propertyId,
+        windowCount: jobs.windowCount,
+        countedWindowCount: jobs.countedWindowCount,
+      })
+      .from(jobs)
+      .where(and(or(eq(jobs.customerId, row.customer.id), inArray(jobs.propertyId, addressPropertyIds)), sql`${jobs.id} <> ${jobId}`))
+      .orderBy(desc(jobs.createdAt))
+  ).map((p) => ({ ...p, sameAddress: addressPropertyIds.includes(p.propertyId) }));
 
   return {
     ...row,

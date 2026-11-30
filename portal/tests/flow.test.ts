@@ -285,6 +285,16 @@ describe('hela flödet', () => {
     const earlier = detail.previousJobs.find((p) => p.id === jobId);
     expect(earlier?.countedWindowCount).toBe(14);
     expect(earlier?.windowCount).toBe(12);
+    expect(earlier?.sameAddress).toBe(true);
+  });
+
+  it('räknade fönster från kundens andra adresser räknas inte som samma adress', async () => {
+    // Samma kund som i flödet, men en annan adress (t.ex. sommarstugan).
+    const other = await createJobFromIntake(db, { ...intake, street: 'Sommarvägen 9' }, at('2027-04-02', '10:00'));
+    const detail = await getJobDetail(db, other.jobId);
+    const earlier = detail.previousJobs.find((p) => p.id === jobId);
+    expect(earlier?.countedWindowCount).toBe(14);
+    expect(earlier?.sameAddress).toBe(false);
   });
 
   async function inviteOf(cleanerId: number) {
@@ -742,5 +752,26 @@ describe('inloggning som varar och avvisade putsare', () => {
     const rows = await db.select().from(messages).where(inArray(messages.id, [reminder.id, cancelNotice.id]));
     expect(rows.find((r) => r.id === reminder.id)?.status).toBe('cancelled');
     expect(rows.find((r) => r.id === cancelNotice.id)?.status).toBe('sent');
+  });
+
+  it('en putsares inloggningskod är kopplad till putsaren och stoppas och maskeras vid avvisning', async () => {
+    const T = at('2027-03-06', '10:00');
+    const { invite } = await createCleanerInvite(db, { name: 'Z', phone: null, email: null, sendSms: false }, T);
+    const c = await submitOnboarding(db, invite.id, { ...baseCleaner, phone: '070-555 45 45', email: 'z@example.com' }, T);
+    await setCleanerStatus(db, c.id, 'active', { fSkattVerified: true }, T);
+
+    await requestLoginCode(db, c.phone, T);
+    const [sent] = (await msgs({ kind: 'login_code', recipient: c.phone })).slice(-1);
+    expect(sent.cleanerId).toBe(c.id);
+
+    // En kod som väntar på omförsök (t.ex. efter ett fel hos SMS-leverantören).
+    const [retry] = await db
+      .insert(messages)
+      .values({ channel: 'sms', recipient: c.phone, body: 'Din kod till Rutputs: 482913', kind: 'login_code', cleanerId: c.id, sendAfter: at('2027-03-06', '10:05'), createdAt: T })
+      .returning();
+    await setCleanerStatus(db, c.id, 'rejected', {}, at('2027-03-06', '10:01'));
+    const [after] = await db.select().from(messages).where(eq(messages.id, retry.id));
+    expect(after.status).toBe('cancelled');
+    expect(after.body).toBe('Din kod till Rutputs: ******');
   });
 });
