@@ -3,7 +3,7 @@ import type { DB, Executor } from '@/db';
 import { cleanerInvites, cleaners, jobInvitations, users, type CleanerServices } from '@/db/schema';
 import { parseToken, randomSalt, verifyToken } from './crypto';
 import { FlowError, notifyAdmins, quietHours } from './notify';
-import { queueMessage } from './messaging/outbox';
+import { cancelQueuedForCleaner, queueMessage } from './messaging/outbox';
 import { getSettings } from './settings';
 import { tpl } from './templates';
 import { hours } from './time';
@@ -193,6 +193,8 @@ export async function setCleanerStatus(
           .set({ tokenSalt: randomSalt(), status: ['pending', 'bid'].includes(inv.status) ? 'withdrawn' : inv.status })
           .where(eq(jobInvitations.id, inv.id));
       }
+      // Köade SMS och mejl (t.ex. en förfrågan som väntar till kl 07) ska inte gå ut.
+      await cancelQueuedForCleaner(tx, cleanerId);
     }
 
     if (status === 'active' && !current.approvedAt) {
