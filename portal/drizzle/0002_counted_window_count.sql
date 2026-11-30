@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "counted_window_count" integer;

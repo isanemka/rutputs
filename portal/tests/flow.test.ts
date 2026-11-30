@@ -23,6 +23,7 @@ import {
   withdrawOffer,
 } from '@/lib/jobs';
 import { ensureFreshGeocode } from '@/lib/maps';
+import { getJobDetail } from '@/lib/admin-queries';
 import { processOutbox, retryFailedMessage } from '@/lib/messaging/outbox';
 import { runScheduler } from '@/lib/reminders';
 import { stockholmDateTime } from '@/lib/time';
@@ -244,14 +245,20 @@ describe('hela flödet', () => {
   });
 
   it('klarmarkering och efterarbete', async () => {
-    await markDone(db, jobId, { workedMinutes: 150, note: null }, `cleaner:${cleanerA.id}`, at('2026-12-04', '10:00'));
-    expect((await msgs({ kind: 'admin_done', jobId }))[0].body).toContain('2,5 h');
+    // Fel antal fönster stoppas innan något sparas.
+    await expect(markDone(db, jobId, { workedMinutes: 150, countedWindows: 0 }, 'admin', at('2026-12-04', '10:00'))).rejects.toThrow('antal fönster');
+    await expect(markDone(db, jobId, { workedMinutes: 150, countedWindows: 2.5 }, 'admin', at('2026-12-04', '10:00'))).rejects.toThrow('antal fönster');
+    await markDone(db, jobId, { workedMinutes: 150, countedWindows: 14, note: null }, `cleaner:${cleanerA.id}`, at('2026-12-04', '10:00'));
+    const doneSms = (await msgs({ kind: 'admin_done', jobId }))[0].body;
+    expect(doneSms).toContain('2,5 h');
+    expect(doneSms).toContain('14 fönster – kunden angav 12');
     expect(await msgs({ kind: 'customer_thanks', jobId })).toHaveLength(1);
     await adminStep(db, jobId, 'invoiced');
     await adminStep(db, jobId, 'cleaner_invoice');
     await adminStep(db, jobId, 'closed');
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe('closed');
+    expect(job.countedWindowCount).toBe(14);
   });
 
   it('skickar köade meddelanden', async () => {
@@ -269,6 +276,15 @@ describe('hela flödet', () => {
     // Bekräftelser och tack till kunden har gått iväg.
     expect(all.find((m) => m.kind === 'customer_booked' && m.jobId === jobId)?.status).toBe('sent');
     expect(all.find((m) => m.kind === 'customer_thanks' && m.jobId === jobId)?.status).toBe('sent');
+  });
+
+  it('nästa förfrågan till samma adress visar hur många fönster putsaren räknade', async () => {
+    // En annan kund (t.ex. ny ägare) på samma adress.
+    const next = await createJobFromIntake(db, { ...intake, name: 'Bo Ny', email: 'bo@example.com', phone: '073-444 44 44' }, at('2027-04-01', '10:00'));
+    const detail = await getJobDetail(db, next.jobId);
+    const earlier = detail.previousJobs.find((p) => p.id === jobId);
+    expect(earlier?.countedWindowCount).toBe(14);
+    expect(earlier?.windowCount).toBe(12);
   });
 
   async function inviteOf(cleanerId: number) {

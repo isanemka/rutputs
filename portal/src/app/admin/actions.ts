@@ -71,7 +71,9 @@ export async function remindAction(_: ActionResult | null, fd: FormData): Promis
 export async function adminMarkDoneAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
   try {
     const workedMinutes = Math.round(Number(str(fd, 'hours').replace(',', '.')) * 60);
-    await markDone(await admin(), num(fd, 'jobId'), { workedMinutes, note: str(fd, 'note') }, 'admin');
+    const windows = str(fd, 'windows');
+    const countedWindows = windows ? Number(windows) : null;
+    await markDone(await admin(), num(fd, 'jobId'), { workedMinutes, countedWindows, note: str(fd, 'note') }, 'admin');
     return done('Jobbet är markerat som utfört.');
   } catch (e) {
     return toResult(e);

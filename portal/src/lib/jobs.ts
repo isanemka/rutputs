@@ -21,6 +21,7 @@ import {
   type PropertyType,
   type RutBuyer,
 } from '@/db/schema';
+import { MAX_WINDOWS } from './constants';
 import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
 import { addEvent, FlowError, notifyAdmins, quietHours } from './notify';
@@ -115,7 +116,7 @@ export const intakeSchema = z.object({
   postalCode: z.string().trim().min(5).max(10),
   city: z.string().trim().min(1).max(100),
   propertyType: z.enum(['house', 'apartment']),
-  windowCount: z.number().int().positive().max(500),
+  windowCount: z.number().int().positive().max(MAX_WINDOWS),
   cleaningSides: z.enum(['outside', 'both', 'all']),
   hasSprojs: z.boolean().optional().default(false),
   message: z.string().trim().max(10000).optional().nullable(),
@@ -891,12 +892,16 @@ export async function reportNoTimeFits(db: DB, jobId: number, comment: string | 
 export async function markDone(
   db: DB,
   jobId: number,
-  input: { workedMinutes: number; note?: string | null },
+  input: { workedMinutes: number; countedWindows?: number | null; note?: string | null },
   actor: string,
   now = new Date()
 ) {
   if (!Number.isInteger(input.workedMinutes) || input.workedMinutes < 10 || input.workedMinutes > 24 * 60) {
     throw new FlowError('Ange hur lång tid jobbet tog (mellan 10 minuter och 24 timmar)');
+  }
+  const countedWindows = input.countedWindows ?? null;
+  if (countedWindows !== null && (!Number.isInteger(countedWindows) || countedWindows < 1 || countedWindows > MAX_WINDOWS)) {
+    throw new FlowError(`Ange antal fönster som ett heltal mellan 1 och ${MAX_WINDOWS}`);
   }
   const settings = await getSettings(db);
   // Klarmarkering, händelse och utskick sparas tillsammans: misslyckas något är
@@ -910,7 +915,14 @@ export async function markDone(
     }
     const [updated] = await tx
       .update(jobs)
-      .set({ status: 'done', completedAt: now, workedMinutes: input.workedMinutes, completionNote: input.note?.trim().slice(0, 1000) || null, updatedAt: now })
+      .set({
+        status: 'done',
+        completedAt: now,
+        workedMinutes: input.workedMinutes,
+        countedWindowCount: countedWindows,
+        completionNote: input.note?.trim().slice(0, 1000) || null,
+        updatedAt: now,
+      })
       .where(and(eq(jobs.id, jobId), eq(jobs.status, 'booked')))
       .returning();
     if (!updated) throw new FlowError('Jobbet är redan klarmarkerat');
@@ -918,14 +930,15 @@ export async function markDone(
     await cancelQueuedMessages(tx, jobId, ['cleaner_completion_reminder', 'admin_completion_overdue']);
 
     const summary = summarize(job, property);
-    await notifyAdmins(tx, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, adminJobLink(jobId)), jobId, now);
+    await notifyAdmins(tx, settings, 'admin_done', tpl.adminDone(summary, input.workedMinutes, countedWindows, adminJobLink(jobId)), jobId, now);
     await queueMessage(
       tx,
       { channel: 'sms', recipient: customer.phone, body: tpl.customerThanks(customer.name, settings.reviewUrl), kind: 'customer_thanks', jobId },
       now,
       quietHours(settings)
     );
-    await addEvent(tx, jobId, 'done', `Jobbet klarmarkerat (${(input.workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h)`, actor);
+    const hoursText = `${(input.workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h`;
+    await addEvent(tx, jobId, 'done', `Jobbet klarmarkerat (${hoursText}${countedWindows ? `, ${countedWindows} fönster` : ''})`, actor);
     return updated;
   });
 }

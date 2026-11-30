@@ -208,8 +208,12 @@ export const tpl = {
   adminOfferExpired: (j: JobSummary, link: string) =>
     `Offerten på ${jobRef(j.id)} har gått ut utan svar från kunden. ${link}`,
 
-  adminDone: (j: JobSummary, workedMinutes: number, link: string) =>
-    `Jobb ${jobRef(j.id)} är klart (${(workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h). Dags att fakturera: ${link}`,
+  adminDone: (j: JobSummary, workedMinutes: number, countedWindows: number | null, link: string) => {
+    const windows = countedWindows
+      ? `, ${countedWindows} fönster${countedWindows !== j.windowCount ? ` – kunden angav ${j.windowCount}` : ''}`
+      : '';
+    return `Jobb ${jobRef(j.id)} är klart (${(workedMinutes / 60).toLocaleString('sv-SE', { maximumFractionDigits: 2 })} h${windows}). Dags att fakturera: ${link}`;
+  },
 
   adminCompletionOverdue: (j: JobSummary, company: string, link: string) =>
     `Jobb ${jobRef(j.id)} (${company}) är inte klarmarkerat ett dygn efter starttid. ${link}`,

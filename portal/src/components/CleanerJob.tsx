@@ -1,3 +1,4 @@
+import { MAX_WINDOWS } from '@/lib/constants';
 import type { CleanerJobView } from '@/lib/jobs';
 import type { MapViews } from '@/lib/maps';
 import { formatKr } from '@/lib/money';
@@ -234,6 +235,13 @@ export function CleanerJob({
                 </label>
               </div>
               <p className="hint">Arbetad tid totalt, behövs för RUT-ansökan.</p>
+            </div>
+            <div>
+              <label htmlFor="windowCount" className="label">
+                Hur många fönster putsade du?
+              </label>
+              <input id="windowCount" name="windowCount" type="number" inputMode="numeric" min={1} max={MAX_WINDOWS} step={1} required className="field w-32" />
+              <p className="hint">Kunden angav {job.windowCount}. Ditt antal gör nästa offert till samma adress mer träffsäker.</p>
             </div>
             <div>
               <label htmlFor="note" className="label">
