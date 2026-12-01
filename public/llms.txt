@@ -17,6 +17,7 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Viksjö
 - Kallhäll
 - Veddesta
+- Upplands-Bro
 - Bromma
 - Bromsten
 - Kista
@@ -37,6 +38,8 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Djurgården
 - Kungsholmen
 - Norrmalm
+- Södermalm
+- Hägersten
 - Nacka
 
 ## Priser
@@ -78,6 +81,7 @@ Måndag–fredag 08:00–18:00
 - https://www.rutputs.nu/omrade/viksjo
 - https://www.rutputs.nu/omrade/kallhall
 - https://www.rutputs.nu/omrade/veddesta
+- https://www.rutputs.nu/omrade/upplands-bro
 - https://www.rutputs.nu/omrade/bromma
 - https://www.rutputs.nu/omrade/bromsten
 - https://www.rutputs.nu/omrade/kista
@@ -98,6 +102,8 @@ Måndag–fredag 08:00–18:00
 - https://www.rutputs.nu/omrade/djurgarden
 - https://www.rutputs.nu/omrade/kungsholmen
 - https://www.rutputs.nu/omrade/norrmalm
+- https://www.rutputs.nu/omrade/sodermalm
+- https://www.rutputs.nu/omrade/hagersten
 - https://www.rutputs.nu/omrade/nacka
 
 ## Vanliga frågor
@@ -105,7 +111,7 @@ Måndag–fredag 08:00–18:00
 Fönsterputsning med RUT-avdrag börjar från 499 kr. Det exakta priset beror på antal fönster och typ av bostad. Fyll i offertformuläret så återkommer vi med en personlig offert.
 
 ### Vilka områden täcker ni?
-Vi arbetar i stora delar av Stockholm: Järfälla, Viksjö, Kallhäll, Veddesta, Bromma, Bromsten, Kista, Solna, Bergshamra, Sundbyberg, Spånga, Vällingby, Hässelby, Sollentuna, Upplands Väsby, Täby, Danderyd, Djursholm, Enebyberg, Lidingö, Östermalm, Djurgården, Kungsholmen, Norrmalm, Nacka. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.
+Vi arbetar i stora delar av Stockholm: Järfälla, Viksjö, Kallhäll, Veddesta, Upplands-Bro, Bromma, Bromsten, Kista, Solna, Bergshamra, Sundbyberg, Spånga, Vällingby, Hässelby, Sollentuna, Upplands Väsby, Täby, Danderyd, Djursholm, Enebyberg, Lidingö, Östermalm, Djurgården, Kungsholmen, Norrmalm, Södermalm, Hägersten, Nacka. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.
 
 ### Hur bokar jag fönsterputsning?
 Fyll i offertformuläret så återkommer vi med en personlig offert. Vi kontaktar dig sedan för att boka en tid som passar.

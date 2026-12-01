@@ -503,6 +503,8 @@ export default defineComponent({
   data() {
     return {
       showTermsDialog: false,
+      // Funnel tracking: lead_form_start is sent once per visit to /pris.
+      formStarted: false,
       form: {
         propertyType: '',
         windowCount: null as number | null,
@@ -536,7 +538,37 @@ export default defineComponent({
       return digits.length === 5 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits;
     },
   },
+  watch: {
+    // The first choice in the form counts as starting it.
+    'form.propertyType'(value: string) {
+      if (value && !this.formStarted) {
+        this.formStarted = true;
+        this.trackFormEvent('lead_form_start');
+      }
+    },
+  },
   methods: {
+    /**
+     * Funnel events for the quote form (sent only with cookie consent, see
+     * trackEvent). Never include name, phone, e-mail or address here.
+     * from_path is the page the visitor came from inside the site, e.g. an
+     * area page, so leads can be traced back to the pages that drive them.
+     */
+    trackFormEvent(eventName: string, params: Record<string, unknown> = {}) {
+      const backPath = typeof window !== 'undefined' ? window.history.state?.back : undefined;
+      trackEvent(eventName, {
+        form_name: 'quote_request',
+        property_type: this.form.propertyType || undefined,
+        from_path: typeof backPath === 'string' ? backPath : undefined,
+        ...params,
+      });
+    },
+    trackFormStep(stepNumber: number, stepName: string, params: Record<string, unknown> = {}) {
+      this.trackFormEvent('lead_form_step', { step_number: stepNumber, step_name: stepName, ...params });
+    },
+    trackFormError(stepName: string, reason: string) {
+      this.trackFormEvent('lead_form_error', { step_name: stepName, reason });
+    },
     getCleaningSidesLabel(sides: CleaningSides): string {
       const map: Record<CleaningSides, string> = {
         outside: 'Utsida',
@@ -548,8 +580,10 @@ export default defineComponent({
     // Validate property type selection before proceeding to next step
     validatePropertyType() {
       if (this.form.propertyType) {
+        this.trackFormStep(1, 'property_type');
         this.step = 2;
       } else {
+        this.trackFormError('property_type', 'missing_property_type');
         this.quasar.notify({
           message: 'Vänligen välj ett alternativ',
           color: 'negative',
@@ -580,6 +614,7 @@ export default defineComponent({
       }
 
       if (!this.form.windowCount || this.form.windowCount < 1) {
+        this.trackFormError('window_details', 'invalid_window_count');
         this.quasar.notify({
           message: 'Ange antal fönster från 1 och uppåt',
           color: 'negative',
@@ -589,6 +624,7 @@ export default defineComponent({
       }
 
       if (!Number.isInteger(this.form.windowCount)) {
+        this.trackFormError('window_details', 'window_count_not_integer');
         this.quasar.notify({
           message: 'Antalet fönster måste vara ett heltal.',
           color: 'negative',
@@ -597,6 +633,11 @@ export default defineComponent({
         return;
       }
 
+      this.trackFormStep(2, 'window_details', {
+        window_count: this.form.windowCount,
+        cleaning_sides: this.form.cleaningSides,
+        has_sprojs: this.form.hasSprojs,
+      });
       this.step = 3;
     },
     resetWindowDetails() {
@@ -633,6 +674,10 @@ export default defineComponent({
     },
     // Submit form data to backend
     onSubmit() {
+      // Postal area = first three digits (e.g. 177 = Järfälla), to see where
+      // requests come from without sending the full postal code.
+      const postalArea = this.formattedPostalCode.replace(/\D/g, '').slice(0, 3) || undefined;
+      this.trackFormStep(3, 'contact_details', { postal_area: postalArea });
       axios.post('/api/kontakt', {
         name: this.form.name,
         email: this.form.email,
@@ -650,9 +695,9 @@ export default defineComponent({
         timeout: 10000
       })
       .then(() => {
-        trackEvent('lead_form_submit', {
-          form_name: 'quote_request',
-          property_type: this.form.propertyType,
+        this.trackFormEvent('lead_form_submit', {
+          window_count: this.form.windowCount,
+          postal_area: postalArea,
         });
 
         this.quasar.notify({
@@ -662,7 +707,8 @@ export default defineComponent({
         });
         this.goToConfirmation();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        this.trackFormError('submit', axios.isAxiosError(error) && error.code ? error.code : 'request_failed');
         this.quasar.notify({
           message: 'Något gick fel',
           color: 'negative',
