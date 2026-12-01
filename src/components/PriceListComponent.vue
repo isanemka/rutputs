@@ -277,6 +277,7 @@
                 <q-form
                   @submit="onSubmit"
                   @reset="onReset"
+                  @validation-error="trackFormError('contact_details', 'invalid_contact_details')"
                   class="q-gutter-md q-pa-md"
                 >
 

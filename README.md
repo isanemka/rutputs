@@ -90,7 +90,7 @@ npm run preview
 - After cookie consent, the site emits:
   - `lead_form_start` when a visitor picks a property type in the quote form (once per visit)
   - `lead_form_step` when a step is completed: `step_number`/`step_name` 1 `property_type`, 2 `window_details` (with `window_count`, `cleaning_sides`, `has_sprojs`), 3 `contact_details` (with `postal_area`, the first three digits of the postal code)
-  - `lead_form_error` with `step_name` and `reason` for validation errors and failed submissions
+  - `lead_form_error` with `step_name` and `reason` for validation errors (including `contact_details` / `invalid_contact_details` when a required contact field is missing) and failed submissions
   - `lead_form_submit` when the quote form is submitted successfully
   - `phone_click` when a visitor clicks a `tel:` link
   - Form events also carry `form_name`, `property_type` and `from_path` (the page on the site the visitor came from). They never contain name, phone, e-mail or address.
