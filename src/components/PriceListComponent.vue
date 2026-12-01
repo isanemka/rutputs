@@ -560,7 +560,8 @@ export default defineComponent({
       trackEvent(eventName, {
         form_name: 'quote_request',
         property_type: this.form.propertyType || undefined,
-        from_path: typeof backPath === 'string' ? backPath : undefined,
+        // Path only: drop ?utm_… and #hash so one page is one value in GA4.
+        from_path: typeof backPath === 'string' ? backPath.split(/[?#]/)[0] : undefined,
         ...params,
       });
     },
