@@ -9,8 +9,8 @@
 //   parent       slug of the area page this one belongs to (Viksjö → Järfälla);
 //                adds a breadcrumb level and a link up to the parent page
 //   content      hero lead
-//   local        optional { heading, paragraphs } section, used where we
-//                are based (Järfälla)
+//   local        optional { heading, paragraphs } section, used on hub pages
+//                such as Järfälla
 //   housing      paragraphs about local homes and windows
 //   districts    [{ name, text, slug? }] – also used as areaServed in JSON-LD;
 //                slug links the card to that district's own area page
@@ -34,15 +34,15 @@ const areas = [
   {
     slug: 'jarfalla',
     name: 'Järfälla',
-    updatedAt: JARFALLA_UPDATED,
+    updatedAt: '2026-12-01',
     description:
-      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Vi har vår bas i Järfälla och putsar i Jakobsberg, Barkarby, Viksjö och Kallhäll. Begär offert.',
+      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Lokala fönsterputsare i Jakobsberg, Barkarby, Skälby, Viksjö och Kallhäll. Begär en gratis offert.',
     content:
-      'Rutputs har sin bas i Järfälla, och här erbjuder vi fönsterputsning i hela kommunen – från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Vi putsar fönster i lägenheter, radhus, villor och lokaler, med fast pris och RUT-avdrag direkt på fakturan.',
+      'Järfälla har allt från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Våra fönsterputsare arbetar i hela kommunen och putsar fönster i lägenheter, radhus, villor och lokaler – med fast pris och RUT-avdrag direkt på fakturan.',
     local: {
-      heading: 'Fönsterputs med bas i Järfälla',
+      heading: 'Fönsterputs i hela Järfälla kommun',
       paragraphs: [
-        'Järfälla är vår hemmakommun. Härifrån putsar vi fönster åt privatpersoner och företag i hela kommunen, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Eftersom vi ofta redan arbetar i området är det enkelt att hitta en tid som passar, och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
+        'Vi putsar fönster åt privatpersoner och företag i hela Järfälla, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Fönsterputsarna som tar jobben arbetar redan i området, så det är enkelt att hitta en tid som passar och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
         'Bokar du tillsammans med en granne samma dag får ni båda rabatt. Det passar bra i Järfällas radhusområden och bostadsrättsföreningar, där många har likadana fönster och vill ha rent till samma säsong.',
       ],
     },
@@ -96,9 +96,9 @@ const areas = [
         linkTo: '/pris',
       },
       {
-        question: 'Finns ni lokalt i Järfälla?',
+        question: 'Vilka delar av Järfälla putsar ni fönster i?',
         answer:
-          'Ja. Rutputs har sin bas i Järfälla och putsar fönster i hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta.',
+          'Hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta. Våra fönsterputsare finns i hela Stockholmsområdet, även i Järfälla.',
         links: [
           { label: 'Fönsterputs i Viksjö', to: '/omrade/viksjo' },
           { label: 'Fönsterputs i Kallhäll', to: '/omrade/kallhall' },
@@ -347,7 +347,7 @@ const areas = [
     tips: [
       'Hus nära Mälaren och på höjderna i Kungsängen får mycket väder. Fönster mot vattnet får ofta vattenfläckar, och på våren lägger sig pollen från skogen på rutorna. Många väljer därför att putsa både vår och höst.',
       'Bor du nära E18 eller järnvägen syns trafikdammet snabbare på utsidan av fönstren. Då kan det löna sig att putsa utsidan oftare än insidan.',
-      'Vi har vår bas i grannkommunen Järfälla. Bokar du tillsammans med en granne samma dag får ni båda rabatt – det passar bra i radhuslängorna i Kungsängen och Bro, där många har likadana fönster.',
+      'Våra fönsterputsare arbetar i hela nordvästra Stockholm, även i grannkommunerna Järfälla och Upplands Väsby. Bokar du tillsammans med en granne samma dag får ni båda rabatt – det passar bra i radhuslängorna i Kungsängen och Bro, där många har likadana fönster.',
     ],
     priceRows: ['house', 'apartmentSmall', 'apartmentLarge'],
     priceNote:
@@ -376,7 +376,7 @@ const areas = [
       {
         question: 'Finns ni i närheten av Upplands-Bro?',
         answer:
-          'Ja. Vi har vår bas i Järfälla, som gränsar till Upplands-Bro vid Stäket, och arbetar ofta i Kallhäll och Kungsängen.',
+          'Ja. Våra fönsterputsare finns i hela Stockholmsområdet och arbetar ofta i Kungsängen och i grannkommunen Järfälla.',
         linkLabel: 'Fönsterputs i Järfälla',
         linkTo: '/omrade/jarfalla',
       },

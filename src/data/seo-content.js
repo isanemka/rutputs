@@ -2,7 +2,7 @@ import areas from './areas-content.js';
 
 const siteSeoContent = {
   home: {
-    updatedAt: '2026-11-30',
+    updatedAt: '2026-12-01',
     title: 'Fönsterputs Stockholm – från 499 kr med RUT-avdrag | Rutputs',
     description:
       'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
@@ -81,7 +81,7 @@ const siteSeoContent = {
     ],
   },
   company: {
-    updatedAt: '2026-10-31',
+    updatedAt: '2026-12-01',
     title: 'Fönsterputs företag Stockholm – kontor och butik | Rutputs',
     description:
       'Professionell fönsterputs för företag i Stockholm. Flexibla avtal, regelbunden service och rena fönster för kontor, lokaler och skyltfönster.',
@@ -100,9 +100,9 @@ const siteSeoContent = {
           'Ja, vi kan hjälpa företag med både enstaka uppdrag och återkommande upplägg beroende på lokal, behov och önskat intervall.',
       },
       {
-        question: 'Arbetar ni bara i norra Stockholm?',
+        question: 'Vilka delar av Stockholm arbetar ni i?',
         answer:
-          'Nej. Vi utgår från norra Stockholm, där vi redan arbetar löpande, men du är välkommen att höra av dig även från andra delar av stan. Fyll i formuläret så ser vi om vi kan hjälpa dig.',
+          'Våra fönsterputsare finns i hela Stockholmsområdet, från Upplands-Bro och Täby i norr till Södermalm, Hägersten och Nacka i söder. Kontakta oss så återkommer vi med en offert för just er lokal.',
       },
       {
         question: 'Hur får man en offert?',
