@@ -13,19 +13,18 @@ const business = {
   phoneDisplay: '0734-64 46 04',
   email: 'kontakt@rutputs.nu',
   priceRange: 'från 499 SEK',
-  openingHours: 'Mo-Fr 08:00-18:00',
+  // Keep in sync with the Google Business Profile (Mon–Fri 07–18).
+  openingHours: 'Mo-Fr 07:00-18:00',
   slogan: 'Rena fönster. Tydligt pris. Snabb bokning.',
   description:
-    'Professionell fönsterputsning i Stockholm för privatpersoner och företag. Från 499 kr efter RUT-avdrag. Personlig service i stora delar av Stockholm.',
+    'Professionell fönsterputsning i Stockholm för privatpersoner och företag. Från 499 kr efter RUT-avdrag. Fönsterputsare i hela Stockholmsområdet.',
+  // Service-area business: the Google Business Profile hides the address
+  // and lists service areas instead, so the site names no base location and
+  // no coordinates either – only the region the cleaners work in.
   address: {
-    addressLocality: 'Järfälla',
-    addressRegion: 'Stockholm',
+    addressLocality: 'Stockholm',
+    addressRegion: 'Stockholms län',
     addressCountry: 'SE',
-  },
-  // Ungefärliga koordinater för basorten Järfälla – justera vid behov.
-  geo: {
-    latitude: 59.4233,
-    longitude: 17.8357,
   },
   // Aggregerat betyg härleds från omdömeslistan i reviews-content.js och bor
   // därför inte här – se ratingValue och reviewCount i den filen.

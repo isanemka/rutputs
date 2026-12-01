@@ -44,7 +44,6 @@ function businessCore() {
     priceRange: business.priceRange,
     openingHours: business.openingHours,
     address: { '@type': 'PostalAddress', ...business.address },
-    geo: { '@type': 'GeoCoordinates', ...business.geo },
     hasMap: business.googleBusinessUrl,
     sameAs: business.sameAs,
   };
