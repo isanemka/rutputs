@@ -62,9 +62,7 @@
               <a href="mailto:kontakt@rutputs.nu" class="site-footer__contact-link">kontakt@rutputs.nu</a>
             </div>
             <p class="site-footer__text site-footer__base">
-              Rutputs har sin bas i
-              <router-link to="/omrade/jarfalla" class="text-accent text-weight-bold">Järfälla</router-link>
-              och putsar fönster i hela Stockholmsområdet.
+              Våra fönsterputsare finns i hela Stockholmsområdet.
             </p>
           </section>
 

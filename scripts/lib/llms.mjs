@@ -33,7 +33,7 @@ ${areas.map((a) => `- ${a.name}`).join('\n')}
 - Webb: ${business.url}
 
 ## Öppettider
-Måndag–fredag 08:00–18:00
+Måndag–fredag 07:00–18:00
 
 ## Sidor
 - Startsida: ${baseUrl}/

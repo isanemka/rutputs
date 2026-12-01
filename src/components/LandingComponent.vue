@@ -235,9 +235,8 @@
         <span class="section-kicker">Områden</span>
         <h2 class="section-title">Vi täcker områden där närhet faktiskt gör skillnad</h2>
         <p class="section-text">
-          Vi har vår bas i <router-link to="/omrade/jarfalla" class="text-accent text-weight-bold">Järfälla</router-link>
-          och arbetar i stora delar av Stockholm med extra stark närvaro i norra Stockholm, där vi kan erbjuda kortare restider,
-          snabbare bokning och ett smidigare upplägg för återkommande kunder. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
+          Våra fönsterputsare finns i hela Stockholmsområdet, så vi kan erbjuda snabb bokning och ett smidigt upplägg för
+          återkommande kunder var du än bor. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
         </p>
         <div class="area-link-grid q-mt-lg">
           <router-link

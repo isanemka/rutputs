@@ -9,8 +9,8 @@
 //   parent       slug of the area page this one belongs to (Viksjö → Järfälla);
 //                adds a breadcrumb level and a link up to the parent page
 //   content      hero lead
-//   local        optional { heading, paragraphs } section, used where we
-//                are based (Järfälla)
+//   local        optional { heading, paragraphs } section, used on hub pages
+//                such as Järfälla
 //   housing      paragraphs about local homes and windows
 //   districts    [{ name, text, slug? }] – also used as areaServed in JSON-LD;
 //                slug links the card to that district's own area page
@@ -27,20 +27,22 @@ const UPDATED = '2026-10-31';
 // ranking drop: Järfälla is the hub for the municipality, Viksjö, Kallhäll
 // and Veddesta focus on their own place and link up to it.
 const JARFALLA_UPDATED = '2026-11-30';
+// Upplands-Bro, Södermalm and Hägersten were added in December 2026.
+const NEW_AREAS_ADDED = '2026-12-01';
 
 const areas = [
   {
     slug: 'jarfalla',
     name: 'Järfälla',
-    updatedAt: JARFALLA_UPDATED,
+    updatedAt: '2026-12-01',
     description:
-      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Vi har vår bas i Järfälla och putsar i Jakobsberg, Barkarby, Viksjö och Kallhäll. Begär offert.',
+      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Lokala fönsterputsare i Jakobsberg, Barkarby, Skälby, Viksjö och Kallhäll. Begär en gratis offert.',
     content:
-      'Rutputs har sin bas i Järfälla, och här erbjuder vi fönsterputsning i hela kommunen – från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Vi putsar fönster i lägenheter, radhus, villor och lokaler, med fast pris och RUT-avdrag direkt på fakturan.',
+      'Järfälla har allt från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Våra fönsterputsare arbetar i hela kommunen och putsar fönster i lägenheter, radhus, villor och lokaler – med fast pris och RUT-avdrag direkt på fakturan.',
     local: {
-      heading: 'Fönsterputs med bas i Järfälla',
+      heading: 'Fönsterputs i hela Järfälla kommun',
       paragraphs: [
-        'Järfälla är vår hemmakommun. Härifrån putsar vi fönster åt privatpersoner och företag i hela kommunen, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Eftersom vi ofta redan arbetar i området är det enkelt att hitta en tid som passar, och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
+        'Vi putsar fönster åt privatpersoner och företag i hela Järfälla, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Fönsterputsarna som tar jobben arbetar redan i området, så det är enkelt att hitta en tid som passar och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
         'Bokar du tillsammans med en granne samma dag får ni båda rabatt. Det passar bra i Järfällas radhusområden och bostadsrättsföreningar, där många har likadana fönster och vill ha rent till samma säsong.',
       ],
     },
@@ -83,6 +85,7 @@ const areas = [
       { name: 'Kista', slug: 'kista' },
       { name: 'Sollentuna', slug: 'sollentuna' },
       { name: 'Upplands Väsby', slug: 'upplands-vasby' },
+      { name: 'Upplands-Bro', slug: 'upplands-bro' },
     ],
     faq: [
       {
@@ -93,9 +96,9 @@ const areas = [
         linkTo: '/pris',
       },
       {
-        question: 'Finns ni lokalt i Järfälla?',
+        question: 'Vilka delar av Järfälla putsar ni fönster i?',
         answer:
-          'Ja. Rutputs har sin bas i Järfälla och putsar fönster i hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta.',
+          'Hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta. Våra fönsterputsare finns i hela Stockholmsområdet, även i Järfälla.',
         links: [
           { label: 'Fönsterputs i Viksjö', to: '/omrade/viksjo' },
           { label: 'Fönsterputs i Kallhäll', to: '/omrade/kallhall' },
@@ -231,6 +234,7 @@ const areas = [
       { name: 'Viksjö', slug: 'viksjo' },
       { name: 'Veddesta', slug: 'veddesta' },
       { name: 'Upplands Väsby', slug: 'upplands-vasby' },
+      { name: 'Upplands-Bro', slug: 'upplands-bro' },
     ],
     faq: [
       {
@@ -325,6 +329,67 @@ const areas = [
     ],
   },
   {
+    slug: 'upplands-bro',
+    name: 'Upplands-Bro',
+    updatedAt: NEW_AREAS_ADDED,
+    description:
+      'Fönsterputs i Upplands-Bro från 499 kr efter RUT-avdrag. Villor, radhus och lägenheter i Kungsängen och Bro. Begär en gratis offert idag.',
+    content:
+      'Upplands-Bro ligger granne med Järfälla, på andra sidan Stäket. Vi putsar fönster i Kungsängen och Bro – i villor och radhus nära Mälaren och i lägenheter nära pendeltåget – med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Kommunens två tätorter ser olika ut. Kungsängen har många villor och radhus i områden som Tibble och Ekhammar, ofta med utsikt mot Mälaren, och flerbostadshus runt centrum och pendeltågsstationen. I Bro finns både bostadsområden från 1970-talet och nya kvarter som har vuxit fram de senaste åren.',
+      'I villorna är det vanligt med stora fönster mot trädgården, altandörrar och fönster på övervåningen. Vi har med stege och putsar även de fönster som är svåra att nå själv. I lägenheterna putsar vi fönster och inglasade balkonger, med samma fasta pris som i resten av Stockholmsområdet.',
+    ],
+    districts: [
+      { name: 'Kungsängen', text: 'Villor och radhus i Tibble och Ekhammar, och lägenheter runt centrum och pendeltåget.' },
+      { name: 'Bro', text: 'Lägenheter och radhus runt Bro centrum, och nya bostadskvarter längre ut.' },
+    ],
+    tips: [
+      'Hus nära Mälaren och på höjderna i Kungsängen får mycket väder. Fönster mot vattnet får ofta vattenfläckar, och på våren lägger sig pollen från skogen på rutorna. Många väljer därför att putsa både vår och höst.',
+      'Bor du nära E18 eller järnvägen syns trafikdammet snabbare på utsidan av fönstren. Då kan det löna sig att putsa utsidan oftare än insidan.',
+      'Våra fönsterputsare arbetar i hela nordvästra Stockholm, även i grannkommunerna Järfälla och Upplands Väsby. Bokar du tillsammans med en granne samma dag får ni båda rabatt – det passar bra i radhuslängorna i Kungsängen och Bro, där många har likadana fönster.',
+    ],
+    priceRows: ['house', 'apartmentSmall', 'apartmentLarge'],
+    priceNote:
+      'I Upplands-Bro putsar vi både villor och lägenheter. En villa eller ett radhus i Kungsängen kostar oftast 799–2 199 kr efter RUT-avdrag, och en lägenhet på 1–2 rok 499–799 kr.',
+    services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    nearbyAreas: [
+      { name: 'Järfälla', slug: 'jarfalla' },
+      { name: 'Kallhäll', slug: 'kallhall' },
+      { name: 'Viksjö', slug: 'viksjo' },
+      { name: 'Upplands Väsby', slug: 'upplands-vasby' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Upplands-Bro?',
+        answer:
+          'En villa eller ett radhus kostar oftast 799–2 199 kr efter RUT-avdrag och en lägenhet på 1–2 rok 499–799 kr. Du får ett fast pris i offerten utifrån antal fönster och vad som ska putsas.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni fönster både i Kungsängen och i Bro?',
+        answer:
+          'Ja, vi putsar fönster i hela kommunen – i Kungsängen, Bro och områdena runt omkring.',
+      },
+      {
+        question: 'Finns ni i närheten av Upplands-Bro?',
+        answer:
+          'Ja. Våra fönsterputsare finns i hela Stockholmsområdet och arbetar ofta i Kungsängen och i grannkommunen Järfälla.',
+        linkLabel: 'Fönsterputs i Järfälla',
+        linkTo: '/omrade/jarfalla',
+      },
+      {
+        question: 'Kan ni putsa fönstren på övervåningen i en villa?',
+        answer:
+          'Ja, vi har med oss stege och all utrustning och putsar både ut- och insida. Du behöver bara se till att vi kommer fram till fönstren.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+    ],
+  },
+  {
     slug: 'bromma',
     name: 'Bromma',
     updatedAt: UPDATED,
@@ -357,6 +422,7 @@ const areas = [
       { name: 'Sundbyberg', slug: 'sundbyberg' },
       { name: 'Bromsten', slug: 'bromsten' },
       { name: 'Solna', slug: 'solna' },
+      { name: 'Hägersten', slug: 'hagersten' },
     ],
     faq: [
       {
@@ -975,6 +1041,7 @@ const areas = [
       { name: 'Täby', slug: 'taby' },
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Kallhäll', slug: 'kallhall' },
+      { name: 'Upplands-Bro', slug: 'upplands-bro' },
     ],
     faq: [
       {
@@ -1407,6 +1474,7 @@ const areas = [
       { name: 'Lidingö', slug: 'lidingo' },
       { name: 'Norrmalm', slug: 'norrmalm' },
       { name: 'Nacka', slug: 'nacka' },
+      { name: 'Södermalm', slug: 'sodermalm' },
     ],
     faq: [
       {
@@ -1472,6 +1540,8 @@ const areas = [
       { name: 'Östermalm', slug: 'ostermalm' },
       { name: 'Bromma', slug: 'bromma' },
       { name: 'Solna', slug: 'solna' },
+      { name: 'Södermalm', slug: 'sodermalm' },
+      { name: 'Hägersten', slug: 'hagersten' },
     ],
     faq: [
       {
@@ -1537,6 +1607,7 @@ const areas = [
       { name: 'Kungsholmen', slug: 'kungsholmen' },
       { name: 'Solna', slug: 'solna' },
       { name: 'Djurgården', slug: 'djurgarden' },
+      { name: 'Södermalm', slug: 'sodermalm' },
     ],
     faq: [
       {
@@ -1562,6 +1633,140 @@ const areas = [
         question: 'Vad behöver jag tänka på i en äldre lägenhet?',
         answer:
           'Töm fönsterbänkarna och se till att innerbågarna går att öppna. Sitter de fast av gammal färg säger vi till innan vi försöker öppna dem.',
+      },
+    ],
+  },
+  {
+    slug: 'sodermalm',
+    name: 'Södermalm',
+    prep: 'på',
+    updatedAt: NEW_AREAS_ADDED,
+    description:
+      'Fönsterputs på Södermalm från 499 kr efter RUT-avdrag. Lägenheter i sekelskifteshus, kopplade fönster och inglasade balkonger. Begär en gratis offert.',
+    content:
+      'Södermalm är till stor del lägenheter i sekelskifteshus och 1930-talshus, men också nya kvarter i Hammarby sjöstad. Vi putsar fönster på hela Söder – från Hornstull till Skanstull – med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Många hus på Södermalm byggdes kring förra sekelskiftet. Fönstren är ofta kopplade, med en inner- och en ytterbåge som öppnas inåt, och ibland med spröjs. Då finns det fyra glassidor att putsa, och det är mellan glasen som dammet samlas.',
+      'I 1930- och 40-talshusen är fönstren enklare men ofta många, och i Hammarby sjöstad har de nya husen stora glaspartier och inglasade balkonger mot vattnet. Vi putsar fönster i alla typer av lägenheter, även högt upp, så länge fönstren går att öppna eller vända inåt.',
+    ],
+    districts: [
+      { name: 'Hornstull', text: 'Sekelskifteshus och funkishus runt Högalid och Långholmen, ofta med kopplade fönster.' },
+      { name: 'Mariatorget', text: 'Äldre stenhus med höga fönster, ibland med spröjs.' },
+      { name: 'SoFo', text: 'Lägenheter i sekelskifteshus och gårdshus öster om Götgatan.' },
+      { name: 'Hammarby sjöstad', text: 'Nya hus med stora glaspartier och inglasade balkonger mot vattnet.' },
+    ],
+    tips: [
+      'Insidan och mellan glasen kan putsas året runt. Bor du högt upp och fönstren går att vända inåt putsar vi utsidan inifrån, så du behöver inte tänka på stegar.',
+      'Skriv portkod, våning och om huset har hiss i förfrågan. Det gör det enklare att planera besöket, och vi slipper ringa på i onödan.',
+      'Fönster mot de stora gatorna, som Götgatan och Hornsgatan, får ett grått lager av trafikdamm, särskilt på vintern när det sandas. Där ger det mycket att putsa utsidan oftare än insidan.',
+      'Bor flera i samma förening kan ni boka samma dag. När du och en granne bokar tillsammans får ni båda rabatt.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'De flesta hem på Södermalm är lägenheter. En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Kopplade fönster där du vill ha putsat mellan glasen tar längre tid och syns i offerten.',
+    services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'hostputs'],
+    company: true,
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'fonsterputs-infor-jul-och-vinter', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Hägersten', slug: 'hagersten' },
+      { name: 'Kungsholmen', slug: 'kungsholmen' },
+      { name: 'Norrmalm', slug: 'norrmalm' },
+      { name: 'Djurgården', slug: 'djurgarden' },
+      { name: 'Nacka', slug: 'nacka' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs på Södermalm?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Du får ett fast pris i offerten utifrån antal fönster och vad som ska putsas.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni mellan glasen i kopplade fönster?',
+        answer:
+          'Ja. Välj ”Utsida + insida + mellan” i formuläret så ingår mellanrutorna. Det är vanligt i sekelskifteshusen på Södermalm.',
+      },
+      {
+        question: 'Kan ni putsa fönster högt upp i ett äldre hus?',
+        answer:
+          'Ja, så länge fönstren går att öppna eller vända inåt putsar vi dem inifrån. Fasta fönster som bara går att nå utifrån kan vi inte putsa på utsidan.',
+      },
+      {
+        question: 'Putsar ni inglasade balkonger i Hammarby sjöstad?',
+        answer:
+          'Ja, vi putsar balkongglasen på både in- och utsida så långt partierna går att öppna. Ange i förfrågan att du har inglasad balkong så tar vi med det i priset.',
+        linkLabel: 'Så tvättar man inglasade balkonger',
+        linkTo: '/guide/hur-tvattar-man-inglasade-balkonger',
+      },
+      {
+        question: 'Putsar ni skyltfönster åt butiker och restauranger på Söder?',
+        answer:
+          'Ja, vi putsar skyltfönster och entréer åt företag, enstaka gånger eller med ett fast intervall. RUT-avdrag gäller inte för företag.',
+        linkLabel: 'Fönsterputs för företag',
+        linkTo: '/foretag',
+      },
+    ],
+  },
+  {
+    slug: 'hagersten',
+    name: 'Hägersten',
+    updatedAt: NEW_AREAS_ADDED,
+    description:
+      'Fönsterputs i Hägersten från 499 kr efter RUT-avdrag. Lägenheter och radhus i Midsommarkransen, Liljeholmen, Hägerstensåsen och Mälarhöjden.',
+    content:
+      'Hägersten är lägenheter i Midsommarkransen och Västertorp, nya höghus vid Liljeholmskajen och villor och radhus i Hägerstensåsen och Mälarhöjden. Vi putsar fönster i hela området, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'I lamellhusen i Midsommarkransen, Aspudden och Västertorp är fönstren ofta kopplade eller tvåglasfönster som öppnas inåt, med balkonger mot gården. Vid Liljeholmskajen och i de nya kvarteren i Liljeholmen är det i stället stora glaspartier, ofta högt upp och med inglasade balkonger.',
+      'I Hägerstensåsen och Mälarhöjden finns radhus och villor med trädgård, spröjsade fönster och altandörrar. Där tar vi med stege och putsar även fönstren på övervåningen.',
+    ],
+    districts: [
+      { name: 'Midsommarkransen', text: 'Lamellhus med kopplade fönster och balkonger mot gården.' },
+      { name: 'Liljeholmen', text: 'Nya höghus vid Liljeholmskajen med stora glaspartier och inglasade balkonger.' },
+      { name: 'Hägerstensåsen', text: 'Radhus och lägenheter, ofta med spröjs och altandörrar.' },
+      { name: 'Mälarhöjden', text: 'Villor nära Mälaren, med fönster mot vattnet som får mer väder.' },
+    ],
+    tips: [
+      'Hus nära Mälaren, i Mälarhöjden och vid Liljeholmskajen, får mer vind och vattenfläckar på fönstren, särskilt på hösten. Ett bra upplägg är att putsa efter pollensäsongen och igen inför vintern.',
+      'I lägenheter högt upp vid Liljeholmen putsar vi fönster och balkongglas inifrån eller från balkongen, så länge partierna går att öppna. Skriv våning och om du har inglasad balkong i förfrågan.',
+      'Många radhusägare i Hägerstensåsen bokar putsning vår och höst. Med ett abonnemang lägger vi upp tillfällena åt dig, och bokar du samma dag som en granne får ni båda rabatt.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok i Midsommarkransen eller Liljeholmen kostar oftast 499–799 kr efter RUT-avdrag. Ett radhus eller en villa i Hägerstensåsen eller Mälarhöjden brukar hamna på 799–2 199 kr.',
+    services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Södermalm', slug: 'sodermalm' },
+      { name: 'Bromma', slug: 'bromma' },
+      { name: 'Kungsholmen', slug: 'kungsholmen' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Hägersten?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus eller en villa kostar oftast 799–2 199 kr.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni kopplade fönster i Midsommarkransen och Aspudden?',
+        answer:
+          'Ja. Välj ”Utsida + insida + mellan” i formuläret om du vill ha putsat mellan glasen, så ingår det i offerten.',
+      },
+      {
+        question: 'Kan ni putsa fönster högt upp vid Liljeholmskajen?',
+        answer:
+          'Ja, så länge fönstren och balkongpartierna går att öppna eller vända inåt putsar vi dem inifrån. Fasta fönster som bara nås utifrån kan vi inte putsa på utsidan.',
+        linkLabel: 'Så tvättar man inglasade balkonger',
+        linkTo: '/guide/hur-tvattar-man-inglasade-balkonger',
+      },
+      {
+        question: 'Kan jag ha abonnemang för mitt radhus i Hägerstensåsen?',
+        answer:
+          'Ja, då lägger vi upp fasta tillfällen, till exempel vår och höst, så att du slipper boka om varje gång.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
       },
     ],
   },
@@ -1597,6 +1802,7 @@ const areas = [
       { name: 'Lidingö', slug: 'lidingo' },
       { name: 'Djurgården', slug: 'djurgarden' },
       { name: 'Östermalm', slug: 'ostermalm' },
+      { name: 'Södermalm', slug: 'sodermalm' },
     ],
     faq: [
       {

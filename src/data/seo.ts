@@ -43,7 +43,7 @@ export interface AreaSeo {
   description: string;
   /** Hero lead. */
   content: string;
-  /** Extra section for where we are based (Järfälla). */
+  /** Extra section on hub pages such as Järfälla. */
   local?: { heading: string; paragraphs: string[] };
   housing: string[];
   districts: AreaDistrict[];

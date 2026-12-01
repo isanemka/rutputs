@@ -88,8 +88,13 @@ npm run preview
 - `VITE_GTM_ID` can be set to a Google Tag Manager container ID if you want to manage Google Ads and GA4 conversion tags through GTM.
 - If `VITE_GTM_ID` is not set, the site falls back to direct GA4 loading via `VITE_GA_MEASUREMENT_ID`.
 - After cookie consent, the site emits:
+  - `lead_form_start` when a visitor picks a property type in the quote form (once per visit)
+  - `lead_form_step` when a step is completed: `step_number`/`step_name` 1 `property_type`, 2 `window_details` (with `window_count`, `cleaning_sides`, `has_sprojs`), 3 `contact_details` (with `postal_area`, the first three digits of the postal code)
+  - `lead_form_error` with `step_name` and `reason` for validation errors (including `contact_details` / `invalid_contact_details` when a required contact field is missing) and failed submissions
   - `lead_form_submit` when the quote form is submitted successfully
   - `phone_click` when a visitor clicks a `tel:` link
+  - Form events also carry `form_name`, `property_type` and `from_path` (the page on the site the visitor came from). They never contain name, phone, e-mail or address.
+  - To see the funnel in GA4, register `step_name`, `from_path` and `postal_area` as custom dimensions and build a funnel exploration: `lead_form_start` → `lead_form_step` (step 1, 2, 3) → `lead_form_submit`.
 - After deploy, request reindexing in Google Search Console for `/`, `/foretag`, `/pris` and the updated `/omrade/*` pages.
 
 ### Customize the configuration
