@@ -42,6 +42,10 @@ export function ActionForm({
   return (
     <form
       ref={ref}
+      // Utan JavaScript (eller innan sidan har laddats klart) skickas formuläret som
+      // POST till server action, aldrig som GET med personnummer m.m. i adressen.
+      // Med JavaScript tar onSubmit över (preventDefault) så att fälten ligger kvar vid fel.
+      action={formAction}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
