@@ -17,6 +17,8 @@ Förmedlar förfrågningar från rutputs.nu till anslutna fönsterputsare, samla
    - larm till dig efter 24 h
 6. **Klart.** Putsaren klarmarkerar och anger arbetad tid (behövs för RUT) och hur många fönster som putsades. Antalet visas i admin bredvid kundens uppgift, och när någon hör av sig från samma bostad igen syns vad putsaren räknade senast. För villor räknas alla förfrågningar till adressen. För lägenheter räknas bara samma kunds förfrågningar, eftersom adressen inte skiljer grannarna åt. Du får ett fakturaunderlag för Fortnox, och kunden får ett tack-SMS, gärna med recensionslänk.
 
+**Bokat utanför portalen:** jobb som redan är bokade, till exempel per telefon, läggs in under **Jobb → + Lägg in bokat jobb**. Där anger du kund, adress, putsare, tid, putsarens pris och vad kunden ska betala. Putsaren får bekräftelsen med kundens uppgifter direkt. Kunden får som standard inget förrän jobbet är utfört (tack-SMS:et).
+
 Inga SMS skickas under tysta timmar (21–07 som standard), utom inloggningskoder.
 
 Inloggningen sker med en engångskod via SMS. Den förnyas när portalen används, så en ny kod behövs bara på en ny enhet, efter utloggning eller efter 90 dagar utan besök (och senast efter ett år). Putsarna behöver sällan logga in: länkarna i deras SMS öppnar jobbet direkt. Koden maskeras i meddelandeloggen när den har skickats. Alla tider, belopp, avtal och texter till putsarna ställs in under **Inställningar** i admin.

@@ -139,6 +139,30 @@ export function customerPrice(
   };
 }
 
+/**
+ * Priser utifrån det kunden redan har kommit överens om att betala (efter RUT,
+ * eller inkl. moms utan RUT), t.ex. för ett jobb som bokades utanför portalen.
+ * Pålägget blir det som blir över när putsaren har fått sitt. Null om kundpriset
+ * inte täcker putsarens pris.
+ */
+export function priceFromCustomerPays(bidExVatOre: number, customerPaysOre: number, useRut = true): CustomerPrice | null {
+  const totalInclVatOre = Math.round(customerPaysOre / (useRut ? RUT_SHARE : 1));
+  const totalExVatOre = Math.round(totalInclVatOre / (1 + VAT_RATE));
+  const markupOre = totalExVatOre - bidExVatOre;
+  if (markupOre < 0) return null;
+  return {
+    bidExVatOre,
+    markupOre,
+    totalExVatOre,
+    vatOre: totalInclVatOre - totalExVatOre,
+    totalInclVatOre,
+    rutDeductionOre: totalInclVatOre - customerPaysOre,
+    customerPaysOre,
+    cleanerInvoiceInclVatOre: Math.round(bidExVatOre * (1 + VAT_RATE)),
+    raisedToMinimum: false,
+  };
+}
+
 /** Hemsidans lägsta pris efter RUT för bostadstypen. */
 export const siteMinOre = (propertyType: PropertyType, p: Pick<PricingSettings, 'siteRanges'>) => p.siteRanges[propertyType].minOre;
 

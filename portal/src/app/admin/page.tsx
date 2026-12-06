@@ -153,6 +153,9 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                 {f.label}
               </Link>
             ))}
+            <Link href="/admin/jobb/ny" className="ml-auto rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-brand">
+              + Lägg in bokat jobb
+            </Link>
           </div>
           {rows.length ? (
             <ul className="space-y-2">

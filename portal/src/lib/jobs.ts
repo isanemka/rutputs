@@ -26,7 +26,7 @@ import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
 import { addEvent, FlowError, notifyAdmins, quietHours } from './notify';
 import { queueMessage } from './messaging/outbox';
-import { customerPrice, rangeCheck, rangeText, riktprisOre, siteMinOre, suggestedMarkupOre } from './pricing';
+import { customerPrice, priceFromCustomerPays, rangeCheck, rangeText, riktprisOre, siteMinOre, suggestedMarkupOre } from './pricing';
 import { getSettings, type AppSettings } from './settings';
 import { tpl, type JobSummary } from './templates';
 import { formatSlot, hours, minutes } from './time';
@@ -125,6 +125,62 @@ export const intakeSchema = z.object({
 
 export type IntakeInput = z.input<typeof intakeSchema>;
 
+/**
+ * Hittar eller skapar kund och adress för en förfrågan eller en manuell bokning.
+ * Formuläret är öppet för alla, så en befintlig kund återanvänds bara när
+ * både telefon och e-post stämmer, och kundens uppgifter skrivs aldrig
+ * över. Annars kunde den som känner till ett nummer byta e-post på en
+ * annan kund och få dennes offerter och bokningslänkar.
+ */
+async function upsertCustomerAndProperty(
+  tx: Tx,
+  input: { name: string; email: string; street: string; city: string; propertyType: PropertyType },
+  phone: string,
+  postalCode: string
+) {
+  let [customer] = await tx
+    .select()
+    .from(customers)
+    .where(and(eq(customers.phone, phone), sql`lower(${customers.email}) = lower(${input.email})`))
+    .limit(1);
+  if (!customer) {
+    [customer] = await tx.insert(customers).values({ name: input.name, email: input.email, phone }).returning();
+  }
+
+  let [property] = await tx
+    .select()
+    .from(properties)
+    .where(
+      and(
+        eq(properties.customerId, customer.id),
+        eq(properties.postalCode, postalCode),
+        sql`lower(${properties.street}) = lower(${input.street})`
+      )
+    )
+    .limit(1);
+  if (property) {
+    if (property.propertyType !== input.propertyType || property.city !== input.city) {
+      [property] = await tx
+        .update(properties)
+        .set({ propertyType: input.propertyType, city: input.city })
+        .where(eq(properties.id, property.id))
+        .returning();
+    }
+  } else {
+    [property] = await tx
+      .insert(properties)
+      .values({
+        customerId: customer.id,
+        street: input.street,
+        postalCode,
+        city: input.city,
+        propertyType: input.propertyType,
+      })
+      .returning();
+  }
+  return { customer, property };
+}
+
 export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Date()) {
   const input = intakeSchema.parse(raw);
   const phone = normalizePhone(input.phone);
@@ -138,50 +194,7 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
     // samma transaktionslås och hanteras efter varandra, så att den andra hittar
     // den första kunden och jobbet och blir en dubblett i stället för ett nytt jobb.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`intake:${phone}:${input.email.toLowerCase()}`}))`);
-    // Formuläret är öppet för alla, så en befintlig kund återanvänds bara när
-    // både telefon och e-post stämmer, och kundens uppgifter skrivs aldrig
-    // över. Annars kunde den som känner till ett nummer byta e-post på en
-    // annan kund och få dennes offerter och bokningslänkar.
-    let [customer] = await tx
-      .select()
-      .from(customers)
-      .where(and(eq(customers.phone, phone), sql`lower(${customers.email}) = lower(${input.email})`))
-      .limit(1);
-    if (!customer) {
-      [customer] = await tx.insert(customers).values({ name: input.name, email: input.email, phone }).returning();
-    }
-
-    let [property] = await tx
-      .select()
-      .from(properties)
-      .where(
-        and(
-          eq(properties.customerId, customer.id),
-          eq(properties.postalCode, postalCode),
-          sql`lower(${properties.street}) = lower(${input.street})`
-        )
-      )
-      .limit(1);
-    if (property) {
-      if (property.propertyType !== input.propertyType || property.city !== input.city) {
-        [property] = await tx
-          .update(properties)
-          .set({ propertyType: input.propertyType, city: input.city })
-          .where(eq(properties.id, property.id))
-          .returning();
-      }
-    } else {
-      [property] = await tx
-        .insert(properties)
-        .values({
-          customerId: customer.id,
-          street: input.street,
-          postalCode,
-          city: input.city,
-          propertyType: input.propertyType,
-        })
-        .returning();
-    }
+    const { customer, property } = await upsertCustomerAndProperty(tx, input, phone, postalCode);
 
     // Samma förfrågan två gånger inom 10 minuter (t.ex. dubbelklick eller omförsök) blir ett jobb.
     const [duplicate] = await tx
@@ -700,6 +713,24 @@ export interface BookingInput {
   acceptedTerms: boolean;
 }
 
+/** Personnummer och andelar för RUT-avdraget: en eller två vuxna personer, tillsammans 100 %. */
+function parseRutBuyers(buyers: { personnummer: string; sharePercent: number }[], now: Date): RutBuyer[] {
+  if (buyers.length < 1 || buyers.length > 2) throw new FlowError('Ange en eller två personer för RUT-avdraget');
+  const seen = new Set<string>();
+  const parsed = buyers.map((b) => {
+    const p = parsePersonnummer(b.personnummer, now);
+    if (!p) throw new FlowError(`Personnumret ${b.personnummer} är inte giltigt`);
+    if (!isAdultForRut(p, now)) throw new FlowError('RUT-avdrag kräver att du fyller minst 18 år i år');
+    if (seen.has(p.normalized)) throw new FlowError('Samma personnummer har angetts två gånger');
+    seen.add(p.normalized);
+    return { pnrEnc: encryptPii(p.normalized), pnrMasked: p.masked, sharePercent: b.sharePercent };
+  });
+  const total = parsed.reduce((sum, b) => sum + b.sharePercent, 0);
+  if (parsed.length === 1) parsed[0].sharePercent = 100;
+  else if (total !== 100 || parsed.some((b) => b.sharePercent <= 0)) throw new FlowError('Fördelningen av RUT-avdraget ska bli 100 %');
+  return parsed;
+}
+
 export async function confirmBooking(db: DB, jobId: number, input: BookingInput, now = new Date()) {
   const view = await getOfferView(db, jobId, now);
   const { job, property, customer } = view;
@@ -713,22 +744,7 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
   const slot = view.bookableSlots.find((s) => s.id === input.slotId);
   if (!slot) throw new FlowError('Välj en av de lediga tiderna');
 
-  let rutBuyers: RutBuyer[] | null = null;
-  if (input.useRut) {
-    if (input.buyers.length < 1 || input.buyers.length > 2) throw new FlowError('Ange en eller två personer för RUT-avdraget');
-    const seen = new Set<string>();
-    rutBuyers = input.buyers.map((b) => {
-      const p = parsePersonnummer(b.personnummer, now);
-      if (!p) throw new FlowError(`Personnumret ${b.personnummer} är inte giltigt`);
-      if (!isAdultForRut(p, now)) throw new FlowError('RUT-avdrag kräver att du fyller minst 18 år i år');
-      if (seen.has(p.normalized)) throw new FlowError('Samma personnummer har angetts två gånger');
-      seen.add(p.normalized);
-      return { pnrEnc: encryptPii(p.normalized), pnrMasked: p.masked, sharePercent: b.sharePercent };
-    });
-    const total = rutBuyers.reduce((sum, b) => sum + b.sharePercent, 0);
-    if (rutBuyers.length === 1) rutBuyers[0].sharePercent = 100;
-    else if (total !== 100 || rutBuyers.some((b) => b.sharePercent <= 0)) throw new FlowError('Fördelningen av RUT-avdraget ska bli 100 %');
-  }
+  const rutBuyers = input.useRut ? parseRutBuyers(input.buyers, now) : null;
 
   const totalIncl = job.totalInclVatOre ?? 0;
   const customerPaysOre = input.useRut ? (job.customerPaysOre ?? totalIncl) : totalIncl;
@@ -852,6 +868,231 @@ export async function confirmBooking(db: DB, jobId: number, input: BookingInput,
       'customer'
     );
     return updated;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Manuell bokning: jobb som bokades utanför portalen (t.ex. innan den fanns)
+// ---------------------------------------------------------------------------
+
+export interface ManualBookingInput extends IntakeInput {
+  cleanerId: number;
+  /** Putsarens pris exkl. moms. */
+  cleanerPriceOre: number;
+  /** Det kunden har kommit överens om att betala: efter RUT med avdrag, annars inkl. moms. Null = påläggsformeln. */
+  customerPaysOre: number | null;
+  useRut: boolean;
+  buyers: { personnummer: string; sharePercent: number }[];
+  start: Date;
+  accessInfo?: string | null;
+  /** Bekräftelse och påminnelse till kunden. Annars hör kunden av oss först när jobbet är utfört. */
+  notifyCustomer: boolean;
+}
+
+/** Priserna för en manuell bokning: kundens överenskomna pris, eller påläggsformeln om inget pris anges. */
+export function manualBookingPrice(
+  cleanerPriceOre: number,
+  customerPaysOre: number | null,
+  useRut: boolean,
+  propertyType: PropertyType,
+  settings: AppSettings
+) {
+  if (customerPaysOre === null) {
+    return customerPrice(
+      cleanerPriceOre,
+      suggestedMarkupOre(cleanerPriceOre, settings.pricing),
+      settings.pricing,
+      useRut,
+      useRut ? siteMinOre(propertyType, settings.pricing) : 0
+    );
+  }
+  if (!Number.isInteger(customerPaysOre) || customerPaysOre <= 0) throw new FlowError('Ange vad kunden betalar');
+  const price = priceFromCustomerPays(cleanerPriceOre, customerPaysOre, useRut);
+  if (!price) throw new FlowError(`Kundpriset täcker inte putsarens pris (${formatKr(cleanerPriceOre)} exkl. moms)`);
+  return price;
+}
+
+/**
+ * Lägger in ett jobb som redan är bokat: kund, adress och putsarens accepterade
+ * bud och tid. Putsaren får samma SMS och mejl som när en kund bokar. Kunden
+ * får inget förrän jobbet är utfört (tack-SMS:et), om inte notifyCustomer anges.
+ */
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Namn',
+  email: 'E-post',
+  phone: 'Mobilnummer',
+  street: 'Gatuadress',
+  postalCode: 'Postnummer',
+  city: 'Ort',
+  propertyType: 'Bostad',
+  windowCount: 'Antal fönster',
+  cleaningSides: 'Sidor',
+  message: 'Meddelande',
+};
+
+export async function createManualBooking(db: DB, raw: ManualBookingInput, actor: string, now = new Date()) {
+  const parsed = intakeSchema.safeParse(raw);
+  if (!parsed.success) {
+    const field = String(parsed.error.issues[0]?.path[0] ?? '');
+    throw new FlowError(`Kontrollera fältet ${FIELD_LABELS[field] ?? field}`);
+  }
+  const input = parsed.data;
+  const phone = normalizePhone(input.phone);
+  if (!phone) throw new FlowError('Ogiltigt telefonnummer');
+  const postalCode = normalizePostalCode(input.postalCode);
+  if (!postalCode) throw new FlowError('Ogiltigt postnummer');
+  if (!Number.isInteger(raw.cleanerPriceOre) || raw.cleanerPriceOre <= 0 || raw.cleanerPriceOre > 10_000_000) {
+    throw new FlowError('Ange putsarens pris exkl. moms');
+  }
+  const start = raw.start;
+  if (Number.isNaN(start.getTime())) throw new FlowError('Ange datum och tid för jobbet');
+  if (start.getTime() < now.getTime() - hours(24 * 7) || start.getTime() > now.getTime() + hours(24 * 365)) {
+    throw new FlowError('Tiden ska vara inom ett år framåt (eller högst en vecka bakåt)');
+  }
+  const settings = await getSettings(db);
+  const price = manualBookingPrice(raw.cleanerPriceOre, raw.customerPaysOre, raw.useRut, input.propertyType, settings);
+  const rutBuyers = raw.useRut ? parseRutBuyers(raw.buyers, now) : null;
+  const accessInfo = raw.accessInfo?.trim().slice(0, 500) || null;
+
+  return db.transaction(async (tx) => {
+    // Samma lås som förfrågningar från hemsidan: ett dubbelklick blir ett jobb, inte två.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`intake:${phone}:${input.email.toLowerCase()}`}))`);
+    const [cleaner] = await tx.select().from(cleaners).where(eq(cleaners.id, raw.cleanerId));
+    if (!cleaner || cleaner.status !== 'active') throw new FlowError('Välj en aktiv putsare');
+    const { customer, property } = await upsertCustomerAndProperty(tx, input, phone, postalCode);
+
+    const [duplicate] = await tx
+      .select()
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.customerId, customer.id),
+          eq(jobs.propertyId, property.id),
+          eq(jobs.scheduledStart, start),
+          // Bara bokade: avbokar man för att rätta något ska en ny inmatning bli ett nytt jobb.
+          eq(jobs.status, 'booked'),
+          gt(jobs.createdAt, new Date(now.getTime() - minutes(10)))
+        )
+      )
+      .limit(1);
+    if (duplicate) return { job: duplicate, duplicate: true };
+
+    const [created] = await tx
+      .insert(jobs)
+      .values({
+        customerId: customer.id,
+        propertyId: property.id,
+        status: 'booked',
+        windowCount: input.windowCount,
+        cleaningSides: input.cleaningSides,
+        hasSprojs: input.hasSprojs,
+        customerMessage: input.message || null,
+        source: 'manuell',
+        riktprisOre: riktprisOre(input, settings.pricing),
+        markupOre: price.markupOre,
+        totalExVatOre: price.totalExVatOre,
+        totalInclVatOre: price.totalInclVatOre,
+        rutDeductionOre: price.rutDeductionOre,
+        customerPaysOre: price.customerPaysOre,
+        useRut: raw.useRut,
+        rutBuyers,
+        offerTokenSalt: randomSalt(),
+        scheduledStart: start,
+        confirmedAt: now,
+        accessInfo,
+        quietCustomer: !raw.notifyCustomer,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    const [inv] = await tx
+      .insert(jobInvitations)
+      .values({ jobId: created.id, cleanerId: cleaner.id, tokenSalt: randomSalt(), status: 'won', sentAt: now, createdAt: now })
+      .returning();
+    const [bid] = await tx
+      .insert(bids)
+      .values({
+        jobId: created.id,
+        cleanerId: cleaner.id,
+        invitationId: inv.id,
+        priceExVatOre: raw.cleanerPriceOre,
+        comment: 'Inlagt manuellt',
+        status: 'accepted',
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    const [slot] = await tx.insert(bidSlots).values({ bidId: bid.id, startsAt: start, createdAt: now }).returning();
+    const [job] = await tx
+      .update(jobs)
+      .set({ chosenBidId: bid.id, selectedSlotId: slot.id })
+      .where(eq(jobs.id, created.id))
+      .returning();
+    await tx.update(customers).set({ preferredCleanerId: cleaner.id }).where(eq(customers.id, customer.id));
+
+    const quiet = quietHours(settings);
+    const summary = summarize(job, property);
+    const link = invitationLink(inv);
+    await queueMessage(
+      tx,
+      {
+        channel: 'sms',
+        recipient: cleaner.phone,
+        body: tpl.cleanerWonSms(summary, { start, street: property.street, customerName: customer.name, customerPhone: customer.phone }, link),
+        kind: 'cleaner_won',
+        jobId: job.id,
+        cleanerId: cleaner.id,
+      },
+      now,
+      quiet
+    );
+    const mail = tpl.cleanerWonEmail(
+      summary,
+      {
+        start,
+        street: property.street,
+        postalCode: property.postalCode,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+        customerEmail: customer.email,
+        accessInfo,
+        customerMessage: job.customerMessage,
+        priceExVat: raw.cleanerPriceOre,
+      },
+      link
+    );
+    await queueMessage(
+      tx,
+      { channel: 'email', recipient: cleaner.email, subject: mail.subject, body: mail.body, kind: 'cleaner_won_email', jobId: job.id, cleanerId: cleaner.id },
+      now,
+      quiet
+    );
+
+    if (raw.notifyCustomer) {
+      await queueMessage(tx, { channel: 'sms', recipient: customer.phone, body: tpl.customerBookedSms(start), kind: 'customer_booked', jobId: job.id }, now, quiet);
+      const customerMail = tpl.customerBookedEmail(
+        customer.name,
+        summary,
+        { start, street: property.street, customerPays: price.customerPaysOre, fullPrice: price.totalInclVatOre, useRut: raw.useRut },
+        offerLink(job)!
+      );
+      await queueMessage(
+        tx,
+        { channel: 'email', recipient: customer.email, subject: customerMail.subject, body: customerMail.body, kind: 'customer_booked_email', jobId: job.id },
+        now,
+        quiet
+      );
+    }
+
+    await addEvent(
+      tx,
+      job.id,
+      'booked',
+      `Inlagt manuellt: ${formatSlot(start)} med ${cleaner.companyName}${raw.useRut ? '' : ' (utan RUT-avdrag)'}` +
+        (raw.notifyCustomer ? '' : '. Kunden får inga utskick förrän jobbet är utfört.'),
+      actor
+    );
+    return { job, duplicate: false };
   });
 }
 

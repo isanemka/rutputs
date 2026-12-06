@@ -11,6 +11,7 @@ import {
   adminStep,
   confirmBooking,
   createJobFromIntake,
+  createManualBooking,
   cancelJob,
   declineInvitation,
   getInvitationByToken,
@@ -980,5 +981,135 @@ describe('Street View som saknas', () => {
       delete process.env.GOOGLE_MAPS_SERVER_KEY;
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('manuellt inlagd bokning', () => {
+  const T = at('2027-07-01', '10:00');
+  const START = at('2027-07-10', '09:00');
+  const base = {
+    ...intake,
+    name: 'Bokad Före',
+    email: 'bokad@example.com',
+    phone: '073-700 70 70',
+    street: 'Förbokadvägen 3',
+    windowCount: 20,
+    useRut: true,
+    buyers: [{ personnummer: '811218-9876', sharePercent: 100 }],
+    start: START,
+    cleanerPriceOre: 230000,
+    customerPaysOre: null,
+    notifyCustomer: false,
+  };
+  let nisse: Awaited<ReturnType<typeof onboard>>;
+  let bookedId: number;
+
+  it('bokas direkt, putsaren får allt och kunden ingenting', async () => {
+    nisse = await onboard({ companyName: 'Städnisse', phone: '070-777 77 77', email: 'nisse@example.com', coversAllAreas: true, postalPrefixes: [] }, T);
+    const { job, duplicate } = await createManualBooking(db, { ...base, cleanerId: nisse.id }, 'admin', T);
+    expect(duplicate).toBe(false);
+    bookedId = job.id;
+    expect(job.status).toBe('booked');
+    expect(job.scheduledStart).toEqual(START);
+    expect(job.quietCustomer).toBe(true);
+    // 2 300 kr + formelns pålägg (150 + 10 %) → 1 675 kr efter RUT, avrundat uppåt till 1 680 kr.
+    expect(job.customerPaysOre).toBe(168000);
+    expect(job.totalExVatOre! - 230000).toBe(job.markupOre);
+    expect(decryptPii(job.rutBuyers![0].pnrEnc)).toBe('198112189876');
+
+    const [inv] = await db.select().from(jobInvitations).where(eq(jobInvitations.jobId, job.id));
+    expect(inv.status).toBe('won');
+    expect(inv.cleanerId).toBe(nisse.id);
+    const [bid] = await db.select().from(bids).where(eq(bids.jobId, job.id));
+    expect(bid.status).toBe('accepted');
+    expect(bid.priceExVatOre).toBe(230000);
+
+    const jobMsgs = await msgs({ jobId: job.id });
+    expect(jobMsgs.map((m) => m.kind).sort()).toEqual(['cleaner_won', 'cleaner_won_email']);
+    const wonSms = jobMsgs.find((m) => m.kind === 'cleaner_won')!.body;
+    expect(wonSms).toContain('Förbokadvägen 3');
+    expect(wonSms).toContain('Kund: Bokad');
+
+    // Putsaren ser jobbet som bokat på sin länk.
+    expect((await getCleanerJobView(db, inv.id, T)).mode).toBe('booked');
+
+    // Dubbelklick: samma jobb igen.
+    const again = await createManualBooking(db, { ...base, cleanerId: nisse.id }, 'admin', at('2027-07-01', '10:01'));
+    expect(again.duplicate).toBe(true);
+    expect(again.job.id).toBe(job.id);
+  });
+
+  it('en avbokad inmatning som läggs in igen inom tio minuter blir ett nytt jobb', async () => {
+    const input = { ...base, email: 'ratta@example.com', phone: '073-700 70 75', cleanerId: nisse.id };
+    const first = await createManualBooking(db, input, 'admin', T);
+    await cancelJob(db, first.job.id, { reason: 'Fel pris', notifyCustomer: false, notifyCleaner: false }, at('2027-07-01', '10:02'));
+    const second = await createManualBooking(db, { ...input, cleanerPriceOre: 240000 }, 'admin', at('2027-07-01', '10:03'));
+    expect(second.duplicate).toBe(false);
+    expect(second.job.id).not.toBe(first.job.id);
+    expect(await msgs({ kind: 'cleaner_won', jobId: second.job.id })).toHaveLength(1);
+  });
+
+  it('dagen innan får bara putsaren SMS, och efter klarmarkering får kunden tack-SMS:et', async () => {
+    const [booked] = await db.select().from(jobs).where(eq(jobs.id, bookedId));
+    await runScheduler(db, at('2027-07-09', '18:30'));
+    expect(await msgs({ kind: 'cleaner_day_before', jobId: booked.id })).toHaveLength(1);
+    expect(await msgs({ kind: 'customer_day_before', jobId: booked.id })).toHaveLength(0);
+
+    await markDone(db, booked.id, { workedMinutes: 120, countedWindows: 20 }, `cleaner:${nisse.id}`, at('2027-07-10', '12:00'));
+    expect(await msgs({ kind: 'customer_thanks', jobId: booked.id })).toHaveLength(1);
+  });
+
+  it('tar kundens överenskomna pris och stoppar ett pris som inte täcker putsaren', async () => {
+    const agreed = await createManualBooking(
+      db,
+      { ...base, email: 'pris@example.com', phone: '073-700 70 71', cleanerId: nisse.id, customerPaysOre: 170000 },
+      'admin',
+      T
+    );
+    // 1 700 kr efter RUT = 3 400 kr inkl. moms = 2 720 kr exkl. moms → marginal 420 kr.
+    expect(agreed.job.totalInclVatOre).toBe(340000);
+    expect(agreed.job.markupOre).toBe(42000);
+
+    await expect(
+      createManualBooking(db, { ...base, email: 'lagt@example.com', phone: '073-700 70 72', cleanerId: nisse.id, customerPaysOre: 100000 }, 'admin', T)
+    ).rejects.toThrow('täcker inte');
+  });
+
+  it('utan RUT är det överenskomna priset kundens totalpris inkl. moms', async () => {
+    const noRut = { ...base, useRut: false, buyers: [], cleanerId: nisse.id };
+    const agreed = await createManualBooking(db, { ...noRut, email: 'utanrut@example.com', phone: '073-700 70 76', customerPaysOre: 340000 }, 'admin', T);
+    // 3 400 kr inkl. moms = 2 720 kr exkl. moms → marginal 420 kr, inget RUT-avdrag.
+    expect(agreed.job.useRut).toBe(false);
+    expect(agreed.job.customerPaysOre).toBe(340000);
+    expect(agreed.job.totalInclVatOre).toBe(340000);
+    expect(agreed.job.rutDeductionOre).toBe(0);
+    expect(agreed.job.markupOre).toBe(42000);
+    expect(agreed.job.rutBuyers).toBeNull();
+
+    // Utan angivet pris: formeln utan RUT (2 300 + 380 kr) × 1,25 = 3 350 kr.
+    const formula = await createManualBooking(db, { ...noRut, email: 'formel@example.com', phone: '073-700 70 77', customerPaysOre: null }, 'admin', T);
+    expect(formula.job.customerPaysOre).toBe(335000);
+    expect(formula.job.markupOre).toBe(38000);
+
+    // 2 800 kr inkl. moms = 2 240 kr exkl. moms, mindre än putsarens 2 300 kr.
+    await expect(
+      createManualBooking(db, { ...noRut, email: 'forlagt@example.com', phone: '073-700 70 78', customerPaysOre: 280000 }, 'admin', T)
+    ).rejects.toThrow('täcker inte');
+  });
+
+  it('kan skicka bekräftelse till kunden om man vill, och visar vilket fält som är fel', async () => {
+    const loud = await createManualBooking(
+      db,
+      { ...base, email: 'bekr@example.com', phone: '073-700 70 73', cleanerId: nisse.id, notifyCustomer: true },
+      'admin',
+      T
+    );
+    expect(loud.job.quietCustomer).toBe(false);
+    expect(await msgs({ kind: 'customer_booked', jobId: loud.job.id })).toHaveLength(1);
+
+    await expect(createManualBooking(db, { ...base, email: 'inte-en-adress', cleanerId: nisse.id }, 'admin', T)).rejects.toThrow('E-post');
+    await expect(
+      createManualBooking(db, { ...base, email: 'utan@example.com', phone: '073-700 70 74', cleanerId: nisse.id, buyers: [] }, 'admin', T)
+    ).rejects.toThrow('RUT');
   });
 });

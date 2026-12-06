@@ -1,15 +1,31 @@
 'use server';
 
+import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { getDb } from '@/db';
 import { retryFailedMessage } from '@/lib/messaging/outbox';
 import { ok, toResult, type ActionResult } from '@/lib/action-result';
 import { createCleanerInvite, setCleanerStatus, updateCleanerAreas } from '@/lib/cleaners';
-import { adminStep, cancelJob, markDone, remindInvitation, sendInvitations, sendOffer, withdrawOffer } from '@/lib/jobs';
+import { properties } from '@/db/schema';
+import {
+  adminStep,
+  cancelJob,
+  createManualBooking,
+  markDone,
+  remindInvitation,
+  sendInvitations,
+  sendOffer,
+  withdrawOffer,
+  type ManualBookingInput,
+} from '@/lib/jobs';
+import { enrichProperty } from '@/lib/maps';
 import { parseKronor } from '@/lib/money';
 import { FlowError } from '@/lib/notify';
 import { flushOutboxSoon, requireAdmin } from '@/lib/session';
 import { getSettings, saveSettings, type AppSettings } from '@/lib/settings';
+import { stockholmDateTime } from '@/lib/time';
 import { parsePostalPrefixes } from '@/lib/validation';
 
 /** Alla admin-actions börjar här: server actions är publika anrop och måste kontrollera behörighet själva. */
@@ -240,4 +256,74 @@ export async function saveSettingsAction(_: ActionResult | null, fd: FormData): 
   } catch (e) {
     return toResult(e);
   }
+}
+
+// --- Manuell bokning --------------------------------------------------------
+
+export async function createManualBookingAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  let jobId: number;
+  try {
+    const db = await admin();
+    const cleanerPriceOre = parseKronor(str(fd, 'cleanerPrice'));
+    if (cleanerPriceOre === null) throw new FlowError('Ange putsarens pris exkl. moms i kronor');
+    const customerPaysText = str(fd, 'customerPays');
+    const customerPaysOre = customerPaysText ? parseKronor(customerPaysText) : null;
+    if (customerPaysText && customerPaysOre === null) throw new FlowError('Ange kundpriset i kronor');
+    const start = stockholmDateTime(str(fd, 'date'), str(fd, 'time'));
+    if (!start) throw new FlowError('Ange datum och starttid för jobbet');
+
+    const useRut = fd.get('useRut') === 'on';
+    const buyers: ManualBookingInput['buyers'] = [];
+    if (useRut) {
+      buyers.push({ personnummer: str(fd, 'pnr1'), sharePercent: 100 });
+      if (fd.get('split') === 'on') {
+        const share2 = num(fd, 'share2');
+        buyers[0].sharePercent = 100 - share2;
+        buyers.push({ personnummer: str(fd, 'pnr2'), sharePercent: share2 });
+      }
+    }
+
+    const { job } = await createManualBooking(
+      db,
+      {
+        name: str(fd, 'name'),
+        email: str(fd, 'email'),
+        phone: str(fd, 'phone'),
+        street: str(fd, 'street'),
+        postalCode: str(fd, 'postalCode'),
+        city: str(fd, 'city'),
+        propertyType: str(fd, 'propertyType') as ManualBookingInput['propertyType'],
+        windowCount: num(fd, 'windowCount'),
+        cleaningSides: str(fd, 'cleaningSides') as ManualBookingInput['cleaningSides'],
+        hasSprojs: fd.get('hasSprojs') === 'on',
+        message: str(fd, 'message') || null,
+        cleanerId: num(fd, 'cleanerId'),
+        cleanerPriceOre,
+        customerPaysOre,
+        useRut,
+        buyers,
+        start,
+        accessInfo: str(fd, 'accessInfo') || null,
+        notifyCustomer: fd.get('notifyCustomer') === 'on',
+      },
+      'admin'
+    );
+    jobId = job.id;
+
+    // Street View och karta slås upp efter svaret, som för förfrågningar från hemsidan.
+    const propertyId = job.propertyId;
+    after(async () => {
+      try {
+        const [property] = await db.select().from(properties).where(eq(properties.id, propertyId));
+        if (property?.geocodeStatus === 'pending') await enrichProperty(db, property);
+      } catch (error) {
+        console.error('[manuell bokning] kartuppslag misslyckades', error);
+      }
+    });
+    flushOutboxSoon();
+    revalidatePath('/admin', 'layout');
+  } catch (e) {
+    return toResult(e);
+  }
+  redirect(`/admin/jobb/${jobId}`);
 }
