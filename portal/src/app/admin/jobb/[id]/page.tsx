@@ -229,6 +229,9 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   ['Putsare', `${chosen.cleaner?.companyName}, ${chosen.cleaner ? formatPhone(chosen.cleaner.phone) : ''}`],
                   ['Bekräftad', job.confirmedAt ? formatDateTime(job.confirmedAt) : '–'],
                   ...(job.accessInfo ? ([['Portkod / info', job.accessInfo]] as [string, string][]) : []),
+                  ...(job.quietCustomer && job.status === 'booked'
+                    ? ([['Kundutskick', 'Inga förrän jobbet är utfört (inlagt manuellt)']] as [string, string][])
+                    : []),
                   ...(job.completedAt
                     ? ([
                         [

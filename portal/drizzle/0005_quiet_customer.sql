@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "quiet_customer" boolean DEFAULT false NOT NULL;

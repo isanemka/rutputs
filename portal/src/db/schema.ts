@@ -190,6 +190,8 @@ export const jobs = pgTable(
     confirmedAt: ts('confirmed_at'),
     rutBuyers: jsonb('rut_buyers').$type<RutBuyer[]>(),
     accessInfo: text('access_info'),
+    /** Kunden får inga utskick förrän jobbet är utfört (t.ex. ett jobb som bokades innan portalen fanns). */
+    quietCustomer: boolean('quiet_customer').notNull().default(false),
     dayBeforeReminderAt: ts('day_before_reminder_at'),
     completionReminderAt: ts('completion_reminder_at'),
     completionAlertAt: ts('completion_alert_at'),

@@ -201,7 +201,10 @@ export async function runScheduler(db: DB, now = new Date()) {
         async (tx) => {
           if (!remind) return;
           await queueMessage(tx, { channel: 'sms', recipient: winner.cleaner.phone, body: tpl.cleanerDayBefore(summary, { start, street: property.street }, link), kind: 'cleaner_day_before', jobId: job.id, cleanerId: winner.cleaner.id }, now, quiet);
-          await queueMessage(tx, { channel: 'sms', recipient: customer.phone, body: tpl.customerDayBefore(start), kind: 'customer_day_before', jobId: job.id }, now, quiet);
+          // Jobb som bokades utanför portalen: kunden hör av oss först när jobbet är utfört.
+          if (!job.quietCustomer) {
+            await queueMessage(tx, { channel: 'sms', recipient: customer.phone, body: tpl.customerDayBefore(start), kind: 'customer_day_before', jobId: job.id }, now, quiet);
+          }
         },
         onlyIfBooked
       );
