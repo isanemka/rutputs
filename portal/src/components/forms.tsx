@@ -1,15 +1,22 @@
 'use client';
 
-import { useActionState, useEffect, useRef } from 'react';
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import type { ActionResult } from '@/lib/action-result';
 import { cx } from './ui';
 
 type Action = (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
 
+/** Om formulärets action körs just nu (för knappen, se SubmitButton). */
+const PendingContext = createContext(false);
+
 /**
  * Formulär som kör en server action och visar felet eller bekräftelsen direkt
  * under knappen. Actions returnerar { ok, message } (se lib/action-result).
+ *
+ * Formuläret skickas via onSubmit i stället för <form action>: React tömmer
+ * annars alla fält när action är klar, även vid ett fel, och då måste man fylla
+ * i allt igen för att rätta ett enda fält. Fälten töms bara med resetOnSuccess.
  */
 export function ActionForm({
   action,
@@ -25,7 +32,7 @@ export function ActionForm({
   /** Fråga innan formuläret skickas, t.ex. vid avbokning. */
   confirm?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const [state, formAction, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -35,13 +42,18 @@ export function ActionForm({
   return (
     <form
       ref={ref}
-      action={formAction}
       className={className}
       onSubmit={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault();
+        e.preventDefault();
+        if (pending) return;
+        if (confirm && !window.confirm(confirm)) return;
+        // Knappens name/value (t.ex. "intent") följer med som vid ett vanligt formulär.
+        const submitter = (e.nativeEvent as SubmitEvent).submitter;
+        const data = new FormData(e.currentTarget, submitter instanceof HTMLButtonElement ? submitter : null);
+        startTransition(() => formAction(data));
       }}
     >
-      {children}
+      <PendingContext.Provider value={pending}>{children}</PendingContext.Provider>
       {state && state.message && (
         <p
           role={state.ok ? 'status' : 'alert'}
@@ -77,7 +89,10 @@ export function SubmitButton({
   name?: string;
   value?: string;
 }) {
-  const { pending } = useFormStatus();
+  // useFormStatus gäller vanliga <form action>; ActionForm skickar via onSubmit och anger läget själv.
+  const formStatus = useFormStatus();
+  const actionPending = useContext(PendingContext);
+  const pending = formStatus.pending || actionPending;
   return (
     <button type="submit" name={name} value={value} disabled={pending} className={cx(VARIANT_CLASS[variant], className)}>
       {pending ? pendingText : children}
