@@ -1075,6 +1075,28 @@ describe('manuellt inlagd bokning', () => {
     ).rejects.toThrow('täcker inte');
   });
 
+  it('utan RUT är det överenskomna priset kundens totalpris inkl. moms', async () => {
+    const noRut = { ...base, useRut: false, buyers: [], cleanerId: nisse.id };
+    const agreed = await createManualBooking(db, { ...noRut, email: 'utanrut@example.com', phone: '073-700 70 76', customerPaysOre: 340000 }, 'admin', T);
+    // 3 400 kr inkl. moms = 2 720 kr exkl. moms → marginal 420 kr, inget RUT-avdrag.
+    expect(agreed.job.useRut).toBe(false);
+    expect(agreed.job.customerPaysOre).toBe(340000);
+    expect(agreed.job.totalInclVatOre).toBe(340000);
+    expect(agreed.job.rutDeductionOre).toBe(0);
+    expect(agreed.job.markupOre).toBe(42000);
+    expect(agreed.job.rutBuyers).toBeNull();
+
+    // Utan angivet pris: formeln utan RUT (2 300 + 380 kr) × 1,25 = 3 350 kr.
+    const formula = await createManualBooking(db, { ...noRut, email: 'formel@example.com', phone: '073-700 70 77', customerPaysOre: null }, 'admin', T);
+    expect(formula.job.customerPaysOre).toBe(335000);
+    expect(formula.job.markupOre).toBe(38000);
+
+    // 2 800 kr inkl. moms = 2 240 kr exkl. moms, mindre än putsarens 2 300 kr.
+    await expect(
+      createManualBooking(db, { ...noRut, email: 'forlagt@example.com', phone: '073-700 70 78', customerPaysOre: 280000 }, 'admin', T)
+    ).rejects.toThrow('täcker inte');
+  });
+
   it('kan skicka bekräftelse till kunden om man vill, och visar vilket fält som är fel', async () => {
     const loud = await createManualBooking(
       db,
