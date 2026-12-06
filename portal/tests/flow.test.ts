@@ -1039,6 +1039,16 @@ describe('manuellt inlagd bokning', () => {
     expect(again.job.id).toBe(job.id);
   });
 
+  it('en avbokad inmatning som läggs in igen inom tio minuter blir ett nytt jobb', async () => {
+    const input = { ...base, email: 'ratta@example.com', phone: '073-700 70 75', cleanerId: nisse.id };
+    const first = await createManualBooking(db, input, 'admin', T);
+    await cancelJob(db, first.job.id, { reason: 'Fel pris', notifyCustomer: false, notifyCleaner: false }, at('2027-07-01', '10:02'));
+    const second = await createManualBooking(db, { ...input, cleanerPriceOre: 240000 }, 'admin', at('2027-07-01', '10:03'));
+    expect(second.duplicate).toBe(false);
+    expect(second.job.id).not.toBe(first.job.id);
+    expect(await msgs({ kind: 'cleaner_won', jobId: second.job.id })).toHaveLength(1);
+  });
+
   it('dagen innan får bara putsaren SMS, och efter klarmarkering får kunden tack-SMS:et', async () => {
     const [booked] = await db.select().from(jobs).where(eq(jobs.id, bookedId));
     await runScheduler(db, at('2027-07-09', '18:30'));

@@ -969,6 +969,8 @@ export async function createManualBooking(db: DB, raw: ManualBookingInput, actor
           eq(jobs.customerId, customer.id),
           eq(jobs.propertyId, property.id),
           eq(jobs.scheduledStart, start),
+          // Bara bokade: avbokar man för att rätta något ska en ny inmatning bli ett nytt jobb.
+          eq(jobs.status, 'booked'),
           gt(jobs.createdAt, new Date(now.getTime() - minutes(10)))
         )
       )
