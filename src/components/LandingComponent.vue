@@ -21,7 +21,7 @@
             Vi tar hand om både enstaka putsningar och återkommande upplägg, med erfarna fönsterputsare som redan arbetar i ditt område.
           </p>
           <div class="hero-actions">
-            <q-btn class="text-black" label="Begär offert" color="accent" unelevated @click="goToPriceList" />
+            <q-btn class="text-black" label="Begär offert" color="accent" unelevated to="/pris" />
             <q-btn outline color="white" label="Se områden vi täcker" :to="{ hash: '#areas' }" />
           </div>
           <div class="hero-metrics">
@@ -61,6 +61,12 @@
           <p class="section-text">
             Vi erbjuder professionell fönsterputsning för dig som vill ha rena fönster utan att jaga priser,
             ringa runt eller vänta på otydliga offerter. Du skickar in en enkel förfrågan och får en personlig offert och snabb återkoppling direkt från oss.
+          </p>
+          <p class="section-text">
+            Du betalar ett fast pris efter RUT-avdrag, aldrig timpris: en lägenhet från {{ minPrice }}&nbsp;kr och en villa
+            oftast {{ housePrice }}. Se
+            <router-link to="/pris" class="text-accent text-weight-bold">priser för fönsterputs i Stockholm</router-link>
+            med och utan RUT-avdrag.
           </p>
           <p class="section-text">
             Putsningar utförs i större delen av Stockholm och vi kan erbjuda snabbare bokning och mer flexibla upplägg än större aktörer, samtidigt som vi
@@ -226,7 +232,7 @@
             <li>Skriv bara i förfrågan att ni vill boka tillsammans, så ordnar vi resten.</li>
           </ul>
           <div class="hero-actions q-pt-sm">
-            <q-btn unelevated color="accent" text-color="black" label="Begär offert med granne" @click="goToPriceList" />
+            <q-btn unelevated color="accent" text-color="black" label="Begär offert med granne" to="/pris" />
           </div>
         </div>
       </section>
@@ -237,6 +243,12 @@
         <p class="section-text">
           Våra fönsterputsare finns i hela Stockholmsområdet, så vi kan erbjuda snabb bokning och ett smidigt upplägg för
           återkommande kunder var du än bor. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
+        </p>
+        <p class="section-text">
+          Mest efterfrågat:
+          <template v-for="(item, index) in featuredAreas" :key="item.slug">
+            <router-link :to="'/omrade/' + item.slug" class="text-accent text-weight-bold">Fönsterputs {{ item.locative }}</router-link>{{ index < featuredAreas.length - 1 ? ', ' : '.' }}
+          </template>
         </p>
         <div class="area-link-grid q-mt-lg">
           <router-link
@@ -258,7 +270,7 @@
           <h2 class="cta-band__title">Vill du ha en offert eller anmäla intresse för abonnemang?</h2>
           <p class="cta-band__lead">Offertformuläret är byggt för att vara snabbt, begripligt och enkelt att fylla i oavsett om du sitter på mobil eller dator. Om du är intresserad av återkommande fönsterputs kan du skriva det i din förfrågan så återkommer vi med ett passande upplägg.</p>
         </div>
-        <q-btn unelevated color="accent" text-color="black" label="Begär offert" @click="goToPriceList" />
+        <q-btn unelevated color="accent" text-color="black" label="Begär offert" to="/pris" />
       </section>
 
       <section class="editorial-panel">
@@ -324,7 +336,8 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { areas } from 'src/data/areas';
-import { homeSeo, isSeasonActive } from 'src/data/seo';
+import { getAreaBySlug, homeSeo, isSeasonActive } from 'src/data/seo';
+import { areaLocative } from 'src/data/site-pages';
 import { reviewsData } from 'src/data/reviews';
 import { getGuideBySlug, getGuidesSortedByDate } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
@@ -336,6 +349,12 @@ const seasonal = homeSeo.seasonal;
 const seasonalGuide = seasonal ? getGuideBySlug(seasonal.guide) : undefined;
 
 const house = getPriceRow('house');
+const minPrice = formatAmount(MIN_PRICE);
+const housePrice = house ? formatRange(house.min, house.max) : '';
+const featuredAreas = (homeSeo.featuredAreas ?? [])
+  .map((slug) => getAreaBySlug(slug))
+  .filter((area): area is NonNullable<typeof area> => !!area)
+  .map((area) => ({ slug: area.slug, locative: areaLocative(area) }));
 const serviceCards = [
   {
     to: '/tjanst/lagenhet-fonsterputs',
@@ -613,6 +632,9 @@ export default defineComponent({
     const areaLinks = areas;
     return {
       areaLinks,
+      featuredAreas,
+      minPrice,
+      housePrice,
       seasonal: computed(() => (seasonActive.value ? seasonal : undefined)),
       seasonalGuide,
       serviceCards,
@@ -632,12 +654,6 @@ export default defineComponent({
       goToReview
     };
   },
-  methods: {
-    // Method to navigate to price list page
-    goToPriceList() {
-      this.$router.push('/pris');
-    }
-  }
 });
 </script>
 <style>

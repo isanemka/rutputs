@@ -107,7 +107,7 @@ export function isSeasonActive(season: Pick<SeasonalHighlight, 'from' | 'to'>, i
 }
 
 interface SiteSeoContent {
-  home: SeoPage & { seasonal?: SeasonalHighlight };
+  home: SeoPage & { seasonal?: SeasonalHighlight; featuredAreas?: string[] };
   company: SeoPage;
   price: SeoPage;
   privacy: SeoPage;

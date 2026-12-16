@@ -13,11 +13,14 @@ const companyPriceAnswer = companyPrice
 
 const siteSeoContent = {
   home: {
-    updatedAt: '2026-12-01',
+    updatedAt: '2026-12-16',
     title: 'Fönsterputs Stockholm – från 499 kr med RUT-avdrag | Rutputs',
     description:
       'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
     bodyTitle: 'Fönsterputs i Stockholm',
+    // Area pages linked with descriptive anchor text ("Fönsterputs i Bromma")
+    // from the home page's area section: the ones with the most searches.
+    featuredAreas: ['jarfalla', 'bromma', 'nacka', 'solna', 'kungsholmen', 'taby', 'lidingo', 'danderyd', 'sundbyberg', 'ostermalm'],
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
     // Seasonal highlight on the home page, shown between the month-day

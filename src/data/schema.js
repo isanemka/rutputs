@@ -43,6 +43,7 @@ function businessCore() {
     email: business.email,
     priceRange: business.priceRange,
     openingHours: business.openingHours,
+    openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', ...business.openingHoursSpecification }],
     address: { '@type': 'PostalAddress', ...business.address },
     hasMap: business.googleBusinessUrl,
     sameAs: business.sameAs,
