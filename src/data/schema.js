@@ -43,6 +43,7 @@ function businessCore() {
     email: business.email,
     priceRange: business.priceRange,
     openingHours: business.openingHours,
+    openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', ...business.openingHoursSpecification }],
     address: { '@type': 'PostalAddress', ...business.address },
     hasMap: business.googleBusinessUrl,
     sameAs: business.sameAs,
@@ -164,6 +165,22 @@ export function priceListSchema({ name, description, path }) {
         valueAddedTaxIncluded: true,
       },
     })),
+  };
+}
+
+/** WebPage node with the date the visible content was last changed. */
+export function webPageSchema({ path, name, description, dateModified }) {
+  return {
+    '@context': CONTEXT,
+    '@type': 'WebPage',
+    '@id': `${absoluteUrl(path)}#webpage`,
+    url: absoluteUrl(path),
+    name,
+    description,
+    dateModified,
+    inLanguage: 'sv-SE',
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    about: { '@id': business.id },
   };
 }
 

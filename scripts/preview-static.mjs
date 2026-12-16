@@ -1,8 +1,9 @@
 // Serves dist/static the way Vercel does with this repo's vercel.json:
-// clean URLs (/pris → pris/index.html), no trailing slash (308 redirect) and
-// 404.html with HTTP 404 for unknown paths. Usage: npm run preview [-- port]
+// clean URLs (/pris → pris/index.html), no trailing slash (308 redirect), the
+// fixed-path redirects in vercel.json and 404.html with HTTP 404 for unknown
+// paths. Usage: npm run preview [-- port]
 
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
@@ -23,6 +24,14 @@ const TYPES = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
+
+// Only fixed paths are supported; vercel.json uses no patterns in redirects.
+const redirects = new Map(
+  (JSON.parse(readFileSync(path.resolve('vercel.json'), 'utf8')).redirects || []).map((r) => [
+    r.source,
+    { location: r.destination, status: r.statusCode || (r.permanent === false ? 307 : 308) },
+  ]),
+);
 
 const isFile = (file) => existsSync(file) && statSync(file).isFile();
 
@@ -64,6 +73,13 @@ createServer((req, res) => {
   // characters (e.g. a newline from %0A) that are invalid in a header.
   if (pathname.length > 1 && pathname.endsWith('/')) {
     res.writeHead(308, { Location: pathname.replace(/\/+$/, '') + search });
+    res.end();
+    return;
+  }
+
+  const redirect = redirects.get(pathname);
+  if (redirect) {
+    res.writeHead(redirect.status, { Location: redirect.location + search });
     res.end();
     return;
   }

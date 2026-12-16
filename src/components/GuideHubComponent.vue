@@ -10,8 +10,11 @@
       <section class="hero-shell">
         <div class="hero-shell__content">
           <span class="hero-kicker">Guider &amp; tips</span>
-          <h1 class="hero-title">Allt om fönsterputs</h1>
-          <p class="hero-lead">Råd, prisinfo och praktiska guider om fönsterputs i Stockholm — skrivna utifrån verkliga jobb hos kunder.</p>
+          <h1 class="hero-title">Guider om fönsterputs i Stockholm</h1>
+          <p class="hero-lead">
+            Här svarar vi på det kunder oftast frågar innan de bokar: vad fönsterputs kostar, hur rutavdraget dras på
+            fakturan, hur ofta fönstren behöver putsas och hur du sköter inglasade balkonger och fönster mellan putsningarna.
+          </p>
         </div>
       </section>
 

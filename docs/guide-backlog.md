@@ -18,7 +18,9 @@ har en föreslagen slug och målssökfras. Bocka av när guiden är publicerad.
 
 ## Pris & ekonomi
 
-- [ ] **Vad kostar fönsterputsning i Stockholm?** — `vad-kostar-fonsterputsning-stockholm` — _"vad kostar fönsterputsning"_
+- [ ] **Vad kostar fönsterputs? Pris per timme, fönster och ruta** — `vad-kostar-fonsterputs` — _"fönsterputs pris per timme"_ (utkast i `docs/guide-drafts/`)
+- [ ] **Fönsterputs på abonnemang – så fungerar det och vad det kostar** — `fonsterputs-abonnemang` — _"fönsterputs abonnemang"_ (utkast i `docs/guide-drafts/`)
+- [ ] **Fönsterputs för företag – pris och upplägg** — `fonsterputs-foretag-pris` — _"fönsterputs företag pris"_ (utkast i `docs/guide-drafts/`)
 - [ ] **RUT-avdrag: vem får använda det och hur mycket?** — `rut-avdrag-vem-far-anvanda` — _"rut avdrag vem får använda"_
 
 ## Skötsel & tips
@@ -50,6 +52,6 @@ har en föreslagen slug och målssökfras. Bocka av när guiden är publicerad.
 ## Redan publicerade (skriv inte dubbletter)
 
 - `hur-ofta-ska-man-putsa-fonster`
-- `rut-avdrag-fonsterputs-2026`
+- `rut-avdrag-fonsterputs`
 - `hur-tvattar-man-inglasade-balkonger`
 - `fonsterputs-infor-jul-och-vinter`

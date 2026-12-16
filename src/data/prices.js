@@ -42,3 +42,40 @@ export const formatRange = (min, max) => `${formatAmount(min)}${DASH}${formatAmo
 export const formatLabel = (label) => label.replace(/(\d)–(\d) rok/, `$1${DASH}$2\u00a0rok`);
 
 export const getPriceRow = (id) => priceRows.find((row) => row.id === id);
+
+// Prices that are not published yet. While a value is null the price page and
+// its FAQ explain how the price is set instead of showing a figure, so nothing
+// made up ends up on the site.
+//
+// TODO(Anton): typical price per window after RUT, if you want to publish one.
+//   Shape: { min: <kr>, max: <kr> } – what one ordinary window (one sash,
+//   outside + inside) usually costs after RUT, incl. VAT.
+/** @type {{ min: number, max: number } | null} */
+export const pricePerWindow = null;
+
+// TODO(Anton): price model for companies (no RUT deduction).
+//   Shape: { from: <kr>, vatIncluded: <true|false> } – the lowest price per
+//   visit for an office or shop window job.
+/** @type {{ from: number, vatIncluded: boolean } | null} */
+export const companyPrice = null;
+
+const MONTHS = [
+  'januari',
+  'februari',
+  'mars',
+  'april',
+  'maj',
+  'juni',
+  'juli',
+  'augusti',
+  'september',
+  'oktober',
+  'november',
+  'december',
+];
+
+/** "2026-12-16" → "16 december 2026", the same on the server and in the browser. */
+export const formatDateSv = (isoDate) => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+};

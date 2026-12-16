@@ -29,12 +29,15 @@
 
       <section class="editorial-panel price-table-panel">
         <span class="section-kicker">Prislista</span>
-        <h2 class="section-title">Priser för fönsterputs i Stockholm 2026</h2>
+        <h2 class="section-title">Priser för fönsterputs i Stockholm {{ priceYear }}</h2>
         <p class="section-text">
           Tabellen visar vad fönsterputs brukar kosta för olika bostäder, med och utan RUT-avdrag. Det exakta
           priset för just ditt hem får du i offerten, när vi vet hur många fönster det gäller och vad som ska putsas.
         </p>
         <PriceTable />
+        <p class="price-updated">
+          Priserna senast uppdaterade <time :datetime="priceUpdatedAt">{{ priceUpdatedLabel }}</time>.
+        </p>
       </section>
 
       <section class="section-grid section-grid--two">
@@ -87,7 +90,7 @@
             RUT-avdraget räcker till 75 000 kr per person och år, så länge du har betalat tillräckligt med skatt.
           </p>
           <p class="section-text">
-            <router-link to="/guide/rut-avdrag-fonsterputs-2026" class="text-accent text-weight-bold">
+            <router-link to="/guide/rut-avdrag-fonsterputs" class="text-accent text-weight-bold">
               Så fungerar rutavdraget för fönsterputs
             </router-link>
           </p>
@@ -105,6 +108,88 @@
             Därför räknar vi på antal fönster och vad som ska putsas – samma fönster kostar lika mycket varje gång.
           </p>
         </div>
+      </section>
+
+      <section class="section-grid section-grid--two">
+        <div class="editorial-panel editorial-panel--solid">
+          <span class="section-kicker">Per fönster</span>
+          <h2 class="section-title">Pris per fönster och per ruta</h2>
+          <p v-if="pricePerWindow" class="section-text">
+            Ett vanligt fönster kostar oftast {{ formatRange(pricePerWindow.min, pricePerWindow.max) }} efter
+            RUT-avdrag, utsida och insida. Spröjs, innerbågar och fönster som är svåra att nå kostar mer.
+          </p>
+          <p v-else class="section-text">
+            Vi har inget styckpris per fönster eller per ruta i prislistan. Ett spröjsat fönster med innerbåge kan ta
+            flera gånger längre tid än ett vanligt tvåglasfönster, så ett och samma styckpris skulle bli fel för de
+            flesta. I offerten räknar vi i stället på just dina fönster och ger ett fast totalpris.
+          </p>
+          <p class="section-text">
+            När du fyller i formuläret räknar du fönsterbågarna, alltså de delar som öppnas var för sig. Ett spröjsat
+            fönster har många små rutor men räknas som ett fönster – spröjsen anger du med en egen kryssruta, så tas
+            den extra tiden med i priset. Kopplade fönster med innerbåge har fyra glassidor om du vill ha putsat
+            mellan glasen.
+          </p>
+        </div>
+
+        <div class="editorial-panel editorial-panel--solid">
+          <span class="section-kicker">Företag</span>
+          <h2 class="section-title">Pris för företag</h2>
+          <p v-if="companyPrice" class="section-text">
+            Fönsterputs för företag kostar från {{ formatAmount(companyPrice.from) }}&nbsp;kr per tillfälle
+            {{ companyPrice.vatIncluded ? 'inklusive' : 'exklusive' }} moms.
+          </p>
+          <p class="section-text">
+            RUT-avdrag gäller bara privatpersoner, så företag får en offert utan avdrag. Priset för kontor, butiker
+            och lokaler beror på antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta
+            ni vill ha putsat.
+          </p>
+          <p class="section-text">
+            Många företag väljer ett fast intervall, till exempel varje månad för skyltfönster och vår och höst för
+            kontorsfönster. Med ett fast intervall slipper ni boka om varje gång.
+          </p>
+          <div class="hero-actions q-pt-md">
+            <q-btn outline color="primary" label="Fönsterputs för företag" to="/foretag" />
+          </div>
+        </div>
+      </section>
+
+      <section class="editorial-panel">
+        <span class="section-kicker">Billig fönsterputs</span>
+        <h2 class="section-title">Billig fönsterputs – det här ska du tänka på</h2>
+        <p class="section-text">
+          Det lägsta priset i en annons är inte alltid det du betalar till slut. Så jämför du offerter för fönsterputs
+          och håller nere kostnaden utan att tumma på resultatet:
+        </p>
+        <ul class="feature-list">
+          <li>
+            <strong>Jämför samma sak:</strong> priset efter RUT-avdrag, inklusive moms, för samma fönster och samma
+            sidor (utsida, insida, mellan glasen).
+          </li>
+          <li>
+            <strong>Fast pris i stället för timpris:</strong> med timpris vet du inte vad det blir förrän jobbet är
+            klart. Ett fast pris ändras inte om det tar längre tid.
+          </li>
+          <li>
+            <strong>Kontrollera företaget:</strong> F-skatt, försäkring och att företaget sköter RUT-ansökan hos
+            Skatteverket åt dig.
+          </li>
+          <li>
+            <strong>Spröjs och tillägg:</strong> fråga om spröjs, inglasad balkong och svåråtkomliga fönster ingår,
+            så att det inte tillkommer något på fakturan.
+          </li>
+          <li>
+            <strong>Boka med en granne:</strong> när ni bokar samma dag i samma område får ni båda rabatt.
+          </li>
+          <li>
+            <strong>Abonnemang:</strong> återkommande putsning ger
+            <router-link to="/tjanst/abonnemang-fonsterputs" class="text-accent text-weight-bold">
+              lägre pris per tillfälle med abonnemang
+            </router-link>.
+          </li>
+          <li>
+            <strong>Putsa bara det som behövs:</strong> ibland räcker utsidan, till exempel på våren efter vintern.
+          </li>
+        </ul>
       </section>
 
       <section class="editorial-panel">
@@ -493,8 +578,14 @@ import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
 import PriceTable from 'src/components/PriceTable.vue';
 import { areas } from 'src/data/areas';
+import { companyPrice, formatAmount, formatDateSv, formatRange, pricePerWindow } from 'src/data/prices';
 
 const priceFaqs = priceSeo.faq ?? [];
+// The year in the price list heading follows the last price update, so the
+// page never claims a newer year than the prices were checked for.
+const priceUpdatedAt = priceSeo.updatedAt;
+const priceYear = priceUpdatedAt.slice(0, 4);
+const priceUpdatedLabel = formatDateSv(priceUpdatedAt);
 
 type CleaningSides = 'outside' | 'both' | 'all';
 
@@ -530,6 +621,13 @@ export default defineComponent({
       quasar,
       step: ref(1),
       areas,
+      priceYear,
+      priceUpdatedAt,
+      priceUpdatedLabel,
+      pricePerWindow,
+      companyPrice,
+      formatAmount,
+      formatRange,
     }
   },
   computed: {
@@ -936,6 +1034,12 @@ export default defineComponent({
   .price-stepper-shell :deep(.q-dialog__inner > div) {
     width: min(100vw - 1rem, 420px);
   }
+}
+
+.price-updated {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
 }
 
 .price-subtitle {

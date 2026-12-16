@@ -8,6 +8,7 @@
 
 import siteSeoContent from './seo-content.js';
 import guides from './guides-content.js';
+import { MIN_PRICE } from './prices.js';
 import {
   absoluteUrl,
   areaBusinessSchema,
@@ -20,6 +21,7 @@ import {
   priceListSchema,
   serviceSchema,
   SITE_URL,
+  webPageSchema,
   websiteSchema,
 } from './schema.js';
 
@@ -47,7 +49,27 @@ const PAGE_TYPES_WITH_HERO = new Set(['home', 'area', 'service']);
 /** "i Kista", "på Östermalm". */
 export const areaLocative = (area) => `${area.prep || 'i'} ${area.name}`;
 
-export const areaTitle = (area) => `Fönsterputs ${area.name} – pris med RUT-avdrag${BRAND_SUFFIX}`;
+const TITLE_MAX = 60;
+
+/**
+ * <title> for an area page: price and benefit up front, because these pages
+ * already rank on page 1–2 but get few clicks. Picks the first variant that
+ * fits in 60 characters, shortening the brand before the selling point.
+ * An area can set titleOverride instead.
+ */
+export function areaTitle(area) {
+  if (area.titleOverride) {
+    return area.titleOverride;
+  }
+  const from = `från ${MIN_PRICE} kr`;
+  const variants = [
+    `Fönsterputs ${area.name} ${from} – fast pris efter RUT${BRAND_SUFFIX}`,
+    `Fönsterputs ${area.name} ${from} – fast pris efter RUT`,
+    `Fönsterputs ${area.name} ${from} efter RUT${BRAND_SUFFIX}`,
+    `Fönsterputs ${area.name} ${from}${BRAND_SUFFIX}`,
+  ];
+  return variants.find((title) => title.length <= TITLE_MAX) ?? variants.at(-1);
+}
 
 const withBrand = (title) => (title.endsWith(BRAND_SUFFIX.trim()) ? title : `${title}${BRAND_SUFFIX}`);
 
@@ -123,6 +145,7 @@ function buildPages() {
     priority: '0.9',
     breadcrumbs: [START, { name: 'Pris', path: '/pris' }],
     schemas: () => [
+      webPageSchema({ path: '/pris', name: price.bodyTitle, description: price.description, dateModified: price.updatedAt }),
       businessSchema(),
       priceListSchema({ name: 'Fönsterputs i Stockholm', description: price.description, path: '/pris' }),
       faqSchema(price.faq),
@@ -200,9 +223,9 @@ function buildPages() {
   pages.push({
     path: '/guide',
     type: 'guideHub',
-    title: 'Guider om fönsterputs – pris, RUT-avdrag och tips | Rutputs',
+    title: 'Fönsterputs-guider: pris, rutavdrag och skötsel | Rutputs',
     description:
-      'Praktiska guider om fönsterputs i Stockholm: RUT-avdrag, hur ofta du bör putsa fönster, inglasade balkonger och fler råd inför nästa puts.',
+      'Guider om fönsterputs i Stockholm: vad det kostar, hur rutavdraget fungerar, hur ofta du ska putsa och hur du tar hand om inglasade balkonger.',
     lastmod: latestDate(sortedGuides.map((g) => g.updatedAt || g.publishedAt)),
     changefreq: 'weekly',
     priority: '0.7',

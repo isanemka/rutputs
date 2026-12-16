@@ -17,6 +17,7 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Viksjö
 - Kallhäll
 - Veddesta
+- Barkarby
 - Upplands-Bro
 - Bromma
 - Bromsten
@@ -24,6 +25,7 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Solna
 - Bergshamra
 - Sundbyberg
+- Ursvik
 - Spånga
 - Vällingby
 - Hässelby
@@ -31,6 +33,7 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Upplands Väsby
 - Täby
 - Danderyd
+- Stocksund
 - Djursholm
 - Enebyberg
 - Lidingö
@@ -40,7 +43,14 @@ Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag
 - Norrmalm
 - Södermalm
 - Hägersten
+- Liljeholmen
+- Årsta
+- Farsta
+- Skarpnäck
 - Nacka
+- Saltsjöbaden
+- Saltsjö-Boo
+- Älta
 
 ## Priser
 - Från 499 SEK efter RUT-avdrag (50% skattereduktion)
@@ -74,13 +84,14 @@ Måndag–fredag 07:00–18:00
 - https://www.rutputs.nu/guide/fonsterputs-infor-jul-och-vinter
 - https://www.rutputs.nu/guide/hur-tvattar-man-inglasade-balkonger
 - https://www.rutputs.nu/guide/hur-ofta-ska-man-putsa-fonster
-- https://www.rutputs.nu/guide/rut-avdrag-fonsterputs-2026
+- https://www.rutputs.nu/guide/rut-avdrag-fonsterputs
 
 ## Områdessidor
 - https://www.rutputs.nu/omrade/jarfalla
 - https://www.rutputs.nu/omrade/viksjo
 - https://www.rutputs.nu/omrade/kallhall
 - https://www.rutputs.nu/omrade/veddesta
+- https://www.rutputs.nu/omrade/barkarby
 - https://www.rutputs.nu/omrade/upplands-bro
 - https://www.rutputs.nu/omrade/bromma
 - https://www.rutputs.nu/omrade/bromsten
@@ -88,6 +99,7 @@ Måndag–fredag 07:00–18:00
 - https://www.rutputs.nu/omrade/solna
 - https://www.rutputs.nu/omrade/bergshamra
 - https://www.rutputs.nu/omrade/sundbyberg
+- https://www.rutputs.nu/omrade/ursvik
 - https://www.rutputs.nu/omrade/spanga
 - https://www.rutputs.nu/omrade/vallingby
 - https://www.rutputs.nu/omrade/hasselby
@@ -95,6 +107,7 @@ Måndag–fredag 07:00–18:00
 - https://www.rutputs.nu/omrade/upplands-vasby
 - https://www.rutputs.nu/omrade/taby
 - https://www.rutputs.nu/omrade/danderyd
+- https://www.rutputs.nu/omrade/stocksund
 - https://www.rutputs.nu/omrade/djursholm
 - https://www.rutputs.nu/omrade/enebyberg
 - https://www.rutputs.nu/omrade/lidingo
@@ -104,14 +117,21 @@ Måndag–fredag 07:00–18:00
 - https://www.rutputs.nu/omrade/norrmalm
 - https://www.rutputs.nu/omrade/sodermalm
 - https://www.rutputs.nu/omrade/hagersten
+- https://www.rutputs.nu/omrade/liljeholmen
+- https://www.rutputs.nu/omrade/arsta
+- https://www.rutputs.nu/omrade/farsta
+- https://www.rutputs.nu/omrade/skarpnack
 - https://www.rutputs.nu/omrade/nacka
+- https://www.rutputs.nu/omrade/saltsjobaden
+- https://www.rutputs.nu/omrade/saltsjo-boo
+- https://www.rutputs.nu/omrade/alta
 
 ## Vanliga frågor
 ### Vad kostar fönsterputsning med RUT-avdrag?
 Fönsterputsning med RUT-avdrag börjar från 499 kr. Det exakta priset beror på antal fönster och typ av bostad. Fyll i offertformuläret så återkommer vi med en personlig offert.
 
 ### Vilka områden täcker ni?
-Vi arbetar i stora delar av Stockholm: Järfälla, Viksjö, Kallhäll, Veddesta, Upplands-Bro, Bromma, Bromsten, Kista, Solna, Bergshamra, Sundbyberg, Spånga, Vällingby, Hässelby, Sollentuna, Upplands Väsby, Täby, Danderyd, Djursholm, Enebyberg, Lidingö, Östermalm, Djurgården, Kungsholmen, Norrmalm, Södermalm, Hägersten, Nacka. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.
+Vi arbetar i stora delar av Stockholm: Järfälla, Viksjö, Kallhäll, Veddesta, Barkarby, Upplands-Bro, Bromma, Bromsten, Kista, Solna, Bergshamra, Sundbyberg, Ursvik, Spånga, Vällingby, Hässelby, Sollentuna, Upplands Väsby, Täby, Danderyd, Stocksund, Djursholm, Enebyberg, Lidingö, Östermalm, Djurgården, Kungsholmen, Norrmalm, Södermalm, Hägersten, Liljeholmen, Årsta, Farsta, Skarpnäck, Nacka, Saltsjöbaden, Saltsjö-Boo, Älta. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.
 
 ### Hur bokar jag fönsterputsning?
 Fyll i offertformuläret så återkommer vi med en personlig offert. Vi kontaktar dig sedan för att boka en tid som passar.

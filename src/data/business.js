@@ -13,8 +13,14 @@ const business = {
   phoneDisplay: '0734-64 46 04',
   email: 'kontakt@rutputs.nu',
   priceRange: 'från 499 SEK',
-  // Keep in sync with the Google Business Profile (Mon–Fri 07–18).
+  // Keep in sync with the Google Business Profile (Mon–Fri 07–18). The same
+  // hours twice: the short schema.org text form and the structured form.
   openingHours: 'Mo-Fr 07:00-18:00',
+  openingHoursSpecification: {
+    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    opens: '07:00',
+    closes: '18:00',
+  },
   slogan: 'Rena fönster. Tydligt pris. Snabb bokning.',
   description:
     'Professionell fönsterputsning i Stockholm för privatpersoner och företag. Från 499 kr efter RUT-avdrag. Fönsterputsare i hela Stockholmsområdet.',
