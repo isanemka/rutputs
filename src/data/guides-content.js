@@ -84,8 +84,8 @@ const guides = [
     'h1': 'RUT-avdrag för fönsterputs och fönsterputsning 2026',
     'intro': 'Fönsterputsning är en av tjänsterna som omfattas av RUT-avdraget – eller rutavdraget, som det också skrivs. Du som privatperson betalar halva priset direkt på fakturan, och vi sköter all administration mot Skatteverket.',
     'publishedAt': '2026-05-21',
-    'updatedAt': '2026-10-31',
-    'readingTimeMin': 6,
+    'updatedAt': '2026-12-16',
+    'readingTimeMin': 7,
     'author': 'Rutputs',
     'tags': [
       'ekonomi',
@@ -93,6 +93,10 @@ const guides = [
     ],
     'category': 'guide',
     'sections': [
+      {
+        'heading': 'Rutavdrag för fönsterputs – kort svar',
+        'html': '<p><strong>Ja, fönsterputs och fönsterputsning ger rutavdrag.</strong> Som privatperson betalar du halva arbetskostnaden, och avdraget dras direkt på fakturan – du behöver inte ansöka själv. Det gäller fönster i villa, radhus, bostadsrätt, hyresrätt och fritidshus, både utsida, insida och mellan glasen.</p>\n<p>Exempel: kostar fönsterputsen 1 400 kr inklusive moms betalar du 700 kr, och resten begär vi från Skatteverket. Hos oss är hela priset arbete, så rutavdraget gäller hela beloppet.</p>'
+      },
       {
         'heading': 'Vad är RUT-avdrag?',
         'html': '<p>RUT står för <strong>Rengöring, Underhåll och Tvätt</strong> och är en skattereduktion för hushållsnära tjänster i hemmet. Fönsterputsning är en av de tjänster som omfattas. Du får tillbaka 50 % av arbetskostnaden direkt på fakturan — du behöver alltså inte ansöka själv eller vänta på återbetalning.</p>'
@@ -111,7 +115,7 @@ const guides = [
       },
       {
         'heading': 'Så går det till hos oss',
-        'html': '<ol>\n<li><strong>Du begär offert</strong> via <a href="/pris">formuläret på prissidan</a> och anger ditt personnummer (krävs för RUT-administrationen).</li>\n<li><strong>Vi utför jobbet</strong> och fakturerar dig direkt med RUT-avdraget redan avdraget — du betalar alltså bara 50 %.</li>\n<li><strong>Vi ansöker hos Skatteverket</strong> om resterande del. Det är ingenting du behöver göra själv.</li>\n<li><strong>Du redovisar inget extra i deklarationen</strong> — det syns automatiskt i din förtryckta deklaration året efter.</li>\n</ol>'
+        'html': '<ol>\n<li><strong>Du begär offert</strong> via <a href="/pris">formuläret på prissidan</a>. Innan vi fakturerar behöver vi ditt personnummer, eftersom det krävs för att begära rutavdraget hos Skatteverket.</li>\n<li><strong>Vi utför jobbet</strong> och fakturerar dig direkt med RUT-avdraget redan avdraget — du betalar alltså bara 50 %.</li>\n<li><strong>Vi ansöker hos Skatteverket</strong> om resterande del. Det är ingenting du behöver göra själv.</li>\n<li><strong>Du redovisar inget extra i deklarationen</strong> — det syns automatiskt i din förtryckta deklaration året efter.</li>\n</ol>'
       },
       {
         'heading': 'Specialfall: villa, lägenhet och BRF',
@@ -129,7 +133,7 @@ const guides = [
       },
       {
         'question': 'Måste jag ansöka om RUT-avdraget själv?',
-        'answer': 'Nej — vi som utförare drar av RUT direkt på fakturan och ansöker hos Skatteverket. Du behöver bara uppge ditt personnummer när du beställer.',
+        'answer': 'Nej — vi som utförare drar av RUT direkt på fakturan och ansöker hos Skatteverket. Du behöver bara uppge ditt personnummer när du bokar.',
         'linkLabel': 'Begär offert',
         'linkTo': '/pris'
       },
@@ -150,6 +154,16 @@ const guides = [
       {
         'question': 'Räknas resor och material in i RUT-avdraget?',
         'answer': 'Nej, bara arbetskostnaden omfattas av RUT. Hos Rutputs ingår material i priset och hela beloppet är arbete, så du betalar alltid halva priset.'
+      },
+      {
+        'question': 'Får man rutavdrag för fönsterputsning?',
+        'answer': 'Ja, fönsterputsning är en hushållsnära tjänst som ger rutavdrag. Du betalar halva arbetskostnaden och avdraget dras direkt på fakturan från företaget som putsar.',
+        'linkLabel': 'Se priser efter rutavdrag',
+        'linkTo': '/pris'
+      },
+      {
+        'question': 'Hur räknar man ut rutavdraget för fönsterputs?',
+        'answer': 'Rutavdraget är hälften av arbetskostnaden inklusive moms. Kostar fönsterputsen 1 400 kr och allt är arbete betalar du 700 kr. Ingår material eller resor i priset hos ett annat företag räknas de bort först.'
       },
       {
         'question': 'Är rutavdrag och RUT-avdrag samma sak?',

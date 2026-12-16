@@ -223,9 +223,9 @@ function buildPages() {
   pages.push({
     path: '/guide',
     type: 'guideHub',
-    title: 'Guider om fönsterputs – pris, RUT-avdrag och tips | Rutputs',
+    title: 'Fönsterputs-guider: pris, rutavdrag och skötsel | Rutputs',
     description:
-      'Praktiska guider om fönsterputs i Stockholm: RUT-avdrag, hur ofta du bör putsa fönster, inglasade balkonger och fler råd inför nästa puts.',
+      'Guider om fönsterputs i Stockholm: vad det kostar, hur rutavdraget fungerar, hur ofta du ska putsa och hur du tar hand om inglasade balkonger.',
     lastmod: latestDate(sortedGuides.map((g) => g.updatedAt || g.publishedAt)),
     changefreq: 'weekly',
     priority: '0.7',
