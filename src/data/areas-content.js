@@ -34,6 +34,8 @@ const NEW_AREAS_ADDED = '2026-12-01';
 // Areas that already rank on page 1–2 got new meta descriptions (fixed price,
 // RUT on the invoice, a call to action) after the December 2026 GSC review.
 const SNIPPETS_UPDATED = '2026-12-16';
+// Areas with search demand but no page of their own in GSC (December 2026).
+const GSC_AREAS_ADDED = '2026-12-16';
 
 const areas = [
   {
@@ -58,7 +60,7 @@ const areas = [
     ],
     districts: [
       { name: 'Jakobsberg', text: 'Lägenheter och radhus runt centrum och pendeltågsstationen, ofta med inglasade balkonger.' },
-      { name: 'Barkarby', text: 'Nya flerbostadshus i Barkarbystaden med stora glaspartier, där byggdamm gör att fönstren behöver putsas oftare.' },
+      { name: 'Barkarby', slug: 'barkarby', text: 'Nya flerbostadshus i Barkarbystaden med stora glaspartier, där byggdamm gör att fönstren behöver putsas oftare.' },
       { name: 'Skälby', text: 'Villakvarter och radhus med trädgårdar, ofta med spröjs och altanpartier.' },
       { name: 'Viksjö', slug: 'viksjo', text: 'Radhus, kedjehus och villor från 1970-talet med mycket grönska nära Görväln.' },
       { name: 'Kallhäll', slug: 'kallhall', text: 'Villor och radhus mot Mälaren och Stäket, och lägenheter nära pendeltåget.' },
@@ -82,6 +84,7 @@ const areas = [
       'rut-avdrag-fonsterputs-2026',
     ],
     nearbyAreas: [
+      { name: 'Barkarby', slug: 'barkarby' },
       { name: 'Viksjö', slug: 'viksjo' },
       { name: 'Kallhäll', slug: 'kallhall' },
       { name: 'Veddesta', slug: 'veddesta' },
@@ -105,6 +108,7 @@ const areas = [
         answer:
           'Hela kommunen – Jakobsberg, Barkarby, Skälby, Viksjö, Kallhäll, Stäket och Veddesta. Våra fönsterputsare finns i hela Stockholmsområdet, även i Järfälla.',
         links: [
+          { label: 'Fönsterputs i Barkarby', to: '/omrade/barkarby' },
           { label: 'Fönsterputs i Viksjö', to: '/omrade/viksjo' },
           { label: 'Fönsterputs i Kallhäll', to: '/omrade/kallhall' },
           { label: 'Fönsterputs i Veddesta', to: '/omrade/veddesta' },
@@ -296,6 +300,7 @@ const areas = [
     company: true,
     guides: ['rut-avdrag-fonsterputs-2026', 'hur-tvattar-man-inglasade-balkonger'],
     nearbyAreas: [
+      { name: 'Barkarby', slug: 'barkarby' },
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Viksjö', slug: 'viksjo' },
       { name: 'Kallhäll', slug: 'kallhall' },
@@ -330,6 +335,73 @@ const areas = [
         question: 'Kan ni putsa höga glaspartier på lokaler?',
         answer:
           'Vi putsar glaspartier som går att nå säkert från marken eller med stege. Berätta hur höga fönstren är i förfrågan, så återkommer vi med hur vi kan lösa det.',
+      },
+    ],
+  },
+  {
+    slug: 'barkarby',
+    name: 'Barkarby',
+    parent: 'jarfalla',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Barkarby till fast pris från 499 kr – RUT dras direkt på fakturan. Nya lägenheter i Barkarbystaden och butikslokaler. Begär offert.',
+    content:
+      'I Barkarby växer Barkarbystaden fram på det gamla flygfältet, med nya flerbostadshus, skolor och parker. Vi putsar fönster i lägenheter, radhus och lokaler i hela Barkarby, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'De flesta som bor i Barkarby bor i nybyggda flerbostadshus i Barkarbystaden. Husen har stora fönsterpartier, ofta fönster från golv till tak, balkongdörrar och inglasade balkonger. Moderna fönster går oftast att vända inåt, så vi kan putsa utsidan inifrån även högt upp.',
+      'Vid Barkarby handelsplats och i Veddesta finns butiker, kontor och verksamhetslokaler med stora skyltfönster och entréer, som vi putsar åt företag med eller utan fast intervall.',
+      'Eftersom det fortfarande byggs i området lägger sig byggdamm och vägdamm snabbt på rutorna. Det märks mest på fönster och balkongglas som vetter mot gator och byggarbetsplatser.',
+    ],
+    districts: [
+      { name: 'Barkarbystaden', text: 'Nya flerbostadshus på det gamla flygfältet, med stora glaspartier och inglasade balkonger.' },
+      { name: 'Barkarby station', text: 'Lägenheter nära pendeltåget, där fönster mot spåren och vägarna blir dammiga snabbare.' },
+      { name: 'Barkarby handelsplats', text: 'Butiker och lokaler med skyltfönster och entréer som behöver putsas regelbundet.' },
+      { name: 'Veddesta', slug: 'veddesta', text: 'Verksamhetsområdet intill, med kontor, lager och butiker.' },
+    ],
+    tips: [
+      'Har du flyttat in i en nybyggd lägenhet kan det löna sig att vänta med en grundlig putsning tills byggarbetena närmast ditt hus är klara. Annars kan en enklare putsning av utsidan räcka tills dammet har lagt sig.',
+      'Inglasade balkonger tar längre tid än vanliga fönster eftersom varje glasparti ska putsas på båda sidor. Ange i förfrågan att du har inglasad balkong, så kommer det med i priset från början.',
+      'I nya bostadsrättsföreningar vill ofta många ha rena fönster samtidigt. När du och en granne bokar samma dag får ni båda rabatt, och vi kan putsa flera lägenheter i samma hus under ett besök.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok i Barkarbystaden kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Inglasad balkong och fönster från golv till tak syns i offerten. Ett radhus kostar oftast 799–2 199 kr.',
+    services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
+    company: true,
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Järfälla', slug: 'jarfalla' },
+      { name: 'Veddesta', slug: 'veddesta' },
+      { name: 'Viksjö', slug: 'viksjo' },
+      { name: 'Spånga', slug: 'spanga' },
+      { name: 'Kista', slug: 'kista' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Barkarby?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Du får ett fast pris i offerten utifrån antal fönster, inglasad balkong och vilka sidor som ska putsas.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni fönster från golv till tak i Barkarbystaden?',
+        answer:
+          'Ja. Stora fönsterpartier som går att öppna eller vända inåt putsar vi på både in- och utsida. Fasta partier som bara nås utifrån högt upp kan vi inte putsa på utsidan – skriv om du har sådana, så säger vi direkt vad som går.',
+      },
+      {
+        question: 'Kan ni putsa den inglasade balkongen?',
+        answer:
+          'Ja, vi putsar balkongglasen på båda sidor så långt partierna går att öppna. Ange i förfrågan att du har inglasad balkong.',
+        linkLabel: 'Så tvättar man inglasade balkonger',
+        linkTo: '/guide/hur-tvattar-man-inglasade-balkonger',
+      },
+      {
+        question: 'Putsar ni skyltfönster åt butiker i Barkarby?',
+        answer:
+          'Ja, vi putsar skyltfönster, entréer och kontorsfönster åt företag, enstaka gånger eller med ett fast intervall. RUT-avdrag gäller inte för företag.',
+        linkLabel: 'Fönsterputs för företag',
+        linkTo: '/foretag',
       },
     ],
   },
@@ -547,6 +619,7 @@ const areas = [
     company: true,
     guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026', 'hur-ofta-ska-man-putsa-fonster'],
     nearbyAreas: [
+      { name: 'Ursvik', slug: 'ursvik' },
       { name: 'Sollentuna', slug: 'sollentuna' },
       { name: 'Spånga', slug: 'spanga' },
       { name: 'Sundbyberg', slug: 'sundbyberg' },
@@ -671,6 +744,7 @@ const areas = [
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
     guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster'],
     nearbyAreas: [
+      { name: 'Stocksund', slug: 'stocksund' },
       { name: 'Solna', slug: 'solna' },
       { name: 'Danderyd', slug: 'danderyd' },
       { name: 'Djursholm', slug: 'djursholm' },
@@ -718,7 +792,7 @@ const areas = [
     districts: [
       { name: 'Duvbo', text: 'Villaområde med äldre hus, spröjsade fönster och trädgårdar.' },
       { name: 'Lilla Alby', text: 'Villor och mindre flerbostadshus i lugna kvarter.' },
-      { name: 'Ursvik', text: 'Nya bostadskvarter med stora fönster och glasbalkonger.' },
+      { name: 'Ursvik', slug: 'ursvik', text: 'Nya bostadskvarter med stora fönster och glasbalkonger.' },
       { name: 'Rissne', text: 'Större flerbostadshus med balkonger, nära tunnelbanan.' },
     ],
     tips: [
@@ -732,6 +806,7 @@ const areas = [
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
     guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Ursvik', slug: 'ursvik' },
       { name: 'Solna', slug: 'solna' },
       { name: 'Bromma', slug: 'bromma' },
       { name: 'Kista', slug: 'kista' },
@@ -761,6 +836,72 @@ const areas = [
         question: 'Putsar ni fönster i nybyggda Ursvik?',
         answer:
           'Ja. Nya hus har ofta stora fönster och glasbalkonger som samlar byggdamm de första åren. Vi putsar insida, utsida och balkongglas.',
+      },
+    ],
+  },
+  {
+    slug: 'ursvik',
+    name: 'Ursvik',
+    parent: 'sundbyberg',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Ursvik från 499 kr – fast pris och RUT dragen direkt på fakturan. Nya lägenheter och radhus nära Rissne och Kista. Begär en gratis offert.',
+    content:
+      'Ursvik i norra Sundbyberg är en ny stadsdel som har byggts ut sedan 2000-talet, med flerbostadshus, radhus och naturen nära inpå. Vi putsar fönster i lägenheter och radhus i hela Ursvik, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Bebyggelsen i Ursvik är ny. De flesta bor i flerbostadshus med stora fönster, balkongdörrar och ofta inglasade balkonger, men det finns också radhus med fönster i två plan och uteplatser mot gården.',
+      'Moderna fönster går oftast att vända inåt, så vi putsar utsidan inifrån även på de högre våningarna. Radhusens fönster på övervåningen som inte går att vända putsar vi från stege.',
+      'Ursvik ligger mellan Kista, Rissne och Hallonbergen, och delar av stadsdelen byggs fortfarande. Det betyder mer byggdamm på rutorna än i äldre områden, särskilt på fönster som vetter mot pågående byggen.',
+    ],
+    districts: [
+      { name: 'Ursvik', text: 'Nya flerbostadshus och radhus med stora fönster och inglasade balkonger.' },
+      { name: 'Rissne', text: 'Större flerbostadshus med balkonger, några minuter bort.' },
+      { name: 'Hallonbergen', text: 'Lägenheter i flerbostadshus nära tunnelbanan.' },
+    ],
+    tips: [
+      'I en stadsdel som fortfarande byggs kommer dammet tillbaka snabbt. Många väljer därför att putsa utsidan lite oftare det första året och göra en grundlig putsning av alla sidor när byggena närmast huset är klara.',
+      'Radhusen i Ursvik har ofta likadana fönster i hela längan, så det är lätt att ge ett tydligt pris. Bokar du samma dag som en granne får ni båda rabatt.',
+      'Skriv våning, om fönstren går att vända inåt och om du har inglasad balkong i förfrågan, så blir offerten rätt från början.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok i Ursvik kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus kostar oftast 799–2 199 kr beroende på antal fönster.',
+    services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Sundbyberg', slug: 'sundbyberg' },
+      { name: 'Kista', slug: 'kista' },
+      { name: 'Spånga', slug: 'spanga' },
+      { name: 'Solna', slug: 'solna' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Ursvik?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus kostar oftast 799–2 199 kr. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni radhus i Ursvik?',
+        answer:
+          'Ja, vi putsar alla fönster i radhuset, även på övervåningen och altandörrar mot gården. Vill du ha putsat vår och höst utan att boka om varje gång kan du ha abonnemang.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
+      },
+      {
+        question: 'Hur ofta behöver man putsa fönster i ett nybyggt område?',
+        answer:
+          'Så länge det byggs runt huset blir fönstren dammiga snabbare. Många putsar utsidan oftare det första året och går sedan över till vår och höst.',
+        linkLabel: 'Hur ofta ska man putsa fönster?',
+        linkTo: '/guide/hur-ofta-ska-man-putsa-fonster',
+      },
+      {
+        question: 'Putsar ni även i resten av Sundbyberg?',
+        answer:
+          'Ja, vi putsar fönster i hela Sundbyberg – centrum, Duvbo, Lilla Alby, Rissne och Hallonbergen – och i grannområdena Kista och Solna.',
+        linkLabel: 'Fönsterputs i Sundbyberg',
+        linkTo: '/omrade/sundbyberg',
       },
     ],
   },
@@ -861,6 +1002,13 @@ const areas = [
       { name: 'Bromsten', slug: 'bromsten' },
     ],
     faq: [
+      {
+        question: 'Putsar ni fönster i Råcksta?',
+        answer:
+          'Ja, Råcksta ligger i Vällingby och vi putsar fönster i både flerbostadshusen och radhusen där. En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och ett radhus 799–2 199 kr.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
       {
         question: 'Vad kostar fönsterputs i Vällingby?',
         answer:
@@ -1153,7 +1301,7 @@ const areas = [
       'Kring Mörby centrum och Danderyds sjukhus finns flerbostadshus med lägenheter. Där putsar vi lägenhetsfönster och balkonger till samma fasta priser som i övriga Stockholm.',
     ],
     districts: [
-      { name: 'Stocksund', text: 'Villor nära Stocksundet och Edsviken, ofta med fönster mot vattnet.' },
+      { name: 'Stocksund', slug: 'stocksund', text: 'Villor nära Stocksundet och Edsviken, ofta med fönster mot vattnet.' },
       { name: 'Mörby', text: 'Lägenheter kring Mörby centrum och tunnelbanan.' },
       { name: 'Svalnäs', text: 'Villor med stora trädgårdar och många fönster.' },
       { name: 'Kevinge', text: 'Villor och radhus i lugna kvarter nära Edsviken.' },
@@ -1169,6 +1317,7 @@ const areas = [
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
     guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Stocksund', slug: 'stocksund' },
       { name: 'Djursholm', slug: 'djursholm' },
       { name: 'Enebyberg', slug: 'enebyberg' },
       { name: 'Täby', slug: 'taby' },
@@ -1204,6 +1353,69 @@ const areas = [
     ],
   },
   {
+    slug: 'stocksund',
+    name: 'Stocksund',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Stocksund till fast pris från 499 kr, RUT dras direkt på fakturan. Villor vid Edsviken och Stocksundet med spröjs och verandor. Begär offert.',
+    content:
+      'Stocksund i Danderyds kommun är ett villasamhälle mellan Stocksundet och Edsviken, med äldre villor i stora trädgårdar och många fönster mot vattnet. Vi putsar fönster i villor, radhus och lägenheter i hela Stocksund, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Stocksund växte fram som villasamhälle kring förra sekelskiftet, och många hus är stora villor med verandor, burspråk, spröjsade fönster och kopplade fönster med innerbågar. Det är fönster som tar tid att putsa ordentligt, men det är också där skillnaden syns mest.',
+      'Bland de äldre husen finns villor från senare delen av 1900-talet och nyare hus med stora glaspartier mot sjön. Närmare Roslagsbanan och Mörby finns även radhus och lägenheter.',
+      'Hus som ligger nära Edsviken och Stocksundet har ofta fönster i flera plan och i sluttning, där vissa fönster sitter högt på utsidan. Sådana fönster putsar vi inifrån om de går att öppna, annars från stege där det går säkert.',
+    ],
+    districts: [
+      { name: 'Edsviken', text: 'Villor i sluttningen ner mot sjön, ofta med stora fönster och glasverandor mot vattnet.' },
+      { name: 'Stocksundet', text: 'Äldre villor nära sundet och bron mot Bergshamra, med spröjs och kopplade fönster.' },
+    ],
+    tips: [
+      'Fönster mot vattnet får mer vind och vattenfläckar, och i villor med stora trädgårdar lägger sig pollen och löv på rutorna. Många i Stocksund putsar därför både vår och höst, och vissa även en gång på sommaren.',
+      'Har huset spröjsade fönster eller innerbågar, nämn det i förfrågan och välj ”Utsida + insida + mellan” om du vill ha putsat mellan glasen. Då blir priset rätt från början.',
+      'Med ett abonnemang lägger vi upp fasta tillfällen så att du slipper boka om varje gång, och du får lägre pris per tillfälle.',
+    ],
+    priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
+    priceNote:
+      'En villa i Stocksund kostar oftast 799–2 199 kr efter RUT-avdrag. Stora villor med många spröjsade fönster och innerbågar kan hamna över spannet – du får alltid ett fast pris i offerten. En lägenhet kostar från 499 kr.',
+    services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    nearbyAreas: [
+      { name: 'Danderyd', slug: 'danderyd' },
+      { name: 'Djursholm', slug: 'djursholm' },
+      { name: 'Bergshamra', slug: 'bergshamra' },
+      { name: 'Enebyberg', slug: 'enebyberg' },
+      { name: 'Täby', slug: 'taby' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs för en villa i Stocksund?',
+        answer:
+          'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Antal fönster, spröjs och om du vill ha putsat mellan glasen avgör var i spannet du hamnar, och stora villor kan kosta mer.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+      {
+        question: 'Putsar ni spröjsade och kopplade fönster i äldre villor?',
+        answer:
+          'Ja. Vi putsar runt varje ruta och öppnar innerbågen så att alla fyra glassidorna blir rena. Spröjsen tas med i offerten, så du vet priset innan vi kommer.',
+      },
+      {
+        question: 'Kan ni putsa glasverandor och stora fönster mot sjön?',
+        answer:
+          'Ja, glasverandor och stora fönsterpartier putsar vi på både in- och utsida så långt de går att nå säkert. Berätta om dem i förfrågan så tar vi med rätt utrustning.',
+      },
+      {
+        question: 'Putsar ni även i resten av Danderyd?',
+        answer:
+          'Ja, vi putsar fönster i hela Danderyds kommun – även i Djursholm, Enebyberg, Mörby och Kevinge.',
+        links: [
+          { label: 'Fönsterputs i Danderyd', to: '/omrade/danderyd' },
+          { label: 'Fönsterputs i Djursholm', to: '/omrade/djursholm' },
+        ],
+      },
+    ],
+  },
+  {
     slug: 'djursholm',
     name: 'Djursholm',
     updatedAt: UPDATED,
@@ -1231,6 +1443,7 @@ const areas = [
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
     guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Stocksund', slug: 'stocksund' },
       { name: 'Danderyd', slug: 'danderyd' },
       { name: 'Enebyberg', slug: 'enebyberg' },
       { name: 'Täby', slug: 'taby' },
@@ -1673,6 +1886,8 @@ const areas = [
     company: true,
     guides: ['hur-tvattar-man-inglasade-balkonger', 'fonsterputs-infor-jul-och-vinter', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Årsta', slug: 'arsta' },
+      { name: 'Skarpnäck', slug: 'skarpnack' },
       { name: 'Hägersten', slug: 'hagersten' },
       { name: 'Kungsholmen', slug: 'kungsholmen' },
       { name: 'Norrmalm', slug: 'norrmalm' },
@@ -1727,7 +1942,7 @@ const areas = [
     ],
     districts: [
       { name: 'Midsommarkransen', text: 'Lamellhus med kopplade fönster och balkonger mot gården.' },
-      { name: 'Liljeholmen', text: 'Nya höghus vid Liljeholmskajen med stora glaspartier och inglasade balkonger.' },
+      { name: 'Liljeholmen', slug: 'liljeholmen', text: 'Nya höghus vid Liljeholmskajen med stora glaspartier och inglasade balkonger.' },
       { name: 'Hägerstensåsen', text: 'Radhus och lägenheter, ofta med spröjs och altandörrar.' },
       { name: 'Mälarhöjden', text: 'Villor nära Mälaren, med fönster mot vattnet som får mer väder.' },
     ],
@@ -1742,6 +1957,8 @@ const areas = [
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
     guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Liljeholmen', slug: 'liljeholmen' },
+      { name: 'Årsta', slug: 'arsta' },
       { name: 'Södermalm', slug: 'sodermalm' },
       { name: 'Bromma', slug: 'bromma' },
       { name: 'Kungsholmen', slug: 'kungsholmen' },
@@ -1776,6 +1993,268 @@ const areas = [
     ],
   },
   {
+    slug: 'liljeholmen',
+    name: 'Liljeholmen',
+    parent: 'hagersten',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Liljeholmen och vid Liljeholmskajen från 499 kr – fast pris och RUT direkt på fakturan. Höghus, glasbalkonger och Gröndal. Begär offert.',
+    content:
+      'Liljeholmen är nya höghus vid Liljeholmskajen, lamellhus i Gröndal och kontor i Marievik, allt nära vattnet vid Årstaviken och Mälaren. Vi putsar fönster i lägenheter och lokaler i hela Liljeholmen, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Längs Liljeholmskajen har gamla industri- och hamnområden blivit bostäder, med flerbostadshus som har stora fönsterpartier, fönster från golv till tak och inglasade balkonger mot vattnet. Många bor högt upp, och fönstren är ofta av en typ som går att vända eller öppna inåt.',
+      'I Gröndal och Nybohov är husen äldre, med lamellhus och punkthus där fönstren är mindre men fler, ofta med balkonger mot gården eller mot Mälaren. Runt Liljeholmstorget och i Marievik finns butiker och kontor med stora glasytor.',
+      'Gemensamt för stora delar av Liljeholmen är närheten till vatten och trafik. Fönster mot vattnet får vattenfläckar och fågelspillning, och fönster mot Södertäljevägen och de stora gatorna får ett grått lager av vägdamm.',
+    ],
+    districts: [
+      { name: 'Liljeholmskajen', text: 'Nya höghus längs Årstaviken med stora glaspartier och inglasade balkonger.' },
+      { name: 'Gröndal', text: 'Lamellhus och punkthus mot Mälaren, ofta med kopplade fönster.' },
+      { name: 'Nybohov', text: 'Flerbostadshus på höjden ovanför Liljeholmen, många med utsikt.' },
+      { name: 'Marievik', text: 'Kontor och lokaler vid vattnet, där vi putsar åt företag.' },
+    ],
+    tips: [
+      'Bor du högt upp vid Liljeholmskajen putsar vi utsidan inifrån, så länge fönstren och balkongpartierna går att öppna eller vända inåt. Fasta fönster som bara går att nå utifrån kan vi inte putsa på utsidan.',
+      'Fönster mot vattnet och mot de stora vägarna blir smutsiga snabbare än de mot gården. Då kan det löna sig att putsa utsidan oftare än insidan.',
+      'Skriv våning, portkod och om du har inglasad balkong i förfrågan. Bor flera i samma förening kan ni boka samma dag – då får ni båda rabatt.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'De flesta hem i Liljeholmen är lägenheter. En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Inglasad balkong och fönster från golv till tak syns i offerten.',
+    services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'hostputs'],
+    company: true,
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Hägersten', slug: 'hagersten' },
+      { name: 'Årsta', slug: 'arsta' },
+      { name: 'Södermalm', slug: 'sodermalm' },
+      { name: 'Bromma', slug: 'bromma' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs vid Liljeholmskajen?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Stora glaspartier och inglasad balkong syns i offerten, och du får ett fast pris innan vi kommer.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Kan ni putsa fönster högt upp i höghusen?',
+        answer:
+          'Ja, så länge fönstren och balkongpartierna går att öppna eller vända inåt putsar vi dem inifrån. Berätta i förfrågan vilken våning du bor på och hur fönstren öppnas.',
+      },
+      {
+        question: 'Putsar ni inglasade balkonger mot vattnet?',
+        answer:
+          'Ja, vi putsar balkongglasen på både in- och utsida så långt partierna går att öppna. Ange att du har inglasad balkong så blir priset rätt.',
+        linkLabel: 'Så tvättar man inglasade balkonger',
+        linkTo: '/guide/hur-tvattar-man-inglasade-balkonger',
+      },
+      {
+        question: 'Putsar ni kontor och butiker i Liljeholmen?',
+        answer:
+          'Ja, vi putsar fönster och skyltfönster åt företag, till exempel runt Liljeholmstorget och i Marievik. RUT-avdrag gäller inte för företag.',
+        linkLabel: 'Fönsterputs för företag',
+        linkTo: '/foretag',
+      },
+    ],
+  },
+  {
+    slug: 'arsta',
+    name: 'Årsta',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Årsta från 499 kr till fast pris – RUT dras direkt på fakturan. Lägenheter kring Årsta torg, i Årstadal och på Årstafältet. Begär offert.',
+    content:
+      'Årsta är lägenheter i 1940- och 50-talshus kring Årsta torg, nya kvarter i Årstadal vid Årstaviken och ett helt nytt område som växer fram på Årstafältet. Vi putsar fönster i hela Årsta med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Stora delar av Årsta byggdes kring mitten av 1900-talet, med lamellhus och punkthus i grönska runt Årsta centrum. Fönstren är ofta kopplade, med en inner- och en ytterbåge som öppnas inåt, och många lägenheter har balkong mot gården.',
+      'I Årstadal, nere vid Årstaviken mot Liljeholmen, och på Årstafältet är husen nya, med stora fönsterpartier och inglasade balkonger. Där putsar vi både lägenhetsfönster och balkongglas, även högt upp så länge fönstren går att vända inåt.',
+      'Det finns också radhus och mindre hus i Årsta och i grannområdena mot Enskede, där vi putsar alla fönster inklusive övervåningen.',
+    ],
+    districts: [
+      { name: 'Årsta centrum', text: 'Lamellhus och punkthus kring Årsta torg, ofta med kopplade fönster.' },
+      { name: 'Årstadal', text: 'Nya flerbostadshus vid Årstaviken med stora glaspartier.' },
+      { name: 'Årstafältet', text: 'Nytt bostadsområde under utbyggnad, där byggdamm sätter sig på rutorna.' },
+      { name: 'Östberga', text: 'Flerbostadshus söder om Årsta, med balkonger och grönska.' },
+    ],
+    tips: [
+      'I de äldre husen kring Årsta torg är det mellan glasen som dammet samlas. Välj ”Utsida + insida + mellan” i formuläret om du vill ha kopplade fönster helt rena.',
+      'På Årstafältet och i andra delar där det byggs kommer dammet tillbaka snabbare. Det kan löna sig att putsa utsidan oftare det första året efter inflyttning.',
+      'Bor flera i samma förening kan ni boka samma dag. När du och en granne bokar tillsammans får ni båda rabatt.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok i Årsta kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Kopplade fönster där du vill ha putsat mellan glasen och inglasad balkong syns i offerten.',
+    services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Liljeholmen', slug: 'liljeholmen' },
+      { name: 'Södermalm', slug: 'sodermalm' },
+      { name: 'Hägersten', slug: 'hagersten' },
+      { name: 'Farsta', slug: 'farsta' },
+      { name: 'Skarpnäck', slug: 'skarpnack' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Årsta?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus kostar oftast 799–2 199 kr. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni mellan glasen i kopplade fönster?',
+        answer:
+          'Ja. Välj ”Utsida + insida + mellan” i formuläret så ingår mellanrutorna. Det är vanligt i de äldre husen kring Årsta torg.',
+      },
+      {
+        question: 'Putsar ni nybyggda lägenheter på Årstafältet och i Årstadal?',
+        answer:
+          'Ja, vi putsar fönster och balkongglas i nya lägenheter, både inne och ute. Efter inflyttningen brukar det finnas mycket byggdamm på rutorna.',
+        linkLabel: 'Så tvättar man inglasade balkonger',
+        linkTo: '/guide/hur-tvattar-man-inglasade-balkonger',
+      },
+      {
+        question: 'Kan jag ha abonnemang för fönsterputs i Årsta?',
+        answer:
+          'Ja, då lägger vi upp fasta tillfällen, till exempel vår och höst, så att du slipper boka om varje gång. RUT-avdraget dras vid varje besök.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
+      },
+    ],
+  },
+  {
+    slug: 'farsta',
+    name: 'Farsta',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Farsta från 499 kr – fast pris och RUT dragen direkt på fakturan. Lägenheter i Hökarängen, villor i Sköndal och Tallkrogen. Begär offert.',
+    content:
+      'Farsta är lägenheter kring Farsta centrum och i Hökarängen och Gubbängen, men också villor och radhus i Sköndal, Tallkrogen och vid Magelungen. Vi putsar fönster i hela Farsta, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Kring Farsta centrum, i Hökarängen och i Gubbängen står lamellhus och punkthus från 1940-, 50- och 60-talen. Fönstren öppnas ofta inåt och är kopplade, med innerbåge, och många lägenheter har balkong. Vid Farsta strand finns även nyare flerbostadshus.',
+      'Tallkrogen, Sköndal, Farstanäset och delar av Fagersjö är villa- och radhusområden. Där är det vanligt med spröjsade fönster i äldre hus, altandörrar och fönster på övervåningen som vi putsar från stege.',
+      'Hus nära Magelungen och Drevviken har ofta stora fönster mot vattnet, som får mer väder och vattenfläckar än fönstren mot gatan.',
+    ],
+    districts: [
+      { name: 'Hökarängen', text: 'Lamellhus från mitten av 1900-talet med kopplade fönster och balkonger.' },
+      { name: 'Sköndal', text: 'Villor och radhus med trädgårdar, ofta med spröjs och altanpartier.' },
+      { name: 'Tallkrogen', text: 'Villor och egnahem i ett grönt område, många med äldre fönster.' },
+      { name: 'Farsta strand', text: 'Lägenheter nära pendeltåget och Magelungen.' },
+    ],
+    tips: [
+      'I villaområdena i Sköndal och Tallkrogen lägger sig pollen och löv från trädgårdarna på rutorna. Många putsar därför både vår och höst, gärna med ett abonnemang så att det blir av.',
+      'Har du kopplade fönster i en lägenhet i Hökarängen eller Gubbängen, välj ”Utsida + insida + mellan” om du vill ha putsat mellan glasen – det är där dammet samlas.',
+      'Bokar du samma dag som en granne i samma område får ni båda rabatt. Det passar bra i radhuslängor där alla har likadana fönster.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. En villa eller ett radhus i Sköndal eller Tallkrogen brukar hamna på 799–2 199 kr.',
+    services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    nearbyAreas: [
+      { name: 'Skarpnäck', slug: 'skarpnack' },
+      { name: 'Årsta', slug: 'arsta' },
+      { name: 'Älta', slug: 'alta' },
+      { name: 'Södermalm', slug: 'sodermalm' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Farsta?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag, en på 3–4 rok 699–1 199 kr och en villa eller ett radhus 799–2 199 kr. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni villor i Sköndal och Tallkrogen?',
+        answer:
+          'Ja, vi putsar alla fönster i huset, även spröjsade fönster och fönster på övervåningen. Spröjs tas med i offerten så att du vet priset innan vi kommer.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+      {
+        question: 'Putsar ni lägenheter i Hökarängen och Gubbängen?',
+        answer:
+          'Ja, vi putsar lägenhetsfönster och balkongdörrar, och mellan glasen i kopplade fönster om du vill.',
+        linkLabel: 'Fönsterputs för lägenhet',
+        linkTo: '/tjanst/lagenhet-fonsterputs',
+      },
+      {
+        question: 'Hur ofta ska man putsa fönster i ett hus nära Magelungen?',
+        answer:
+          'Två gånger om året räcker för de flesta, men fönster mot vattnet kan behöva putsas oftare eftersom vattenfläckar och fågelspillning syns snabbt.',
+        linkLabel: 'Hur ofta ska man putsa fönster?',
+        linkTo: '/guide/hur-ofta-ska-man-putsa-fonster',
+      },
+    ],
+  },
+  {
+    slug: 'skarpnack',
+    name: 'Skarpnäck',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Skarpnäck till fast pris från 499 kr, RUT dras direkt på fakturan. Lägenheter på Skarpnäcksfältet, i Bagarmossen och Kärrtorp. Begär offert.',
+    content:
+      'Skarpnäck är tegelkvarteren på Skarpnäcksfältet, lamellhus i Bagarmossen, Kärrtorp och Björkhagen och naturen i Nackareservatet precis intill. Vi putsar fönster i lägenheter, radhus och villor i hela Skarpnäck, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Skarpnäcksfältet byggdes på 1980-talet som en kvartersstad med tegelhus runt slutna gårdar. Lägenheterna har ofta fönster åt både gata och gård och balkonger in mot gården.',
+      'Bagarmossen, Kärrtorp, Björkhagen och Hammarbyhöjden är äldre, med lamellhus och punkthus från mitten av 1900-talet. Där är kopplade fönster med innerbågar vanliga, och det är mellan glasen som dammet samlas.',
+      'I området finns också en del radhus och mindre hus, där vi putsar alla fönster inklusive övervåningen och altandörrar.',
+    ],
+    districts: [
+      { name: 'Skarpnäcksfältet', text: 'Tegelkvarter från 1980-talet med fönster mot gata och gård.' },
+      { name: 'Bagarmossen', text: 'Lamellhus och punkthus nära Nackareservatet, ofta med kopplade fönster.' },
+      { name: 'Kärrtorp', text: 'Flerbostadshus från mitten av 1900-talet med balkonger.' },
+      { name: 'Hammarbyhöjden', text: 'Lamellhus i grönska nära Hammarby sjöstad.' },
+    ],
+    tips: [
+      'Hus nära skogen i Nackareservatet får mer pollen, barr och kåda på rutorna än hus inne i stan. Många putsar därför både vår och höst.',
+      'I lägenheter med kopplade fönster ger det mycket att putsa mellan glasen. Välj ”Utsida + insida + mellan” i formuläret om du vill ha det med.',
+      'Bor flera i samma förening eller radhuslänga kan ni boka samma dag – då får ni båda rabatt.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'En lägenhet på 1–2 rok i Skarpnäck kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus eller en villa brukar hamna på 799–2 199 kr.',
+    services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'villa-fonsterputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    nearbyAreas: [
+      { name: 'Älta', slug: 'alta' },
+      { name: 'Farsta', slug: 'farsta' },
+      { name: 'Nacka', slug: 'nacka' },
+      { name: 'Södermalm', slug: 'sodermalm' },
+      { name: 'Årsta', slug: 'arsta' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Skarpnäck?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus eller en villa kostar oftast 799–2 199 kr.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni kopplade fönster i Bagarmossen och Kärrtorp?',
+        answer:
+          'Ja, vi öppnar innerbågen och putsar alla fyra glassidorna om du väljer ”Utsida + insida + mellan” i formuläret.',
+      },
+      {
+        question: 'Putsar ni fönster mot gården på Skarpnäcksfältet?',
+        answer:
+          'Ja, vi putsar alla fönster i lägenheten, både mot gatan och mot gården, och balkongdörrar och balkongglas.',
+        linkLabel: 'Fönsterputs för lägenhet',
+        linkTo: '/tjanst/lagenhet-fonsterputs',
+      },
+      {
+        question: 'Kan jag ha abonnemang i Skarpnäck?',
+        answer:
+          'Ja, då lägger vi upp fasta tillfällen, till exempel vår och höst, så att du slipper boka om varje gång. RUT-avdraget dras vid varje besök.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
+      },
+    ],
+  },
+  {
     slug: 'nacka',
     name: 'Nacka',
     updatedAt: UPDATED,
@@ -1788,8 +2267,8 @@ const areas = [
       'Sickla, Nacka Strand och området kring Järla sjö har byggts ut med flerbostadshus med stora glaspartier och balkonger, och i Orminge och Fisksätra finns lägenheter i större flerbostadshus.',
     ],
     districts: [
-      { name: 'Saltsjöbaden', text: 'Sekelskiftesvillor och hus nära vattnet.' },
-      { name: 'Saltsjö-Boo', text: 'Villor och radhus med trädgårdar.' },
+      { name: 'Saltsjöbaden', slug: 'saltsjobaden', text: 'Sekelskiftesvillor och hus nära vattnet.' },
+      { name: 'Saltsjö-Boo', slug: 'saltsjo-boo', text: 'Villor och radhus med trädgårdar.' },
       { name: 'Sickla', text: 'Nya lägenheter och kontor.' },
       { name: 'Nacka Strand', text: 'Lägenheter och kontor vid vattnet med stora glaspartier.' },
     ],
@@ -1804,6 +2283,10 @@ const areas = [
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
     nearbyAreas: [
+      { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
+      { name: 'Saltsjö-Boo', slug: 'saltsjo-boo' },
+      { name: 'Älta', slug: 'alta' },
+      { name: 'Skarpnäck', slug: 'skarpnack' },
       { name: 'Lidingö', slug: 'lidingo' },
       { name: 'Djurgården', slug: 'djurgarden' },
       { name: 'Östermalm', slug: 'ostermalm' },
@@ -1835,6 +2318,203 @@ const areas = [
         question: 'Putsar ni nybyggda lägenheter i Sickla?',
         answer:
           'Ja, vi putsar fönster och balkongglas i nya lägenheter. En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag.',
+      },
+    ],
+  },
+  {
+    slug: 'saltsjobaden',
+    name: 'Saltsjöbaden',
+    parent: 'nacka',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Saltsjöbaden från 499 kr – fast pris och RUT dragen direkt på fakturan. Sekelskiftesvillor i Neglinge och Solsidan. Begär en gratis offert.',
+    content:
+      'Saltsjöbaden byggdes som villa- och badort kring förra sekelskiftet, och här finns stora trävillor med verandor och spröjs, villor i Solsidan och Tattby och lägenheter i Neglinge och Fisksätra. Vi putsar fönster i hela Saltsjöbaden, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'De äldsta villorna i Saltsjöbaden är stora hus från tiden kring sekelskiftet 1900, med glasverandor, burspråk, spröjsade fönster och kopplade fönster med innerbågar. Många ligger i sluttningar mot Baggensfjärden och har fönster på flera plan.',
+      'I Solsidan, Tattby och Igelboda finns villor från olika delar av 1900-talet, ofta med stora fönster mot trädgård och skog, och nyare hus med stora glaspartier mot vattnet. I Neglinge och Fisksätra bor många i lägenheter i flerbostadshus.',
+      'Fönster i gamla villor tar tid att putsa ordentligt, särskilt med spröjs och innerbågar. Därför räknar vi på antal fönster och vad som ska putsas, så att du får ett fast pris innan vi kommer.',
+    ],
+    districts: [
+      { name: 'Neglinge', text: 'Villor och lägenheter kring stationen på Saltsjöbanan.' },
+      { name: 'Solsidan', text: 'Villor i grönska med stora fönster mot trädgård och skog.' },
+      { name: 'Tattby', text: 'Villor från olika decennier, ofta i sluttning.' },
+      { name: 'Fisksätra', text: 'Lägenheter i flerbostadshus nära Saltsjöbanan.' },
+    ],
+    tips: [
+      'Fönster mot Baggensfjärden och Saltsjön får saltavlagringar och vattenfläckar, särskilt efter blåsiga höstar. Många med sjöutsikt putsar därför tre gånger om året.',
+      'I villor i sluttning sitter en del fönster högt på utsidan. Går de att öppna inåt putsar vi dem inifrån, annars från stege där det går säkert. Berätta om fönster som är svåra att nå, så tar vi med rätt utrustning.',
+      'Har huset spröjs eller innerbågar, nämn det i förfrågan. Då blir priset rätt från början och vi vet hur lång tid vi ska planera in.',
+    ],
+    priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
+    priceNote:
+      'En villa i Saltsjöbaden kostar oftast 799–2 199 kr efter RUT-avdrag. Stora sekelskiftesvillor med många spröjsade fönster och glasverandor kan hamna över spannet – du får alltid ett fast pris i offerten. En lägenhet kostar från 499 kr.',
+    services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    nearbyAreas: [
+      { name: 'Nacka', slug: 'nacka' },
+      { name: 'Saltsjö-Boo', slug: 'saltsjo-boo' },
+      { name: 'Älta', slug: 'alta' },
+      { name: 'Skarpnäck', slug: 'skarpnack' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs för en villa i Saltsjöbaden?',
+        answer:
+          'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Stora villor med spröjs, innerbågar och glasverandor kan kosta mer. Du får ett fast pris i offerten utifrån antal fönster.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+      {
+        question: 'Putsar ni glasverandor och spröjsade fönster?',
+        answer:
+          'Ja, vi putsar glasverandor på både in- och utsida och putsar runt varje ruta i spröjsade fönster. Ta med dem i förfrågan så blir priset rätt.',
+      },
+      {
+        question: 'Hur ofta behöver fönster med sjöutsikt putsas?',
+        answer:
+          'Fönster mot vattnet får salt och vattenfläckar och kan behöva putsas tre eller fyra gånger om året. Med abonnemang väljer du själv hur ofta.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
+      },
+      {
+        question: 'Putsar ni även lägenheter i Fisksätra och Neglinge?',
+        answer:
+          'Ja, en lägenhet på 1–2 rok kostar oftast 499–799 kr och en på 3–4 rok 699–1 199 kr efter RUT-avdrag.',
+        linkLabel: 'Fönsterputs för lägenhet',
+        linkTo: '/tjanst/lagenhet-fonsterputs',
+      },
+    ],
+  },
+  {
+    slug: 'saltsjo-boo',
+    name: 'Saltsjö-Boo',
+    parent: 'nacka',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Saltsjö-Boo från 499 kr till fast pris – RUT dras direkt på fakturan. Villor i Lännersta och Kummelnäs, lägenheter i Orminge. Begär offert.',
+    content:
+      'Saltsjö-Boo är villor och radhus i Lännersta, Kummelnäs och Björknäs och lägenheter i Orminge, med vatten på nästan alla sidor. Vi putsar fönster i hela Boo, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Stora delar av Boo var en gång sommarstugeområden. Många stugor har byggts om eller ersatts av permanenta villor, så husen varierar mycket – från äldre trähus med små spröjsade fönster till nya villor med stora glaspartier mot sjön.',
+      'I Orminge finns flerbostadshus kring centrum, med balkonger och lägenhetsfönster som ofta går att vända inåt. I Björknäs, Lännersta och Eknäs finns gott om radhus och kedjehus.',
+      'Många hus ligger i kuperad terräng nära Skurusundet, Lännerstasundet och Baggensfjärden, med fönster på olika höjd och ibland svåra att nå utifrån.',
+    ],
+    districts: [
+      { name: 'Orminge', text: 'Lägenheter i flerbostadshus runt Orminge centrum.' },
+      { name: 'Björknäs', text: 'Villor och radhus nära Skurusundet.' },
+      { name: 'Lännersta', text: 'Villor i sluttning mot vattnet, många med stora fönster.' },
+      { name: 'Kummelnäs', text: 'Villor i skogsnära lägen, både äldre och nybyggda.' },
+    ],
+    tips: [
+      'I skogsnära delar av Boo är det pollen, barr och kåda som syns mest på rutorna, och nära vattnet vattenfläckar och salt. Två putsningar om året räcker för de flesta, tre om du har stora fönster mot sjön.',
+      'Har ditt hus fönster som sitter högt på utsidan, i sluttning eller över en altan, berätta det i förfrågan så tar vi med rätt utrustning.',
+      'Med ett abonnemang lägger vi upp fasta tillfällen åt dig, och bokar du samma dag som en granne får ni båda rabatt.',
+    ],
+    priceRows: ['house', 'apartmentSmall', 'apartmentLarge'],
+    priceNote:
+      'En villa eller ett radhus i Saltsjö-Boo kostar oftast 799–2 199 kr efter RUT-avdrag, beroende på antal fönster och spröjs. En lägenhet i Orminge kostar från 499 kr.',
+    services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'hur-tvattar-man-inglasade-balkonger'],
+    nearbyAreas: [
+      { name: 'Nacka', slug: 'nacka' },
+      { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
+      { name: 'Älta', slug: 'alta' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Saltsjö-Boo?',
+        answer:
+          'En villa eller ett radhus kostar oftast 799–2 199 kr efter RUT-avdrag och en lägenhet 499–1 199 kr beroende på storlek. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni fönster i ombyggda sommarhus med små spröjsade fönster?',
+        answer:
+          'Ja. Små spröjsade fönster tar längre tid, men vi tar med dem i offerten så att du vet priset innan vi kommer.',
+      },
+      {
+        question: 'Kan ni putsa stora glaspartier mot sjön?',
+        answer:
+          'Ja, så långt de går att nå säkert, inifrån eller med stege. Berätta om stora partier eller fönster som sitter högt i förfrågan.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+      {
+        question: 'Putsar ni lägenheter i Orminge?',
+        answer:
+          'Ja, en lägenhet på 1–2 rok kostar oftast 499–799 kr och en på 3–4 rok 699–1 199 kr efter RUT-avdrag.',
+        linkLabel: 'Fönsterputs för lägenhet',
+        linkTo: '/tjanst/lagenhet-fonsterputs',
+      },
+    ],
+  },
+  {
+    slug: 'alta',
+    name: 'Älta',
+    parent: 'nacka',
+    updatedAt: GSC_AREAS_ADDED,
+    description:
+      'Fönsterputs i Älta från 499 kr – fast pris och RUT dragen direkt på fakturan. Villor och radhus vid Ältasjön, lägenheter vid Älta centrum. Begär offert.',
+    content:
+      'Älta i södra Nacka är villor och radhus kring Ältasjön, lägenheter vid Älta centrum och Nackareservatet runt hörnet. Vi putsar fönster i hela Älta, med fast pris och RUT-avdrag direkt på fakturan.',
+    housing: [
+      'Det mesta av Älta är villor, radhus och kedjehus i gröna kvarter, många med stora fönster mot trädgården, altandörrar och fönster på övervåningen. I de äldre husen finns spröjsade fönster och kopplade fönster med innerbågar.',
+      'Kring Älta centrum finns flerbostadshus med lägenheter och balkonger. Där putsar vi lägenhetsfönster och balkongglas till samma fasta priser som i resten av Stockholm.',
+      'Älta ligger i södra Nacka nära gränsen mot Stockholm och Tyresö, med Nackareservatet nära inpå. Många hus har tomter mot skogen.',
+    ],
+    districts: [
+      { name: 'Älta centrum', text: 'Lägenheter i flerbostadshus nära centrum och busstrafiken.' },
+      { name: 'Ältasjön', text: 'Villor och radhus nära sjön, där fönster mot vattnet får mer väder.' },
+    ],
+    tips: [
+      'Med skogen så nära lägger sig pollen, barr och kåda på rutorna, mest på våren och försommaren. Många i Älta putsar därför efter pollensäsongen och igen på hösten.',
+      'I radhusområdena har grannarna ofta likadana fönster. Bokar ni samma dag får ni båda rabatt, och vi kan putsa flera hus under samma besök.',
+      'Nämn spröjs, innerbågar och fönster som är svåra att nå i förfrågan, så blir priset rätt från början.',
+    ],
+    priceRows: ['house', 'apartmentSmall', 'apartmentLarge'],
+    priceNote:
+      'En villa eller ett radhus i Älta kostar oftast 799–2 199 kr efter RUT-avdrag. En lägenhet vid Älta centrum kostar från 499 kr.',
+    services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    nearbyAreas: [
+      { name: 'Nacka', slug: 'nacka' },
+      { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
+      { name: 'Saltsjö-Boo', slug: 'saltsjo-boo' },
+      { name: 'Skarpnäck', slug: 'skarpnack' },
+      { name: 'Farsta', slug: 'farsta' },
+    ],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Älta?',
+        answer:
+          'En villa eller ett radhus kostar oftast 799–2 199 kr efter RUT-avdrag och en lägenhet 499–1 199 kr beroende på storlek. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Putsar ni radhus och kedjehus i Älta?',
+        answer:
+          'Ja, vi putsar alla fönster i huset, även på övervåningen och altandörrar. Bokar du samma dag som en granne får ni båda rabatt.',
+        linkLabel: 'Fönsterputs för villa',
+        linkTo: '/tjanst/villa-fonsterputs',
+      },
+      {
+        question: 'Hur ofta behöver man putsa fönster nära skogen?',
+        answer:
+          'Två gånger om året räcker för de flesta: efter pollensäsongen och på hösten. Fönster som vetter mot skog kan behöva putsas lite oftare.',
+        linkLabel: 'Hur ofta ska man putsa fönster?',
+        linkTo: '/guide/hur-ofta-ska-man-putsa-fonster',
+      },
+      {
+        question: 'Putsar ni även i resten av Nacka?',
+        answer:
+          'Ja, vi putsar fönster i hela Nacka kommun, bland annat i Saltsjöbaden, Saltsjö-Boo, Sickla och Nacka Strand.',
+        links: [
+          { label: 'Fönsterputs i Nacka', to: '/omrade/nacka' },
+          { label: 'Fönsterputs i Saltsjöbaden', to: '/omrade/saltsjobaden' },
+        ],
       },
     ],
   },
