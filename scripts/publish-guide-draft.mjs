@@ -199,7 +199,10 @@ async function main() {
     .map((line) => `  ${line}`)
     .join('\n');
 
-  const before = content.slice(0, closeIdx).replace(/\s*$/, '\n');
+  // The last guide in the array may lack a trailing comma: add one, or the
+  // inserted object makes the file invalid.
+  const head = content.slice(0, closeIdx).replace(/\s*$/, '');
+  const before = `${head.endsWith(',') || head.endsWith('[') ? head : `${head},`}\n`;
   const after = content.slice(closeIdx);
   const updated = `${before}${serialized},\n${after}`;
 
