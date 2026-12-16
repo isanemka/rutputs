@@ -354,6 +354,71 @@ const guides = [
       'villa-fonsterputs',
       'abonnemang-fonsterputs'
     ]
+  },
+  {
+    'slug': 'fonsterputs-foretag-pris',
+    'title': 'Fönsterputs för företag – pris och upplägg',
+    'description': 'Vad kostar fönsterputs för företag, och hur ofta behöver kontor och skyltfönster putsas? Så sätts priset, vilka upplägg som finns och hur ni får offert.',
+    'h1': 'Fönsterputs för företag – pris och upplägg',
+    'intro': 'För ett företag handlar fönsterputs om intryck: skyltfönster, entréer och kontorsfönster syns för kunder och personal varje dag. Här går vi igenom vad som påverkar priset, vilka upplägg som är vanliga och vad ni ska tänka på innan ni begär offert.',
+    'publishedAt': '2026-12-16',
+    'readingTimeMin': 5,
+    'author': 'Rutputs',
+    'tags': [
+      'företag',
+      'pris'
+    ],
+    'category': 'guide',
+    'sections': [
+      {
+        'heading': 'Vad kostar fönsterputs för företag?',
+        'html': '<p>Företag får alltid en offert med fast pris, och priser till företag anges <strong>exklusive moms</strong>. Vi har inget gemensamt från-pris, eftersom lokalerna skiljer sig så mycket åt: ett skyltfönster i gatuplan och ett kontor i flera plan är helt olika jobb.</p>\n<p>RUT-avdrag gäller bara privatpersoner, så företag får en offert utan avdrag. Priset beror på lokalen och hur ofta ni vill ha putsat, och ni får ett fast pris i offerten innan vi börjar.</p>'
+      },
+      {
+        'heading': 'Det här påverkar priset',
+        'html': '<ul>\n<li>Antal fönster, skyltfönster och glasdörrar.</li>\n<li>Höjd och åtkomst – fönster högt upp eller ovanför entréer.</li>\n<li>Om insidan ska putsas, och när lokalen är tillgänglig.</li>\n<li>Hur ofta ni vill ha putsat.</li>\n</ul>'
+      },
+      {
+        'heading': 'Vanliga upplägg',
+        'html': '<p>Skyltfönster och entréer putsas ofta varje månad eller varannan månad, eftersom de syns mest. Kontorsfönster räcker ofta vår och höst. Många företag väljer ett återkommande upplägg, så att ingen behöver bevaka när det är dags.</p>\n<p>Avtalen har ingen bindningstid och ingen uppsägningstid. Offerten anger två priser: första besöket kostar som en enstaka putsning, eftersom det ofta tar längst tid när fönstren inte har putsats på ett tag, och därefter gäller avtalspriset. Vi fakturerar med 30 dagars betalningsvillkor, per besök eller samlat för en period enligt vad vi kommer överens om.</p>'
+      },
+      {
+        'heading': 'Bostadsrättsföreningar',
+        'html': '<p>En bostadsrättsförening kan inte använda rutavdrag för gemensamma utrymmen, men varje medlem kan använda rutavdrag för fönstren i sin egen lägenhet. När flera grannar bokar samma dag får alla rabatt.</p>'
+      },
+      {
+        'heading': 'Så får ni offert',
+        'html': '<p>Berätta vilken typ av lokal det gäller, ungefär hur många fönster och skyltfönster det finns och hur ofta ni vill ha putsat. Läs mer om <a href="/foretag">fönsterputs för företag</a> och hör av er, så återkommer vi med ett upplägg och pris.</p>'
+      }
+    ],
+    'faq': [
+      {
+        'question': 'Får företag rutavdrag för fönsterputs?',
+        'answer': 'Nej, rutavdraget gäller bara privatpersoner. Företag får en offert utan avdrag.'
+      },
+      {
+        'question': 'Hur ofta ska ett företag putsa skyltfönster?',
+        'answer': 'Skyltfönster och entréer putsas ofta varje månad eller varannan månad. Kontorsfönster brukar räcka vår och höst.',
+        'linkLabel': 'Fönsterputs för företag',
+        'linkTo': '/foretag'
+      },
+      {
+        'question': 'Vad kostar fönsterputs för ett kontor?',
+        'answer': 'Det beror på lokalen, så priset sätts i en offert per lokal: antal fönster, höjd, åtkomst och hur ofta ni vill ha putsat. Priser till företag anges exklusive moms, och ni får ett fast pris innan vi börjar.'
+      },
+      {
+        'question': 'Har ni bindningstid på avtal för företag?',
+        'answer': 'Nej, avtalen har ingen bindningstid och ingen uppsägningstid. Första besöket kostar som en enstaka putsning, och därefter gäller avtalspriset. Vi fakturerar med 30 dagars betalningsvillkor.'
+      }
+    ],
+    'relatedAreaSlugs': [
+      'norrmalm',
+      'kungsholmen',
+      'solna'
+    ],
+    'relatedServiceSlugs': [
+      'abonnemang-fonsterputs'
+    ]
   }
 ];
 

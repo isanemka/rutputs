@@ -80,7 +80,7 @@ npm run preview
 - Vercel serves `dist/static` (`vercel.json` sets `buildCommand` and `outputDirectory`, which override the dashboard settings). There is no SPA fallback rewrite, so unknown URLs get `404.html` with HTTP 404.
 - Area pages can have a `parent` (Viksjö, Kallhäll and Veddesta → Järfälla). The parent appears in the breadcrumb and the page links up to it, so the parent is the hub page for the municipality.
 - The home page features a page for part of the year (`home.seasonal` in `src/data/seo-content.js`): the Christmas guide from mid-November, Vårputs from February and Höstputs from September. Each entry has a month-day window without a year, so the copy does not go out of date. The prerendered HTML uses the build date (`BUILD_DATE` in `quasar.config.js`); the browser re-checks today's date, so the highlight changes when the season does even without a new deploy.
-- Prices that are not published yet (`pricePerWindow`, `companyPrice` in `src/data/prices.js`) are `null`; the price page and FAQ then explain how the price is set. Fill them in to show a figure.
+- Private customers see a price range per home type, never a price per window. Companies always get a quote, priced excluding VAT; agreement terms (no binding period, first visit at the one-off price, 30 days invoice) are on `/foretag` and in its FAQ.
 - Area titles come from `areaTitle()` in `src/data/site-pages.js` (price and fixed price first, at most 60 characters). An area can set `titleOverride`.
 - Keep `www.rutputs.nu` as the canonical domain.
 - Configure the apex domain `rutputs.nu` to redirect permanently to `www.rutputs.nu` in the Vercel Domains dashboard, since domain-level redirects are managed there.

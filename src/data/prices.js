@@ -43,21 +43,8 @@ export const formatLabel = (label) => label.replace(/(\d)–(\d) rok/, `$1${DASH
 
 export const getPriceRow = (id) => priceRows.find((row) => row.id === id);
 
-// Prices that are not published yet. While a value is null the price page and
-// its FAQ explain how the price is set instead of showing a figure, so nothing
-// made up ends up on the site.
-//
-// TODO(Anton): typical price per window after RUT, if you want to publish one.
-//   Shape: { min: <kr>, max: <kr> } – what one ordinary window (one sash,
-//   outside + inside) usually costs after RUT, incl. VAT.
-/** @type {{ min: number, max: number } | null} */
-export const pricePerWindow = null;
-
-// TODO(Anton): price model for companies (no RUT deduction).
-//   Shape: { from: <kr>, vatIncluded: <true|false> } – the lowest price per
-//   visit for an office or shop window job.
-/** @type {{ from: number, vatIncluded: boolean } | null} */
-export const companyPrice = null;
+// Private customers get a price range per home type, not a price per window.
+// Companies always get a quote, and their prices are quoted excluding VAT.
 
 const MONTHS = [
   'januari',
