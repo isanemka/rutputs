@@ -145,7 +145,7 @@
           </p>
           <p class="section-text">
             Många företag väljer ett fast intervall, till exempel varje månad för skyltfönster och vår och höst för
-            kontorsfönster. Återkommande putsning blir oftast billigare per tillfälle än enstaka uppdrag.
+            kontorsfönster. Med ett fast intervall slipper ni boka om varje gång.
           </p>
           <div class="hero-actions q-pt-md">
             <q-btn outline color="primary" label="Fönsterputs för företag" to="/foretag" />

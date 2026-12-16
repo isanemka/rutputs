@@ -36,14 +36,17 @@ const NEW_AREAS_ADDED = '2026-12-01';
 const SNIPPETS_UPDATED = '2026-12-16';
 // Areas with search demand but no page of their own in GSC (December 2026).
 const GSC_AREAS_ADDED = '2026-12-16';
+// Bromma, Nacka, Solna and Järfälla rank on page 3–4 for high-volume searches
+// and got more local copy in December 2026.
+const HUBS_EXPANDED = '2026-12-16';
 
 const areas = [
   {
     slug: 'jarfalla',
     name: 'Järfälla',
-    updatedAt: '2026-12-01',
+    updatedAt: HUBS_EXPANDED,
     description:
-      'Fönsterputs i Järfälla från 499 kr efter RUT-avdrag. Lokala fönsterputsare i Jakobsberg, Barkarby, Skälby, Viksjö och Kallhäll. Begär en gratis offert.',
+      'Fönsterputs i Järfälla till fast pris från 499 kr – RUT dras direkt på fakturan. Jakobsberg, Barkarby, Skälby, Viksjö och Kallhäll. Begär en gratis offert.',
     content:
       'Järfälla har allt från flerbostadshusen i Jakobsberg och de nya kvarteren i Barkarbystaden till villorna i Skälby, Viksjö och Kallhäll. Våra fönsterputsare arbetar i hela kommunen och putsar fönster i lägenheter, radhus, villor och lokaler – med fast pris och RUT-avdrag direkt på fakturan.',
     local: {
@@ -51,6 +54,7 @@ const areas = [
       paragraphs: [
         'Vi putsar fönster åt privatpersoner och företag i hela Järfälla, från Barkarby och Veddesta till Kallhäll och Stäket vid Mälaren. Fönsterputsarna som tar jobben arbetar redan i området, så det är enkelt att hitta en tid som passar och att lägga flera hem i samma kvarter eller radhuslänga på samma dag.',
         'Bokar du tillsammans med en granne samma dag får ni båda rabatt. Det passar bra i Järfällas radhusområden och bostadsrättsföreningar, där många har likadana fönster och vill ha rent till samma säsong.',
+        'Barkarby, Viksjö, Kallhäll och Veddesta har egna sidor med priser och tips för husen där. Bor du i Jakobsberg, Skälby, Stäket eller någon annan del av kommunen gäller den här sidan.',
       ],
     },
     housing: [
@@ -469,11 +473,19 @@ const areas = [
   {
     slug: 'bromma',
     name: 'Bromma',
-    updatedAt: UPDATED,
+    updatedAt: HUBS_EXPANDED,
     description:
-      'Fönsterputs i Bromma från 499 kr efter RUT-avdrag. Villor och radhus i Äppelviken, Ålsten, Nockeby och Abrahamsberg. Begär en gratis offert.',
+      'Fönsterputs i Bromma till fast pris från 499 kr – RUT dras direkt på fakturan. Spröjsade villor i Äppelviken, Ålsten och Södra Ängby. Begär offert.',
     content:
       'Bromma är villastäder som Äppelviken, Ålsten och Södra Ängby, men också lägenheter i Abrahamsberg och Traneberg. Vi putsar fönster i hela Bromma – från spröjsade villor från tidigt 1900-tal till moderna radhus – med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönster i Brommas äldre villor',
+      paragraphs: [
+        'Bromma har några av Stockholms största villastäder, och många hus är byggda under första halvan av 1900-talet. Det märks på fönstren: spröjsade bågar med många små rutor, kopplade fönster med innerbågar som ger fyra glassidor att putsa, burspråk, glasverandor och små fönster i vindsvåningar och källare.',
+        'Höga fönster är vanliga i de äldre villorna – i trapphus, i rum med högt i tak och på övervåningen. Fönster som går att öppna inåt putsar vi inifrån, de andra från stege där det går säkert. Berätta om fönster som sitter svårt till, till exempel över en altan eller ett tak, så tar vi med rätt utrustning.',
+        'Allt det här tar längre tid än moderna treglasfönster, och därför räknar vi på antal fönster, spröjs och vilka sidor som ska putsas. Du får ett fast pris innan vi kommer, och det ändras inte om jobbet tar längre tid.',
+      ],
+    },
     housing: [
       'Många av Brommas villor byggdes under första halvan av 1900-talet, i trädgårdsstäder som Äppelviken, Smedslätten, Nockeby och Ålsten. Husen har ofta spröjsade fönster, verandor, burspråk och kopplade fönster med innerbågar. Det tar längre tid att putsa än moderna fönster, men det är också där skillnaden syns mest. I Södra Ängby finns funkisvillor från 1930-talet med stora fönsterpartier.',
       'I Abrahamsberg, Traneberg, Alvik och Blackeberg är det i stället lamellhus och lägenheter med balkonger som dominerar. Där putsar vi lägenhetsfönster och inglasade balkonger till samma fasta priser som i övriga Stockholm.',
@@ -483,10 +495,16 @@ const areas = [
       { name: 'Abrahamsberg', text: 'Lamellhus och bostadsrätter med balkonger mot gröna gårdar.' },
       { name: 'Nockeby', text: 'Villor och radhus längs Nockebybanan, med stora trädgårdar och många fönster.' },
       { name: 'Ålsten', text: 'Villor nära vattnet med burspråk, verandor och fönster på flera våningar.' },
+      { name: 'Södra Ängby', text: 'Vita funkisvillor från 1930-talet med stora fönsterpartier och hörnfönster.' },
+      { name: 'Smedslätten', text: 'Villor i trädgårdsstad med spröjsade fönster och kopplade bågar.' },
+      { name: 'Traneberg', text: 'Lamellhus med lägenheter och balkonger nära Tranebergsbron.' },
+      { name: 'Blackeberg', text: 'Flerbostadshus från 1950-talet, ofta med kopplade fönster.' },
     ],
     tips: [
       'Gamla trädgårdar betyder stora träd, och i Bromma lägger sig pollen, löv och kåda på rutorna tidigt på våren. Längs de stora lederna, som Drottningholmsvägen och Bergslagsvägen, får fönster mot gatan dessutom en hinna av vägdamm.',
       'Har ditt hus spröjsade fönster eller innerbågar, nämn det i förfrågan – då blir offerten rätt från början och vi vet hur lång tid vi ska planera in.',
+      'I funkisvillorna i Södra Ängby är fönstren stora och ofta utan spröjs, men hörnfönster och fönster mot terrasser kan vara svåra att nå utifrån. Går de att öppna inåt putsar vi dem inifrån.',
+      'Många villaägare i Bromma putsar vår och höst. Med ett abonnemang lägger vi upp tillfällena åt dig, och bokar du samma dag som en granne får ni båda rabatt.',
     ],
     priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
     priceNote:
@@ -518,6 +536,18 @@ const areas = [
         question: 'Kan ni putsa kopplade fönster med innerbågar?',
         answer:
           'Ja, vi öppnar innerbågen och putsar alla fyra glassidorna. Välj ”Utsida + insida + mellan” i formuläret så ingår det.',
+      },
+      {
+        question: 'Kan ni putsa höga fönster och fönster på övervåningen?',
+        answer:
+          'Ja. Fönster som går att öppna inåt putsar vi inifrån och övriga från stege där det går att göra säkert. Berätta om fönster som sitter högt eller över en altan, så tar vi med rätt utrustning.',
+      },
+      {
+        question: 'Hur ofta ska man putsa fönster på en villa i Bromma?',
+        answer:
+          'Två gånger om året räcker för de flesta: på våren efter pollensäsongen och på hösten. Hus med stora träd eller nära Drottningholmsvägen kan behöva putsas oftare på den utsatta sidan.',
+        linkLabel: 'Läs om abonnemang',
+        linkTo: '/tjanst/abonnemang-fonsterputs',
       },
       {
         question: 'Putsar ni lägenheter i Abrahamsberg och Traneberg?',
@@ -656,11 +686,18 @@ const areas = [
   {
     slug: 'solna',
     name: 'Solna',
-    updatedAt: UPDATED,
+    updatedAt: HUBS_EXPANDED,
     description:
-      'Fönsterputs i Solna från 499 kr efter RUT-avdrag. Lägenheter och villor i Råsunda, Huvudsta, Hagalund och Bergshamra. Begär en gratis offert.',
+      'Fönsterputs i Solna till fast pris från 499 kr – RUT dras direkt på fakturan. Lägenheter i Råsunda och Huvudsta, radhus i Ulriksdal. Begär offert.',
     content:
       'Solna har stenstadskvarter i Råsunda, höghus i Huvudsta och Hagalund och helt nya områden som Arenastaden och Frösunda. Vi putsar fönster i lägenheter, radhus och villor i hela Solna, med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputs i hela Solna',
+      paragraphs: [
+        'Solna har på kort tid fått flera helt nya stadsdelar – Arenastaden, Frösunda och Järvastaden – samtidigt som de äldre kvarteren i Råsunda, Hagalund och Huvudsta finns kvar. Det betyder allt från sekelskiftesfönster med innerbågar till fönster från golv till tak högt upp i nya hus.',
+        'Längst norrut ligger Bergshamra och Ulriksdal, med lägenheter, radhus och villor nära Brunnsviken och Hagaparken. Bergshamra har en egen sida med priser och tips för husen där.',
+      ],
+    },
     housing: [
       'Det mesta i Solna är lägenheter. I Råsunda finns stenhus från början av 1900-talet med höga fönster och ofta kopplade bågar, medan Huvudsta och Hagalund präglas av större flerbostadshus från 1960- och 70-talen. I Arenastaden, Frösunda och Järvastaden är husen nya, med stora glaspartier och balkonger i glas.',
       'Längre norrut, mot Ulriksdal och Bergshamra, finns också radhus och villor. Oavsett boendeform räknar vi på antal fönster och vad som ska putsas, så att du får ett fast pris innan vi kommer.',
@@ -670,6 +707,10 @@ const areas = [
       { name: 'Huvudsta', text: 'Flerbostadshus mot Ulvsundasjön, många med balkong och utsikt.' },
       { name: 'Hagalund', text: 'Höghus och lägenheter nära Solna centrum.' },
       { name: 'Arenastaden', text: 'Nya bostäder och kontor med stora glaspartier.' },
+      { name: 'Frösunda', text: 'Nya flerbostadshus med glasbalkonger nära Hagaparken.' },
+      { name: 'Järvastaden', text: 'Nya lägenheter och radhus i norra Solna.' },
+      { name: 'Ulriksdal', text: 'Radhus och villor nära slottsparken och Edsviken.' },
+      { name: 'Bergshamra', slug: 'bergshamra', text: 'Lägenheter, radhus och villor vid Brunnsviken.' },
     ],
     tips: [
       'I Solna bor många högt upp, och fönster som inte går att vända inåt är vanliga i både äldre och nya hus. Ange vilken våning du bor på och om fönstren går att öppna, så vet vi vilken utrustning vi ska ta med.',
@@ -706,6 +747,20 @@ const areas = [
         question: 'Kan ni putsa fönster högt upp i Huvudsta och Hagalund?',
         answer:
           'Ja, så länge fönstren går att vända inåt eller nås från balkongen. Berätta i förfrågan vilken våning du bor på och hur fönstren öppnas.',
+      },
+      {
+        question: 'Putsar ni radhus och villor i Ulriksdal och Bergshamra?',
+        answer:
+          'Ja, ett radhus eller en villa kostar oftast 799–2 199 kr efter RUT-avdrag. Vi putsar alla fönster, även på övervåningen.',
+        linkLabel: 'Fönsterputs i Bergshamra',
+        linkTo: '/omrade/bergshamra',
+      },
+      {
+        question: 'Kan flera i samma bostadsrättsförening boka samtidigt?',
+        answer:
+          'Ja, när du och en granne bokar samma dag får ni båda rabatt. Varje medlem använder RUT-avdraget för sin egen lägenhet.',
+        linkLabel: 'Begär offert',
+        linkTo: '/pris',
       },
       {
         question: 'Putsar ni nybyggda lägenheter i Arenastaden och Frösunda?',
@@ -2257,11 +2312,18 @@ const areas = [
   {
     slug: 'nacka',
     name: 'Nacka',
-    updatedAt: UPDATED,
+    updatedAt: HUBS_EXPANDED,
     description:
-      'Fönsterputs i Nacka från 499 kr efter RUT-avdrag. Villor och lägenheter i Saltsjöbaden, Saltsjö-Boo, Sickla och Nacka Strand. Begär en offert.',
+      'Fönsterputs i Nacka från 499 kr – fast pris och RUT direkt på fakturan. Villor i Saltsjöbaden och Saltsjö-Boo, lägenheter i Sickla. Begär en gratis offert.',
     content:
       'Nacka har sekelskiftesvillor i Saltsjöbaden, villor och radhus i Saltsjö-Boo och nya lägenheter i Sickla och Nacka Strand. Vi putsar fönster i hela Nacka med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputs i hela Nacka kommun',
+      paragraphs: [
+        'Nacka är en stor kommun med mycket olika bebyggelse. På Västra Sicklaön – Sickla, Nacka Strand, Kvarnholmen och Järla – bor de flesta i lägenheter, ofta i nya hus med stora glaspartier. Längre österut och söderut tar villorna över, i Saltsjöbaden, Saltsjö-Boo och Älta.',
+        'Bor du i Saltsjöbaden, Saltsjö-Boo eller Älta finns det en egen sida för ditt område, med priser och tips för husen där. Vi putsar fönster i hela kommunen med samma fasta priser och RUT-avdrag direkt på fakturan.',
+      ],
+    },
     housing: [
       'Saltsjöbaden byggdes som villasamhälle kring sekelskiftet 1900, och här finns stora villor med verandor, spröjs och fönster mot Baggensfjärden. I Saltsjö-Boo, Lännersta och Älta är det villor och radhus från olika decennier, ofta med stora fönster mot trädgård och skog.',
       'Sickla, Nacka Strand och området kring Järla sjö har byggts ut med flerbostadshus med stora glaspartier och balkonger, och i Orminge och Fisksätra finns lägenheter i större flerbostadshus.',
@@ -2271,6 +2333,8 @@ const areas = [
       { name: 'Saltsjö-Boo', slug: 'saltsjo-boo', text: 'Villor och radhus med trädgårdar.' },
       { name: 'Sickla', text: 'Nya lägenheter och kontor.' },
       { name: 'Nacka Strand', text: 'Lägenheter och kontor vid vattnet med stora glaspartier.' },
+      { name: 'Älta', slug: 'alta', text: 'Villor, radhus och lägenheter vid Ältasjön och Nackareservatet.' },
+      { name: 'Kvarnholmen', text: 'Nya lägenheter i gamla industrikvarter, ofta med stora fönster mot vattnet.' },
     ],
     tips: [
       'Hus nära Saltsjön och Baggensfjärden får saltavlagringar och vattenfläckar på fönstren mot vattnet. I villaområden med mycket skog, som Boo och Älta, är det pollen och barr som syns mest.',
@@ -2313,6 +2377,16 @@ const areas = [
           'Fönster mot vattnet kan behöva putsas oftare än två gånger om året eftersom salt och vattenfläckar sätter sig. Med abonnemang kan du välja tre eller fyra gånger om året.',
         linkLabel: 'Läs om abonnemang',
         linkTo: '/tjanst/abonnemang-fonsterputs',
+      },
+      {
+        question: 'Putsar ni i Saltsjö-Boo och Älta?',
+        answer:
+          'Ja, vi putsar fönster i hela Nacka kommun. Saltsjöbaden, Saltsjö-Boo och Älta har egna sidor med priser och tips för husen där.',
+        links: [
+          { label: 'Fönsterputs i Saltsjöbaden', to: '/omrade/saltsjobaden' },
+          { label: 'Fönsterputs i Saltsjö-Boo', to: '/omrade/saltsjo-boo' },
+          { label: 'Fönsterputs i Älta', to: '/omrade/alta' },
+        ],
       },
       {
         question: 'Putsar ni nybyggda lägenheter i Sickla?',

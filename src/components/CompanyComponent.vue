@@ -68,6 +68,16 @@
         </div>
       </section>
 
+      <section
+        v-for="(section, index) in companySections"
+        :key="section.heading"
+        class="editorial-panel"
+        :class="{ 'editorial-panel--solid': index % 2 === 1 }"
+      >
+        <h2 class="section-title">{{ section.heading }}</h2>
+        <p v-for="paragraph in section.paragraphs" :key="paragraph" class="section-text">{{ paragraph }}</p>
+      </section>
+
       <section id="company-faq" class="editorial-panel faq-shell">
         <span class="section-kicker">Vanliga frågor</span>
         <h2 class="section-title">Det här frågar företag oftast om först</h2>
@@ -119,12 +129,14 @@ import { defineComponent } from 'vue';
 import { companySeo } from 'src/data/seo';
 
 const companyFaqs = companySeo.faq ?? [];
+const companySections = companySeo.sections ?? [];
 
 export default defineComponent({
   name: 'CompanyComponent',
   setup() {
     return {
-      companyFaqs
+      companyFaqs,
+      companySections,
     };
   }
 });

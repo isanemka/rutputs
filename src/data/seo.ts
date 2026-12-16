@@ -21,6 +21,7 @@ export interface SeoPage {
   faq?: SeoFaq[];
   benefits?: string[];
   steps?: string[];
+  sections?: Array<{ heading: string; paragraphs: string[] }>;
 }
 
 export interface AreaDistrict {

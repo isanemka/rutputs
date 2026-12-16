@@ -9,7 +9,7 @@ const perWindowAnswer = pricePerWindow
 
 const companyPriceAnswer = companyPrice
   ? `Fönsterputs för företag kostar från ${formatAmount(companyPrice.from)}\u00a0kr per tillfälle ${companyPrice.vatIncluded ? 'inklusive' : 'exklusive'} moms. RUT-avdrag gäller inte för företag. Det exakta priset beror på antal fönster, höjd, åtkomst och hur ofta ni vill ha putsat.`
-  : 'RUT-avdrag gäller inte för företag, så företag får en offert utan avdrag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat. Återkommande putsning blir oftast billigare per tillfälle än enstaka uppdrag.';
+  : 'RUT-avdrag gäller inte för företag, så företag får en offert utan avdrag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat. Ni får ett fast pris i offerten innan vi börjar.';
 
 const siteSeoContent = {
   home: {
@@ -95,10 +95,32 @@ const siteSeoContent = {
     ],
   },
   company: {
-    updatedAt: '2026-12-01',
+    updatedAt: '2026-12-16',
     title: 'Fönsterputs företag Stockholm – kontor och butik | Rutputs',
     description:
-      'Professionell fönsterputs för företag i Stockholm. Flexibla avtal, regelbunden service och rena fönster för kontor, lokaler och skyltfönster.',
+      'Fönsterputs för företag i Stockholm: kontor, butiker och skyltfönster. Fast pris i offerten, fasta intervall eller enstaka puts. Begär en offert idag.',
+    // TODO(Anton): agreement terms for companies (notice period, invoicing
+    //   interval) – add a paragraph to "Avtal och återkommande puts" when set.
+    sections: [
+      {
+        heading: 'Vad ingår i fönsterputs för företag?',
+        paragraphs: [
+          'Vi putsar fönster i kontor, butiker, restauranger, mottagningar och mindre fastigheter: fönster på utsidan och insidan, skyltfönster, glasdörrar och entréer och glaspartier i lokalen. Ni väljer själva om vi ska putsa båda sidor eller bara utsidan.',
+          'Vi tar med stege, skrapor och rengöringsmedel, så ni behöver bara se till att vi kommer åt fönstren. Tid för besöket bestämmer vi tillsammans, så att det passar er verksamhet.',
+        ],
+      },
+      {
+        heading: 'Pris för fönsterputs för företag',
+        paragraphs: [companyPriceAnswer, 'Ni får ett fast pris i offerten innan vi börjar, så att ni vet vad varje besök kostar.'],
+      },
+      {
+        heading: 'Avtal och återkommande puts',
+        paragraphs: [
+          'Många företag vill ha rena fönster med jämna mellanrum. Skyltfönster och entréer putsas ofta varje månad eller varannan månad, medan kontorsfönster ofta räcker vår och höst.',
+          'Med ett återkommande upplägg bokar vi in varje tillfälle åt er, så att ingen behöver bevaka när det är dags. Upplägget kan ändras om lokalen förändras eller om ni vill putsa oftare.',
+        ],
+      },
+    ],
     bodyTitle: 'Fönsterputs för företag',
     bodyIntro:
       'Vi hjälper företag, kontor, butiker och mindre fastigheter i Stockholm med professionell fönsterputsning. Tjänsten kan anpassas som abonnemang eller punktinsats för återkommande intervaller, skyltfönster och tydliga serviceupplägg.',
@@ -137,6 +159,24 @@ const siteSeoContent = {
         question: 'Tar ni med eget material?',
         answer:
           'Ja, vi har med oss allt som behövs. Du behöver bara se till att fönstren går att komma åt.',
+      },
+      {
+        question: 'Vad kostar fönsterputs för företag?',
+        answer: companyPriceAnswer,
+        linkLabel: 'Se priser för privatpersoner',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Får företag RUT-avdrag för fönsterputs?',
+        answer:
+          'Nej, RUT-avdraget gäller bara privatpersoner. Företag får därför en offert utan avdrag.',
+      },
+      {
+        question: 'Putsar ni åt bostadsrättsföreningar?',
+        answer:
+          'Ja. Föreningen kan inte använda RUT-avdrag för gemensamma utrymmen som trapphus, men varje medlem kan använda RUT för fönstren i sin egen lägenhet. Bokar flera grannar samma dag får alla rabatt.',
+        linkLabel: 'Fönsterputs för lägenhet',
+        linkTo: '/tjanst/lagenhet-fonsterputs',
       },
     ],
   },
@@ -233,11 +273,11 @@ const siteSeoContent = {
   services: [
     {
       slug: 'villa-fonsterputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-16',
       name: 'Villa-fönsterputs',
-      title: 'Fönsterputs villa & hus i Stockholm – pris med RUT | Rutputs',
+      title: 'Fönsterputs villa & hus Stockholm – 799–2 199 kr efter RUT',
       description:
-        'Fönsterputs för villa och hus i Stockholm från 499 kr efter RUT-avdrag. Spröjs, uterum och takfönster tas med i offerten. Begär ett fast pris.',
+        'Fönsterputs för villa och radhus i Stockholm: oftast 799–2 199 kr efter RUT, fast pris och avdraget direkt på fakturan. Spröjs och uterum ingår i offerten.',
       bodyTitle:
         'Fönsterputs för villa och hus i Stockholm',
       bodyIntro:
@@ -261,6 +301,13 @@ const siteSeoContent = {
           ],
         },
         {
+          heading: 'Villaområden där vi putsar fönster',
+          paragraphs: [
+            'Vi putsar villor och radhus i hela Stockholmsområdet. I de gamla trädgårdsstäderna i Bromma, Saltsjöbaden, Stocksund och Djursholm är det vanligt med spröjsade och kopplade fönster, glasverandor och burspråk, som tar längre tid men där skillnaden syns mest.',
+            'I villa- och radhusområden från senare decennier, som i Täby, Sollentuna, Viksjö, Saltsjö-Boo och Älta, har husen ofta stora fönster mot trädgården och altandörrar. Där går putsningen fortare och priset hamnar oftare i den lägre delen av spannet.',
+          ],
+        },
+        {
           heading: 'Hur ofta ska man putsa fönster på en villa?',
           paragraphs: [
             'För de flesta hus räcker två gånger om året: på våren när pollen och vinterns smuts syns som mest, och på hösten innan det mörka halvåret. Ligger huset nära vatten, en större väg eller mycket träd kan fönstren på den sidan behöva putsas oftare.',
@@ -269,7 +316,7 @@ const siteSeoContent = {
         },
       ],
       guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
-      areas: ['bromma', 'danderyd', 'djursholm', 'taby', 'sollentuna', 'lidingo', 'viksjo', 'enebyberg', 'hasselby', 'nacka'],
+      areas: ['bromma', 'danderyd', 'djursholm', 'stocksund', 'taby', 'sollentuna', 'lidingo', 'viksjo', 'enebyberg', 'hasselby', 'nacka', 'saltsjobaden', 'saltsjo-boo', 'alta', 'farsta'],
       benefits: [
         'Fast pris efter antal fönster – en normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag.',
         'Allt material ingår – vi tar med stege, skrapor och miljövänligt rengöringsmedel.',
@@ -306,6 +353,18 @@ const siteSeoContent = {
         {
           question: 'Putsar ni takfönster och uterum?',
           answer: 'Ja, takfönster som går att öppna inifrån och uterum och glasverandor putsar vi på både in- och utsida. Ta med dem i förfrågan så blir priset rätt.',
+        },
+        {
+          question: 'Tar ni betalt per fönster eller per timme för en villa?',
+          answer: 'Ingetdera – du får ett fast totalpris i offerten, räknat på antal fönster, vilka sidor som ska putsas och om det finns spröjs. Priset ändras inte om jobbet tar längre tid.',
+          linkLabel: 'Se prislistan',
+          linkTo: '/pris',
+        },
+        {
+          question: 'Kan jag ha abonnemang på fönsterputs för villan?',
+          answer: 'Ja, du väljer två, tre eller fyra putsningar om året och får lägre pris per tillfälle än vid enstaka bokningar. RUT-avdraget dras vid varje besök och det finns ingen bindningstid.',
+          linkLabel: 'Abonnemang på fönsterputs',
+          linkTo: '/tjanst/abonnemang-fonsterputs',
         },
       ],
     },
