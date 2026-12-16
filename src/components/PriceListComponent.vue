@@ -139,7 +139,9 @@
           </p>
           <p class="section-text">
             Många företag väljer ett fast intervall, till exempel varje månad för skyltfönster och vår och höst för
-            kontorsfönster. Avtalet har ingen bindningstid, och vi fakturerar med 30 dagars betalningsvillkor.
+            kontorsfönster. Avtalet har ingen bindningstid och ingen uppsägningstid. Första besöket kostar som en
+            enstaka putsning och därefter gäller avtalspriset. Vi fakturerar med 30 dagars betalningsvillkor, per
+            besök eller samlat enligt avtalet.
           </p>
           <div class="hero-actions q-pt-md">
             <q-btn outline color="primary" label="Fönsterputs för företag" to="/foretag" />

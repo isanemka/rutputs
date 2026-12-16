@@ -269,7 +269,7 @@ const siteSeoContent = {
       {
         question: 'Ingår moms i priserna?',
         answer:
-          'Ja, alla priser är inklusive moms. Allt material ingår också, så priset i offerten är det du betalar.',
+          'Ja, alla priser för privatpersoner är inklusive moms. Allt material ingår också, så priset i offerten är det du betalar. Priser till företag anges exklusive moms.',
       },
       {
         question: 'Finns det ett lägsta pris?',
