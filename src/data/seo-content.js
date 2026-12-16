@@ -1,15 +1,10 @@
 import areas from './areas-content.js';
-import { companyPrice, formatAmount, formatRange, pricePerWindow } from './prices.js';
 
-// Answers that depend on prices not published yet (see prices.js): they show
-// the figure once it is filled in and explain the pricing until then.
-const perWindowAnswer = pricePerWindow
-  ? `Ett vanligt fönster kostar oftast ${formatRange(pricePerWindow.min, pricePerWindow.max)} efter RUT-avdrag. Spröjs, innerbågar och fönster som är svåra att nå kostar mer. I offerten räknar vi på dina fönster och du får ett fast totalpris.`
-  : 'Vi har inget styckpris per fönster eller ruta i prislistan, eftersom ett spröjsat fönster med innerbåge tar flera gånger längre tid än ett vanligt tvåglasfönster. I offerten räknar vi på antalet fönster, vilka sidor som ska putsas och om det finns spröjs, och du får ett fast totalpris. Lägsta pris är 499 kr efter RUT-avdrag.';
+const perWindowAnswer =
+  'Vi har inget styckpris per fönster eller ruta, eftersom ett spröjsat fönster med innerbåge tar flera gånger längre tid än ett vanligt tvåglasfönster. Prislistan visar ett prisspann per bostadstyp: lägenhet 499–1 199 kr och villa eller radhus 799–2 199 kr efter RUT-avdrag. I offerten räknar vi på dina fönster och du får ett fast totalpris.';
 
-const companyPriceAnswer = companyPrice
-  ? `Fönsterputs för företag kostar från ${formatAmount(companyPrice.from)}\u00a0kr per tillfälle ${companyPrice.vatIncluded ? 'inklusive' : 'exklusive'} moms. RUT-avdrag gäller inte för företag. Det exakta priset beror på antal fönster, höjd, åtkomst och hur ofta ni vill ha putsat.`
-  : 'RUT-avdrag gäller inte för företag, så företag får en offert utan avdrag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat. Ni får ett fast pris i offerten innan vi börjar.';
+const companyPriceAnswer =
+  'Företag får alltid en offert med fast pris, och priser till företag anges exklusive moms. RUT-avdrag gäller inte för företag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat.';
 
 const siteSeoContent = {
   home: {
@@ -120,9 +115,7 @@ const siteSeoContent = {
     updatedAt: '2026-12-16',
     title: 'Fönsterputs företag Stockholm – kontor och butik | Rutputs',
     description:
-      'Fönsterputs för företag i Stockholm: kontor, butiker och skyltfönster. Fast pris i offerten, fasta intervall eller enstaka puts. Begär en offert idag.',
-    // TODO(Anton): agreement terms for companies (notice period, invoicing
-    //   interval) – add a paragraph to "Avtal och återkommande puts" when set.
+      'Fönsterputs för företag i Stockholm: kontor, butiker och skyltfönster. Fast pris i offerten, ingen bindningstid och 30 dagars faktura. Begär offert.',
     sections: [
       {
         heading: 'Vad ingår i fönsterputs för företag?',
@@ -133,13 +126,18 @@ const siteSeoContent = {
       },
       {
         heading: 'Pris för fönsterputs för företag',
-        paragraphs: [companyPriceAnswer, 'Ni får ett fast pris i offerten innan vi börjar, så att ni vet vad varje besök kostar.'],
+        paragraphs: [
+          companyPriceAnswer,
+          'Ni får ett fast pris i offerten innan vi börjar, så att ni vet vad varje besök kostar. Vid ett återkommande avtal anger offerten två priser: ett för första besöket och ett avtalspris för besöken därefter.',
+        ],
       },
       {
         heading: 'Avtal och återkommande puts',
         paragraphs: [
           'Många företag vill ha rena fönster med jämna mellanrum. Skyltfönster och entréer putsas ofta varje månad eller varannan månad, medan kontorsfönster ofta räcker vår och höst.',
           'Med ett återkommande upplägg bokar vi in varje tillfälle åt er, så att ingen behöver bevaka när det är dags. Upplägget kan ändras om lokalen förändras eller om ni vill putsa oftare.',
+          'Avtalet har ingen bindningstid och ingen uppsägningstid. Första besöket kostar som en enstaka putsning, eftersom det ofta tar längst tid när fönstren inte har putsats på ett tag. Därefter gäller avtalspriset för varje besök.',
+          'Vi fakturerar med 30 dagars betalningsvillkor. Om vi fakturerar per besök eller samlat för en period bestämmer vi i avtalet, efter vad som passar er.',
         ],
       },
     ],
@@ -185,8 +183,13 @@ const siteSeoContent = {
       {
         question: 'Vad kostar fönsterputs för företag?',
         answer: companyPriceAnswer,
-        linkLabel: 'Se priser för privatpersoner',
-        linkTo: '/pris',
+        linkLabel: 'Så sätts priset för företag',
+        linkTo: '/guide/fonsterputs-foretag-pris',
+      },
+      {
+        question: 'Har ni bindningstid på avtal för företag?',
+        answer:
+          'Nej, avtalen har ingen bindningstid och ingen uppsägningstid. Första besöket kostar som en enstaka putsning, och därefter gäller avtalspriset. Vi fakturerar med 30 dagars betalningsvillkor.',
       },
       {
         question: 'Får företag RUT-avdrag för fönsterputs?',
@@ -266,7 +269,7 @@ const siteSeoContent = {
       {
         question: 'Ingår moms i priserna?',
         answer:
-          'Ja, alla priser är inklusive moms. Allt material ingår också, så priset i offerten är det du betalar.',
+          'Ja, alla priser för privatpersoner är inklusive moms. Allt material ingår också, så priset i offerten är det du betalar. Priser till företag anges exklusive moms.',
       },
       {
         question: 'Finns det ett lägsta pris?',
@@ -571,6 +574,22 @@ const siteSeoContent = {
           ],
         },
         {
+          heading: 'Vad kostar abonnemanget per år?',
+          paragraphs: [
+            'Med två putsningar om året, vår och höst, kostar en villa eller ett radhus 1 598–4 398 kr per år efter RUT-avdrag, och en lägenhet på 1–2 rok 998–1 598 kr. Det är räknat på prislistan före abonnemangsrabatten, så det du betalar blir lägre.',
+            'Exakt pris per tillfälle får du i förslaget, och det ändras inte om ett besök tar längre tid.',
+          ],
+        },
+        {
+          heading: 'Det här ska du fråga om innan du tecknar',
+          paragraphs: [
+            'Bindningstid: kan du pausa, ändra intervall eller avsluta när du vill?',
+            'Fast pris: är priset per tillfälle fast, eller tar företaget betalt per timme?',
+            'RUT-avdrag: dras det direkt på fakturan, och sköter företaget ansökan till Skatteverket?',
+            'Vad som ingår: utsida, insida, mellan glasen, spröjs och inglasad balkong.',
+          ],
+        },
+        {
           heading: 'Abonnemang för lägenhet, villa och radhus',
           paragraphs: [
             'Abonnemanget fungerar i alla boendeformer och i alla områden vi täcker. Bor ni flera grannar i samma hus eller radhuslänga kan ni ha putsning samma dag och få rabatt allihop.',
@@ -599,6 +618,13 @@ const siteSeoContent = {
           answer:
             'Rabatten varierar beroende på intervall och bostad. Det enklaste är att fylla i offertformuläret och skriva i meddelandet att du vill ha abonnemangsförslag, så återkommer vi med pris.',
           linkLabel: 'Få abonnemangsförslag',
+          linkTo: '/pris',
+        },
+        {
+          question: 'Vad kostar abonnemang på fönsterputs per år?',
+          answer:
+            'Med två putsningar om året kostar en villa 1 598–4 398 kr per år efter RUT-avdrag och en lägenhet på 1–2 rok 998–1 598 kr, före abonnemangsrabatten. Exakt pris får du i förslaget.',
+          linkLabel: 'Se prislistan',
           linkTo: '/pris',
         },
         {

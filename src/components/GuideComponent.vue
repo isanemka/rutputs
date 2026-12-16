@@ -71,8 +71,8 @@
           <div class="cta-band__text">
             <h2 class="cta-band__title">Vill du ha en offert?</h2>
             <p class="cta-band__lead">
-              Fyll i offertformuläret så återkommer vi med ett fast pris efter RUT-avdrag, eller ring oss om du vill
-              prata om upplägget först.
+              Fyll i offertformuläret så återkommer vi med ett fast pris{{ isCompanyGuide ? '' : ' efter RUT-avdrag' }},
+              eller ring oss om du vill prata om upplägget först.
             </p>
           </div>
           <div class="hero-actions">
@@ -145,6 +145,9 @@ export default defineComponent({
       return slugs.map((s) => getAreaBySlug(s)).filter((a): a is NonNullable<typeof a> => !!a);
     });
 
+    // Companies cannot use the RUT deduction, so their guides leave it out of the CTA.
+    const isCompanyGuide = computed(() => guide.value?.tags?.includes('företag') ?? false);
+
     const relatedServices = computed(() => {
       const slugs = guide.value?.relatedServiceSlugs ?? [];
       return slugs.map((s) => getServiceBySlug(s)).filter((s): s is NonNullable<typeof s> => !!s);
@@ -157,6 +160,7 @@ export default defineComponent({
       guideCategoryLabel,
       relatedAreas,
       relatedServices,
+      isCompanyGuide,
     };
   },
 });

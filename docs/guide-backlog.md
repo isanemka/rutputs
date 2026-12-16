@@ -18,9 +18,9 @@ har en föreslagen slug och målssökfras. Bocka av när guiden är publicerad.
 
 ## Pris & ekonomi
 
-- [ ] **Vad kostar fönsterputs? Pris per timme, fönster och ruta** — `vad-kostar-fonsterputs` — _"fönsterputs pris per timme"_ (utkast i `docs/guide-drafts/`)
-- [ ] **Fönsterputs på abonnemang – så fungerar det och vad det kostar** — `fonsterputs-abonnemang` — _"fönsterputs abonnemang"_ (utkast i `docs/guide-drafts/`)
-- [ ] **Fönsterputs för företag – pris och upplägg** — `fonsterputs-foretag-pris` — _"fönsterputs företag pris"_ (utkast i `docs/guide-drafts/`)
+- [x] ~~**Vad kostar fönsterputs? Pris per timme, fönster och ruta**~~ — ingen egen guide: `/pris` svarar redan på pris per timme, fönster och ruta (beslut 2026-12-16, för att undvika att sidorna konkurrerar)
+- [x] ~~**Fönsterputs på abonnemang – så fungerar det och vad det kostar**~~ — ingen egen guide: innehållet ligger på `/tjanst/abonnemang-fonsterputs` (beslut 2026-12-16)
+- [x] **Fönsterputs för företag – pris och upplägg** — `fonsterputs-foretag-pris` — _"fönsterputs företag pris"_ (publicerad 2026-12-16)
 - [ ] **RUT-avdrag: vem får använda det och hur mycket?** — `rut-avdrag-vem-far-anvanda` — _"rut avdrag vem får använda"_
 
 ## Skötsel & tips

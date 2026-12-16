@@ -114,14 +114,11 @@
         <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">Per fönster</span>
           <h2 class="section-title">Pris per fönster och per ruta</h2>
-          <p v-if="pricePerWindow" class="section-text">
-            Ett vanligt fönster kostar oftast {{ formatRange(pricePerWindow.min, pricePerWindow.max) }} efter
-            RUT-avdrag, utsida och insida. Spröjs, innerbågar och fönster som är svåra att nå kostar mer.
-          </p>
-          <p v-else class="section-text">
-            Vi har inget styckpris per fönster eller per ruta i prislistan. Ett spröjsat fönster med innerbåge kan ta
-            flera gånger längre tid än ett vanligt tvåglasfönster, så ett och samma styckpris skulle bli fel för de
-            flesta. I offerten räknar vi i stället på just dina fönster och ger ett fast totalpris.
+          <p class="section-text">
+            Vi har inget styckpris per fönster eller per ruta. Ett spröjsat fönster med innerbåge kan ta flera gånger
+            längre tid än ett vanligt tvåglasfönster, så ett och samma styckpris skulle bli fel för de flesta. Prislistan
+            ovan visar i stället ett prisspann per bostadstyp, och i offerten räknar vi på just dina fönster och ger
+            ett fast totalpris.
           </p>
           <p class="section-text">
             När du fyller i formuläret räknar du fönsterbågarna, alltså de delar som öppnas var för sig. Ett spröjsat
@@ -134,21 +131,21 @@
         <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">Företag</span>
           <h2 class="section-title">Pris för företag</h2>
-          <p v-if="companyPrice" class="section-text">
-            Fönsterputs för företag kostar från {{ formatAmount(companyPrice.from) }}&nbsp;kr per tillfälle
-            {{ companyPrice.vatIncluded ? 'inklusive' : 'exklusive' }} moms.
-          </p>
           <p class="section-text">
-            RUT-avdrag gäller bara privatpersoner, så företag får en offert utan avdrag. Priset för kontor, butiker
+            Företag får alltid en offert med fast pris, och priser till företag anges exklusive moms. RUT-avdrag
+            gäller bara privatpersoner, så offerten är utan avdrag. Priset för kontor, butiker
             och lokaler beror på antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta
             ni vill ha putsat.
           </p>
           <p class="section-text">
             Många företag väljer ett fast intervall, till exempel varje månad för skyltfönster och vår och höst för
-            kontorsfönster. Med ett fast intervall slipper ni boka om varje gång.
+            kontorsfönster. Avtalet har ingen bindningstid och ingen uppsägningstid. Första besöket kostar som en
+            enstaka putsning och därefter gäller avtalspriset. Vi fakturerar med 30 dagars betalningsvillkor, per
+            besök eller samlat enligt avtalet.
           </p>
           <div class="hero-actions q-pt-md">
             <q-btn outline color="primary" label="Fönsterputs för företag" to="/foretag" />
+            <q-btn flat color="primary" label="Guide: pris för företag" to="/guide/fonsterputs-foretag-pris" />
           </div>
         </div>
       </section>
@@ -578,7 +575,7 @@ import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
 import PriceTable from 'src/components/PriceTable.vue';
 import { areas } from 'src/data/areas';
-import { companyPrice, formatAmount, formatDateSv, formatRange, pricePerWindow } from 'src/data/prices';
+import { formatDateSv } from 'src/data/prices';
 
 const priceFaqs = priceSeo.faq ?? [];
 // The year in the price list heading follows the last price update, so the
@@ -624,10 +621,6 @@ export default defineComponent({
       priceYear,
       priceUpdatedAt,
       priceUpdatedLabel,
-      pricePerWindow,
-      companyPrice,
-      formatAmount,
-      formatRange,
     }
   },
   computed: {
