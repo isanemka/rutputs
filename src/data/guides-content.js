@@ -78,7 +78,7 @@ const guides = [
     'ogImage': true
   },
   {
-    'slug': 'rut-avdrag-fonsterputs-2026',
+    'slug': 'rut-avdrag-fonsterputs',
     'title': 'Rutavdrag för fönsterputs 2026 – så fungerar det',
     'description': 'Så fungerar rutavdraget för fönsterputs och fönsterputsning 2026: du betalar halva priset, taket är 75 000 kr per år och avdraget dras på fakturan.',
     'h1': 'RUT-avdrag för fönsterputs och fönsterputsning 2026',
@@ -319,7 +319,7 @@ const guides = [
       },
       {
         'heading': 'Boka fönsterputs inför helgerna',
-        'html': '<p>Vill du slippa jobbet själv kan vi putsa åt dig. Priset är fast och beror på antal fönster: en lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa 799–2 199 kr. Se <a href="/pris">hela prislistan</a>.</p>\n<p>RUT-avdraget gäller även i december, och du kan använda det för fönsterputs i dina föräldrars bostad – ett praktiskt sätt att ge bort rena fönster till jul. Läs mer i <a href="/guide/rut-avdrag-fonsterputs-2026">guiden om rutavdrag</a>.</p>\n<p>Vill du ha rena fönster varje säsong utan att boka om passar ett <a href="/tjanst/abonnemang-fonsterputs">abonnemang</a>, till exempel med putsning inför jul och på våren.</p>\n<p><strong>Så bokar du:</strong> fyll i <a href="/pris">offertformuläret på prissidan</a> med bostadstyp och antal fönster, och skriv om du vill ha det klart före ett visst datum, till exempel Lucia eller julafton. Vi återkommer med ett fast pris och en tid. Vill du hellre prata direkt kan du ringa <a href="tel:+46734644604">0734-64 46 04</a> eller mejla <a href="mailto:kontakt@rutputs.nu">kontakt@rutputs.nu</a>.</p>'
+        'html': '<p>Vill du slippa jobbet själv kan vi putsa åt dig. Priset är fast och beror på antal fönster: en lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa 799–2 199 kr. Se <a href="/pris">hela prislistan</a>.</p>\n<p>RUT-avdraget gäller även i december, och du kan använda det för fönsterputs i dina föräldrars bostad – ett praktiskt sätt att ge bort rena fönster till jul. Läs mer i <a href="/guide/rut-avdrag-fonsterputs">guiden om rutavdrag</a>.</p>\n<p>Vill du ha rena fönster varje säsong utan att boka om passar ett <a href="/tjanst/abonnemang-fonsterputs">abonnemang</a>, till exempel med putsning inför jul och på våren.</p>\n<p><strong>Så bokar du:</strong> fyll i <a href="/pris">offertformuläret på prissidan</a> med bostadstyp och antal fönster, och skriv om du vill ha det klart före ett visst datum, till exempel Lucia eller julafton. Vi återkommer med ett fast pris och en tid. Vill du hellre prata direkt kan du ringa <a href="tel:+46734644604">0734-64 46 04</a> eller mejla <a href="mailto:kontakt@rutputs.nu">kontakt@rutputs.nu</a>.</p>'
       }
     ],
     'faq': [
@@ -341,7 +341,7 @@ const guides = [
         'question': 'Kan jag få RUT-avdrag om jag bokar fönsterputs åt mina föräldrar?',
         'answer': 'Ja, RUT-avdraget gäller även tjänster i din förälders bostad. Det är du som betalar och får avdraget.',
         'linkLabel': 'Så fungerar RUT-avdraget',
-        'linkTo': '/guide/rut-avdrag-fonsterputs-2026'
+        'linkTo': '/guide/rut-avdrag-fonsterputs'
       },
       {
         'question': 'Varför blir det imma mellan glasen på vintern?',

@@ -41,7 +41,7 @@ const draft = {
     },
     {
       "heading": "Pris med och utan rutavdrag",
-      "html": "<p>Med rutavdrag betalar du halva arbetskostnaden. Hos oss är hela priset arbete, så priset utan rutavdrag är det dubbla: en lägenhet på 1–2 rok kostar 998–1 598 kr utan avdrag och 499–799 kr med. Läs mer i guiden om <a href=\"/guide/rut-avdrag-fonsterputs-2026\">rutavdrag för fönsterputs</a>.</p>"
+      "html": "<p>Med rutavdrag betalar du halva arbetskostnaden. Hos oss är hela priset arbete, så priset utan rutavdrag är det dubbla: en lägenhet på 1–2 rok kostar 998–1 598 kr utan avdrag och 499–799 kr med. Läs mer i guiden om <a href=\"/guide/rut-avdrag-fonsterputs\">rutavdrag för fönsterputs</a>.</p>"
     },
     {
       "heading": "Så sänker du priset",

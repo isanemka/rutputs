@@ -90,7 +90,7 @@
             RUT-avdraget räcker till 75 000 kr per person och år, så länge du har betalat tillräckligt med skatt.
           </p>
           <p class="section-text">
-            <router-link to="/guide/rut-avdrag-fonsterputs-2026" class="text-accent text-weight-bold">
+            <router-link to="/guide/rut-avdrag-fonsterputs" class="text-accent text-weight-bold">
               Så fungerar rutavdraget för fönsterputs
             </router-link>
           </p>

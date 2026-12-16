@@ -261,7 +261,7 @@ const siteSeoContent = {
         answer:
           'Med RUT-avdrag betalar du halva priset. Priset utan RUT-avdrag är alltså det dubbla: en lägenhet på 1–2 rok kostar 998–1 598 kr utan avdrag och 499–799 kr med avdrag. Avdraget dras direkt på fakturan.',
         linkLabel: 'Så fungerar RUT-avdraget',
-        linkTo: '/guide/rut-avdrag-fonsterputs-2026',
+        linkTo: '/guide/rut-avdrag-fonsterputs',
       },
       {
         question: 'Ingår moms i priserna?',
@@ -337,7 +337,7 @@ const siteSeoContent = {
           ],
         },
       ],
-      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['bromma', 'danderyd', 'djursholm', 'stocksund', 'taby', 'sollentuna', 'lidingo', 'viksjo', 'enebyberg', 'hasselby', 'nacka', 'saltsjobaden', 'saltsjo-boo', 'alta', 'farsta'],
       benefits: [
         'Fast pris efter antal fönster – en normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag.',
@@ -412,7 +412,7 @@ const siteSeoContent = {
           ],
         },
       ],
-      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026', 'hur-ofta-ska-man-putsa-fonster'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'],
       areas: ['kungsholmen', 'ostermalm', 'norrmalm', 'solna', 'sundbyberg', 'kista', 'djurgarden'],
       benefits: [
         'Från 499 kr efter RUT-avdrag.',
@@ -458,7 +458,7 @@ const siteSeoContent = {
       priceHeading: 'Vad kostar vårputs av fönster?',
       priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
       priceNote: 'Vårputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
-      guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
         'Få bort pollen, saltskador och vintersmuts på en gång.',
@@ -505,7 +505,7 @@ const siteSeoContent = {
       priceHeading: 'Vad kostar höstputs av fönster?',
       priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
       priceNote: 'Höstputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
-      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
         'Maximera ljusinsläppet under den mörka årstiden.',
@@ -579,7 +579,7 @@ const siteSeoContent = {
         },
       ],
       company: true,
-      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+      guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'danderyd', 'lidingo', 'solna', 'ostermalm'],
       benefits: [
         'Spara tid – vi bokar in nästa tillfälle automatiskt.',
@@ -621,7 +621,7 @@ const siteSeoContent = {
           question: 'Får jag RUT-avdrag vid varje besök?',
           answer: 'Ja, RUT-avdraget dras på fakturan för varje putsning, så du betalar halva priset varje gång.',
           linkLabel: 'Så fungerar RUT-avdraget',
-          linkTo: '/guide/rut-avdrag-fonsterputs-2026',
+          linkTo: '/guide/rut-avdrag-fonsterputs',
         },
       ],
     },

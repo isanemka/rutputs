@@ -34,7 +34,7 @@ const draft = {
     },
     {
       "heading": "Rutavdrag varje gång",
-      "html": "<p>Rutavdraget dras på fakturan vid varje putsning, så du betalar halva arbetskostnaden varje gång. Du behöver inte göra något själv – vi begär resten från Skatteverket. Läs mer om <a href=\"/guide/rut-avdrag-fonsterputs-2026\">rutavdrag för fönsterputs</a>.</p>"
+      "html": "<p>Rutavdraget dras på fakturan vid varje putsning, så du betalar halva arbetskostnaden varje gång. Du behöver inte göra något själv – vi begär resten från Skatteverket. Läs mer om <a href=\"/guide/rut-avdrag-fonsterputs\">rutavdrag för fönsterputs</a>.</p>"
     },
     {
       "heading": "Vad du ska fråga efter innan du tecknar",

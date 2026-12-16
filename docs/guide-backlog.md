@@ -52,6 +52,6 @@ har en föreslagen slug och målssökfras. Bocka av när guiden är publicerad.
 ## Redan publicerade (skriv inte dubbletter)
 
 - `hur-ofta-ska-man-putsa-fonster`
-- `rut-avdrag-fonsterputs-2026`
+- `rut-avdrag-fonsterputs`
 - `hur-tvattar-man-inglasade-balkonger`
 - `fonsterputs-infor-jul-och-vinter`

@@ -14,9 +14,22 @@
       "source": "/index",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/guide/rut-avdrag-fonsterputs-2026",
+      "destination": "/guide/rut-avdrag-fonsterputs",
+      "statusCode": 301
+    },
+    {
+      "source": "/og/guide-rut-avdrag-fonsterputs-2026.jpg",
+      "destination": "/og/guide-rut-avdrag-fonsterputs.jpg",
+      "statusCode": 301
     }
   ],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    }
   ]
 }

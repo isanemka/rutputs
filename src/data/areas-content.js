@@ -85,7 +85,7 @@ const areas = [
       'fonsterputs-infor-jul-och-vinter',
       'hur-ofta-ska-man-putsa-fonster',
       'hur-tvattar-man-inglasade-balkonger',
-      'rut-avdrag-fonsterputs-2026',
+      'rut-avdrag-fonsterputs',
     ],
     nearbyAreas: [
       { name: 'Barkarby', slug: 'barkarby' },
@@ -181,7 +181,7 @@ const areas = [
     priceNote:
       'De flesta hem i Viksjö är radhus eller villor, och där landar priset oftast på 799–2 199 kr efter RUT-avdrag. Ett mindre radhus med få fönster hamnar i den lägre delen av spannet.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Kallhäll', slug: 'kallhall' },
@@ -302,7 +302,7 @@ const areas = [
       'Företag får en offert utifrån lokalens fönster och hur ofta de ska putsas – RUT-avdrag gäller inte för företag. För privatpersoner kostar en lägenhet på 1–2 rok oftast 499–799 kr efter RUT-avdrag.',
     services: ['abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
     company: true,
-    guides: ['rut-avdrag-fonsterputs-2026', 'hur-tvattar-man-inglasade-balkonger'],
+    guides: ['rut-avdrag-fonsterputs', 'hur-tvattar-man-inglasade-balkonger'],
     nearbyAreas: [
       { name: 'Barkarby', slug: 'barkarby' },
       { name: 'Järfälla', slug: 'jarfalla' },
@@ -372,7 +372,7 @@ const areas = [
       'En lägenhet på 1–2 rok i Barkarbystaden kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Inglasad balkong och fönster från golv till tak syns i offerten. Ett radhus kostar oftast 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Veddesta', slug: 'veddesta' },
@@ -434,7 +434,7 @@ const areas = [
     priceNote:
       'I Upplands-Bro putsar vi både villor och lägenheter. En villa eller ett radhus i Kungsängen kostar oftast 799–2 199 kr efter RUT-avdrag, och en lägenhet på 1–2 rok 499–799 kr.',
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'fonsterputs-infor-jul-och-vinter'],
     nearbyAreas: [
       { name: 'Järfälla', slug: 'jarfalla' },
       { name: 'Kallhäll', slug: 'kallhall' },
@@ -510,7 +510,7 @@ const areas = [
     priceNote:
       'En villa i Bromma kostar oftast 799–2 199 kr efter RUT-avdrag. Äldre villor med många spröjsade fönster och innerbågar hamnar i den övre delen av spannet. En lägenhet i Abrahamsberg eller Traneberg kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'hur-tvattar-man-inglasade-balkonger'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'hur-tvattar-man-inglasade-balkonger'],
     nearbyAreas: [
       { name: 'Kungsholmen', slug: 'kungsholmen' },
       { name: 'Vällingby', slug: 'vallingby' },
@@ -585,7 +585,7 @@ const areas = [
     priceNote:
       'Bromsten består nästan bara av villor och radhus, och där hamnar priset oftast på 799–2 199 kr efter RUT-avdrag. En äldre villa med många spröjsade rutor ligger i den övre delen av spannet.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Spånga', slug: 'spanga' },
       { name: 'Vällingby', slug: 'vallingby' },
@@ -647,7 +647,7 @@ const areas = [
       'En lägenhet på 1–2 rok i Kista kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Företag får en offert utan RUT-avdrag utifrån lokalens fönster.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026', 'hur-ofta-ska-man-putsa-fonster'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'],
     nearbyAreas: [
       { name: 'Ursvik', slug: 'ursvik' },
       { name: 'Sollentuna', slug: 'sollentuna' },
@@ -722,7 +722,7 @@ const areas = [
       'En tvåa i Råsunda eller Huvudsta kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Radhus och villor mot Ulriksdal kostar oftast 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'villa-fonsterputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Bergshamra', slug: 'bergshamra' },
       { name: 'Sundbyberg', slug: 'sundbyberg' },
@@ -859,7 +859,7 @@ const areas = [
     priceNote:
       'De flesta i Sundbyberg bor i lägenhet. En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och 3–4 rok 699–1 199 kr. En villa i Duvbo eller Lilla Alby kostar oftast 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Ursvik', slug: 'ursvik' },
       { name: 'Solna', slug: 'solna' },
@@ -922,7 +922,7 @@ const areas = [
     priceNote:
       'En lägenhet på 1–2 rok i Ursvik kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus kostar oftast 799–2 199 kr beroende på antal fönster.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Sundbyberg', slug: 'sundbyberg' },
       { name: 'Kista', slug: 'kista' },
@@ -987,7 +987,7 @@ const areas = [
     priceNote:
       'En villa i Solhem eller Flysta kostar oftast 799–2 199 kr efter RUT-avdrag. En lägenhet i Tensta eller Hjulsta kostar 499–799 kr för 1–2 rok och 699–1 199 kr för 3–4 rok.',
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Bromsten', slug: 'bromsten' },
       { name: 'Kista', slug: 'kista' },
@@ -1049,7 +1049,7 @@ const areas = [
     priceNote:
       'En lägenhet i Vällingby kostar oftast 499–799 kr för 1–2 rok och 699–1 199 kr för 3–4 rok efter RUT-avdrag. Ett radhus eller en villa i Nälsta eller Kälvesta kostar oftast 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Hässelby', slug: 'hasselby' },
       { name: 'Bromma', slug: 'bromma' },
@@ -1116,7 +1116,7 @@ const areas = [
     priceNote:
       'En villa i Hässelby villastad kostar oftast 799–2 199 kr efter RUT-avdrag. En lägenhet i Hässelby gård eller Hässelby strand kostar 499–799 kr för 1–2 rok och 699–1 199 kr för 3–4 rok.',
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'hostputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Vällingby', slug: 'vallingby' },
       { name: 'Viksjö', slug: 'viksjo' },
@@ -1179,7 +1179,7 @@ const areas = [
     priceNote:
       'En villa i Sollentuna kostar oftast 799–2 199 kr efter RUT-avdrag, och större hus vid vattnet med många fönster hamnar i den övre delen. En lägenhet i Tureberg eller Häggvik kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Upplands Väsby', slug: 'upplands-vasby' },
       { name: 'Täby', slug: 'taby' },
@@ -1308,7 +1308,7 @@ const areas = [
       'En villa i Täby kostar oftast 799–2 199 kr efter RUT-avdrag, och äldre villor med många spröjsade fönster ligger i den övre delen. En lägenhet i Täby centrum eller Näsbypark kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
     company: true,
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Danderyd', slug: 'danderyd' },
       { name: 'Enebyberg', slug: 'enebyberg' },
@@ -1370,7 +1370,7 @@ const areas = [
     priceNote:
       'En normalstor villa i Danderyd kostar oftast 799–2 199 kr efter RUT-avdrag. Större villor med många spröjsade fönster kan kosta mer – du får alltid ett fast pris i offerten. En lägenhet i Mörby kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Stocksund', slug: 'stocksund' },
       { name: 'Djursholm', slug: 'djursholm' },
@@ -1433,7 +1433,7 @@ const areas = [
     priceNote:
       'En villa i Stocksund kostar oftast 799–2 199 kr efter RUT-avdrag. Stora villor med många spröjsade fönster och innerbågar kan hamna över spannet – du får alltid ett fast pris i offerten. En lägenhet kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'fonsterputs-infor-jul-och-vinter'],
     nearbyAreas: [
       { name: 'Danderyd', slug: 'danderyd' },
       { name: 'Djursholm', slug: 'djursholm' },
@@ -1496,7 +1496,7 @@ const areas = [
     priceNote:
       'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Många villor i Djursholm är större än så, med fler fönster och mycket spröjs, och då hamnar priset högre. Du får alltid ett fast pris innan vi kommer.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Stocksund', slug: 'stocksund' },
       { name: 'Danderyd', slug: 'danderyd' },
@@ -1555,7 +1555,7 @@ const areas = [
     priceNote:
       'De flesta hem i Enebyberg är villor och radhus, där fönsterputs oftast kostar 799–2 199 kr efter RUT-avdrag. Ett mindre radhus hamnar i den lägre delen och en stor villa med spröjs i den övre.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'hostputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Danderyd', slug: 'danderyd' },
       { name: 'Djursholm', slug: 'djursholm' },
@@ -1617,7 +1617,7 @@ const areas = [
     priceNote:
       'En villa på Lidingö kostar oftast 799–2 199 kr efter RUT-avdrag. Hus med stora glaspartier mot vattnet eller många spröjsade fönster hamnar i den övre delen. En lägenhet i Larsberg eller centrum kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Östermalm', slug: 'ostermalm' },
       { name: 'Djurgården', slug: 'djurgarden' },
@@ -1678,7 +1678,7 @@ const areas = [
       'En lägenhet på 1–2 rok på Östermalm kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Stora sekelskiftesvåningar med många kopplade fönster kan kosta mer – du får alltid ett fast pris i offerten.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     company: true,
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Djurgården', slug: 'djurgarden' },
       { name: 'Norrmalm', slug: 'norrmalm' },
@@ -1807,7 +1807,7 @@ const areas = [
       'En lägenhet på 1–2 rok på Kungsholmen kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Inglasad balkong och putsning mellan glasen läggs till i offerten.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Norrmalm', slug: 'norrmalm' },
       { name: 'Östermalm', slug: 'ostermalm' },
@@ -1874,7 +1874,7 @@ const areas = [
       'En lägenhet på 1–2 rok i Vasastan kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Företag i City och Klara får en offert utan RUT-avdrag utifrån lokalens fönster.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     company: true,
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Östermalm', slug: 'ostermalm' },
       { name: 'Kungsholmen', slug: 'kungsholmen' },
@@ -1939,7 +1939,7 @@ const areas = [
       'De flesta hem på Södermalm är lägenheter. En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Kopplade fönster där du vill ha putsat mellan glasen tar längre tid och syns i offerten.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'hostputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'fonsterputs-infor-jul-och-vinter', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'fonsterputs-infor-jul-och-vinter', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Årsta', slug: 'arsta' },
       { name: 'Skarpnäck', slug: 'skarpnack' },
@@ -2010,7 +2010,7 @@ const areas = [
     priceNote:
       'En lägenhet på 1–2 rok i Midsommarkransen eller Liljeholmen kostar oftast 499–799 kr efter RUT-avdrag. Ett radhus eller en villa i Hägerstensåsen eller Mälarhöjden brukar hamna på 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Liljeholmen', slug: 'liljeholmen' },
       { name: 'Årsta', slug: 'arsta' },
@@ -2077,7 +2077,7 @@ const areas = [
       'De flesta hem i Liljeholmen är lägenheter. En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Inglasad balkong och fönster från golv till tak syns i offerten.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'hostputs'],
     company: true,
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Hägersten', slug: 'hagersten' },
       { name: 'Årsta', slug: 'arsta' },
@@ -2141,7 +2141,7 @@ const areas = [
     priceNote:
       'En lägenhet på 1–2 rok i Årsta kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Kopplade fönster där du vill ha putsat mellan glasen och inglasad balkong syns i offerten.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-tvattar-man-inglasade-balkonger', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Liljeholmen', slug: 'liljeholmen' },
       { name: 'Södermalm', slug: 'sodermalm' },
@@ -2206,7 +2206,7 @@ const areas = [
     priceNote:
       'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. En villa eller ett radhus i Sköndal eller Tallkrogen brukar hamna på 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'fonsterputs-infor-jul-och-vinter'],
     nearbyAreas: [
       { name: 'Skarpnäck', slug: 'skarpnack' },
       { name: 'Årsta', slug: 'arsta' },
@@ -2272,7 +2272,7 @@ const areas = [
     priceNote:
       'En lägenhet på 1–2 rok i Skarpnäck kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Ett radhus eller en villa brukar hamna på 799–2 199 kr.',
     services: ['lagenhet-fonsterputs', 'abonnemang-fonsterputs', 'villa-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Älta', slug: 'alta' },
       { name: 'Farsta', slug: 'farsta' },
@@ -2345,7 +2345,7 @@ const areas = [
     priceNote:
       'En villa i Saltsjöbaden eller Saltsjö-Boo kostar oftast 799–2 199 kr efter RUT-avdrag, och stora villor med många spröjsade fönster kostar mer. En lägenhet i Sickla eller Nacka Strand kostar från 499 kr.',
     services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs-2026'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
       { name: 'Saltsjö-Boo', slug: 'saltsjo-boo' },
@@ -2424,7 +2424,7 @@ const areas = [
     priceNote:
       'En villa i Saltsjöbaden kostar oftast 799–2 199 kr efter RUT-avdrag. Stora sekelskiftesvillor med många spröjsade fönster och glasverandor kan hamna över spannet – du får alltid ett fast pris i offerten. En lägenhet kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'fonsterputs-infor-jul-och-vinter'],
     nearbyAreas: [
       { name: 'Nacka', slug: 'nacka' },
       { name: 'Saltsjö-Boo', slug: 'saltsjo-boo' },
@@ -2489,7 +2489,7 @@ const areas = [
     priceNote:
       'En villa eller ett radhus i Saltsjö-Boo kostar oftast 799–2 199 kr efter RUT-avdrag, beroende på antal fönster och spröjs. En lägenhet i Orminge kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'hur-tvattar-man-inglasade-balkonger'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'hur-tvattar-man-inglasade-balkonger'],
     nearbyAreas: [
       { name: 'Nacka', slug: 'nacka' },
       { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
@@ -2551,7 +2551,7 @@ const areas = [
     priceNote:
       'En villa eller ett radhus i Älta kostar oftast 799–2 199 kr efter RUT-avdrag. En lägenhet vid Älta centrum kostar från 499 kr.',
     services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'lagenhet-fonsterputs'],
-    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs-2026', 'fonsterputs-infor-jul-och-vinter'],
+    guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs', 'fonsterputs-infor-jul-och-vinter'],
     nearbyAreas: [
       { name: 'Nacka', slug: 'nacka' },
       { name: 'Saltsjöbaden', slug: 'saltsjobaden' },
