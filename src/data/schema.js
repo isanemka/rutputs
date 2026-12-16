@@ -167,6 +167,22 @@ export function priceListSchema({ name, description, path }) {
   };
 }
 
+/** WebPage node with the date the visible content was last changed. */
+export function webPageSchema({ path, name, description, dateModified }) {
+  return {
+    '@context': CONTEXT,
+    '@type': 'WebPage',
+    '@id': `${absoluteUrl(path)}#webpage`,
+    url: absoluteUrl(path),
+    name,
+    description,
+    dateModified,
+    inLanguage: 'sv-SE',
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    about: { '@id': business.id },
+  };
+}
+
 export function faqSchema(faq = []) {
   if (!faq.length) {
     return null;

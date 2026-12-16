@@ -21,6 +21,7 @@ import {
   priceListSchema,
   serviceSchema,
   SITE_URL,
+  webPageSchema,
   websiteSchema,
 } from './schema.js';
 
@@ -144,6 +145,7 @@ function buildPages() {
     priority: '0.9',
     breadcrumbs: [START, { name: 'Pris', path: '/pris' }],
     schemas: () => [
+      webPageSchema({ path: '/pris', name: price.bodyTitle, description: price.description, dateModified: price.updatedAt }),
       businessSchema(),
       priceListSchema({ name: 'Fönsterputs i Stockholm', description: price.description, path: '/pris' }),
       faqSchema(price.faq),

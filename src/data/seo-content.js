@@ -1,4 +1,15 @@
 import areas from './areas-content.js';
+import { companyPrice, formatAmount, formatRange, pricePerWindow } from './prices.js';
+
+// Answers that depend on prices not published yet (see prices.js): they show
+// the figure once it is filled in and explain the pricing until then.
+const perWindowAnswer = pricePerWindow
+  ? `Ett vanligt fönster kostar oftast ${formatRange(pricePerWindow.min, pricePerWindow.max)} efter RUT-avdrag. Spröjs, innerbågar och fönster som är svåra att nå kostar mer. I offerten räknar vi på dina fönster och du får ett fast totalpris.`
+  : 'Vi har inget styckpris per fönster eller ruta i prislistan, eftersom ett spröjsat fönster med innerbåge tar flera gånger längre tid än ett vanligt tvåglasfönster. I offerten räknar vi på antalet fönster, vilka sidor som ska putsas och om det finns spröjs, och du får ett fast totalpris. Lägsta pris är 499 kr efter RUT-avdrag.';
+
+const companyPriceAnswer = companyPrice
+  ? `Fönsterputs för företag kostar från ${formatAmount(companyPrice.from)}\u00a0kr per tillfälle ${companyPrice.vatIncluded ? 'inklusive' : 'exklusive'} moms. RUT-avdrag gäller inte för företag. Det exakta priset beror på antal fönster, höjd, åtkomst och hur ofta ni vill ha putsat.`
+  : 'RUT-avdrag gäller inte för företag, så företag får en offert utan avdrag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat. Återkommande putsning blir oftast billigare per tillfälle än enstaka uppdrag.';
 
 const siteSeoContent = {
   home: {
@@ -127,10 +138,11 @@ const siteSeoContent = {
     ],
   },
   price: {
-    updatedAt: '2026-11-30',
-    title: 'Fönsterputs pris Stockholm – priser med RUT-avdrag | Rutputs',
+    // Shown on the page as "Senast uppdaterad" and used as dateModified.
+    updatedAt: '2026-12-16',
+    title: 'Fönsterputs pris Stockholm – från 499 kr med RUT | Rutputs',
     description:
-      'Vad kostar fönsterputs i Stockholm? Lägenhet 499–1 199 kr och villa 799–2 199 kr efter RUT-avdrag. Fast pris inkl. moms – se prislistan och begär offert.',
+      'Vad kostar fönsterputs i Stockholm? Lägenhet 499–1 199 kr, villa 799–2 199 kr efter RUT. Fast pris, inget timpris – se prislistan och begär offert.',
     bodyTitle: 'Vad kostar fönsterputs i Stockholm?',
     bodyIntro:
       'Fönsterputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rok kostar oftast 499–799 kr, en trea eller fyra 699–1 199 kr och en normalstor villa 799–2 199 kr.',
@@ -163,6 +175,21 @@ const siteSeoContent = {
         question: 'Hur mycket kostar fönsterputs per timme?',
         answer:
           'Vi tar inte betalt per timme. Du får ett fast pris per uppdrag i offerten, räknat på antal fönster och vad som ska putsas, och det ändras inte om jobbet tar längre tid.',
+      },
+      {
+        question: 'Vad kostar fönsterputs per fönster eller per ruta?',
+        answer: perWindowAnswer,
+      },
+      {
+        question: 'Vad kostar fönsterputs för företag?',
+        answer: companyPriceAnswer,
+        linkLabel: 'Fönsterputs för företag',
+        linkTo: '/foretag',
+      },
+      {
+        question: 'Hur får jag billig fönsterputs utan att det blir dyrt i slutändan?',
+        answer:
+          'Jämför priset efter RUT-avdrag inklusive moms och kontrollera att det är ett fast pris och inte ett timpris som kan dra iväg. Kolla att företaget har F-skatt, försäkring och sköter RUT-ansökan. Du sparar mest genom att boka samma dag som en granne, välja abonnemang eller bara putsa de sidor som behövs.',
       },
       {
         question: 'Vad kostar fönsterputs med och utan RUT-avdrag?',
