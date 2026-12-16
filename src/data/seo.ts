@@ -87,28 +87,33 @@ export interface ServiceSeo {
 }
 
 export interface SeasonalHighlight {
-  /** Guide slug to feature. */
-  guide: string;
-  /** Month-day window, inclusive, e.g. '11-15' to '01-06' (may wrap over new year). */
-  from: string;
+  /** Path of the page to feature, e.g. a guide or /tjanst/varputs. */
   to: string;
+  /** Month-day window, inclusive, e.g. '11-15' until '01-06' (may wrap over new year). */
+  from: string;
+  until: string;
   kicker: string;
   heading: string;
-  /** Text of the button linking to the guide. */
+  /** Text of the button linking to the page. */
   linkLabel: string;
   text: string;
 }
 
 /** True when the ISO date (YYYY-MM-DD) falls inside the highlight's month-day window. */
-export function isSeasonActive(season: Pick<SeasonalHighlight, 'from' | 'to'>, isoDate: string): boolean {
+export function isSeasonActive(season: Pick<SeasonalHighlight, 'from' | 'until'>, isoDate: string): boolean {
   const monthDay = isoDate.slice(5, 10);
-  return season.from <= season.to
-    ? monthDay >= season.from && monthDay <= season.to
-    : monthDay >= season.from || monthDay <= season.to;
+  return season.from <= season.until
+    ? monthDay >= season.from && monthDay <= season.until
+    : monthDay >= season.from || monthDay <= season.until;
+}
+
+/** The first seasonal highlight active on the ISO date (YYYY-MM-DD), if any. */
+export function activeSeason(seasons: SeasonalHighlight[] | undefined, isoDate: string): SeasonalHighlight | undefined {
+  return (seasons ?? []).find((season) => isSeasonActive(season, isoDate));
 }
 
 interface SiteSeoContent {
-  home: SeoPage & { seasonal?: SeasonalHighlight; featuredAreas?: string[] };
+  home: SeoPage & { seasonal?: SeasonalHighlight[]; featuredAreas?: string[] };
   company: SeoPage;
   price: SeoPage;
   privacy: SeoPage;

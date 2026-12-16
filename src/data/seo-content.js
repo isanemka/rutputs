@@ -23,19 +23,41 @@ const siteSeoContent = {
     featuredAreas: ['jarfalla', 'bromma', 'nacka', 'solna', 'kungsholmen', 'taby', 'lidingo', 'danderyd', 'sundbyberg', 'ostermalm'],
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
-    // Seasonal highlight on the home page, shown between the month-day
-    // `from` and `to` (inclusive, may wrap over new year). Checked against
-    // the build date for the prerendered HTML and against today's date in
-    // the browser, so it disappears even without a new deploy.
-    seasonal: {
-      guide: 'fonsterputs-infor-jul-och-vinter',
-      from: '11-15',
-      to: '01-06',
-      kicker: 'Inför jul och nyår',
-      heading: 'Rena fönster till advent, jul och nyår',
-      linkLabel: 'Fönsterputs inför jul och nyår',
-      text: 'I december står solen lågt och varje rand syns i fönstren. Läs när du ska putsa inför helgerna och vad som går att göra vid minusgrader – och begär offert i god tid före jul.',
-    },
+    // Seasonal highlights on the home page. Each is shown between the
+    // month-day `from` and `to` (inclusive, may wrap over new year); the
+    // first active one wins. Checked against the build date for the
+    // prerendered HTML and against today's date in the browser, so a season
+    // appears and disappears on time even without a new deploy. Month-days
+    // only, no years, so the copy never goes out of date.
+    seasonal: [
+      {
+        to: '/guide/fonsterputs-infor-jul-och-vinter',
+        from: '11-15',
+        until: '01-06',
+        kicker: 'Inför jul och nyår',
+        heading: 'Rena fönster till advent, jul och nyår',
+        linkLabel: 'Fönsterputs inför jul och nyår',
+        text: 'I december står solen lågt och varje rand syns i fönstren. Läs när du ska putsa inför helgerna och vad som går att göra vid minusgrader – och begär offert i god tid före jul.',
+      },
+      {
+        to: '/tjanst/varputs',
+        from: '02-01',
+        until: '05-31',
+        kicker: 'Vårputs',
+        heading: 'Boka vårputsen innan högsäsongen i maj',
+        linkLabel: 'Vårputs av fönster',
+        text: 'När ljuset kommer tillbaka syns vinterns vägsalt, sand och smuts på rutorna, och sedan kommer pollenet. Maj är högsäsong för fönsterputs, så boka vårputsen i god tid för att få en tid som passar.',
+      },
+      {
+        to: '/tjanst/hostputs',
+        from: '09-01',
+        until: '10-31',
+        kicker: 'Höstputs',
+        heading: 'Rena fönster inför den mörka delen av året',
+        linkLabel: 'Höstputs av fönster',
+        text: 'Få bort sommarens damm, pollen och regnränder innan mörkret kommer, så att fönstren släpper in så mycket ljus som möjligt under vintern.',
+      },
+    ],
     faq: [
       {
         question: 'Vad kostar fönsterputsning med RUT-avdrag?',

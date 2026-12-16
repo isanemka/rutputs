@@ -37,7 +37,7 @@
         </div>
       </section>
 
-      <section v-if="seasonal && seasonalGuide" class="editorial-panel editorial-panel--solid landing-seasonal">
+      <section v-if="seasonal" class="editorial-panel editorial-panel--solid landing-seasonal">
         <span class="section-kicker">{{ seasonal.kicker }}</span>
         <h2 class="section-title">{{ seasonal.heading }}</h2>
         <p class="section-text">{{ seasonal.text }}</p>
@@ -47,7 +47,7 @@
             color="accent"
             text-color="black"
             :label="seasonal.linkLabel"
-            :to="'/guide/' + seasonalGuide.slug"
+            :to="seasonal.to"
             class="landing-seasonal__guide"
           />
           <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
@@ -336,17 +336,15 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import { areas } from 'src/data/areas';
-import { getAreaBySlug, homeSeo, isSeasonActive } from 'src/data/seo';
+import { activeSeason, getAreaBySlug, homeSeo } from 'src/data/seo';
 import { areaLocative } from 'src/data/site-pages';
 import { reviewsData } from 'src/data/reviews';
-import { getGuideBySlug, getGuidesSortedByDate } from 'src/data/guides';
+import { getGuidesSortedByDate } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
 
 const homeFaqs = homeSeo.faq ?? [];
 const guides = getGuidesSortedByDate();
 
-const seasonal = homeSeo.seasonal;
-const seasonalGuide = seasonal ? getGuideBySlug(seasonal.guide) : undefined;
 
 const house = getPriceRow('house');
 const minPrice = formatAmount(MIN_PRICE);
@@ -620,13 +618,11 @@ export default defineComponent({
     // Rendered from the build date so the prerendered HTML and hydration
     // agree; re-checked against today's date once mounted, so an old deploy
     // does not keep showing a season that is over.
-    const seasonActive = ref(!!seasonal && isSeasonActive(seasonal, process.env.BUILD_DATE));
+    const seasonal = ref(activeSeason(homeSeo.seasonal, process.env.BUILD_DATE));
     onMounted(() => {
-      if (seasonal) {
-        const today = new Date();
-        const isoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-        seasonActive.value = isSeasonActive(seasonal, isoToday);
-      }
+      const today = new Date();
+      const isoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      seasonal.value = activeSeason(homeSeo.seasonal, isoToday);
     });
 
     const areaLinks = areas;
@@ -635,8 +631,7 @@ export default defineComponent({
       featuredAreas,
       minPrice,
       housePrice,
-      seasonal: computed(() => (seasonActive.value ? seasonal : undefined)),
-      seasonalGuide,
+      seasonal,
       serviceCards,
       guides,
       homeFaqs,
