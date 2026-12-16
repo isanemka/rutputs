@@ -39,7 +39,8 @@ export interface AreaSeo {
   updatedAt: string;
   /** Slug of the area page this one belongs to, e.g. Viksjö → Järfälla. */
   parent?: string;
-  /** The page title is generated from a template in site-pages.js. */
+  /** Replaces the <title> template in site-pages.js (areaTitle); keep it ≤ 60 characters. */
+  titleOverride?: string;
   description: string;
   /** Hero lead. */
   content: string;

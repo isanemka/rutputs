@@ -430,12 +430,12 @@ const siteSeoContent = {
     },
     {
       slug: 'abonnemang-fonsterputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-16',
       name: 'Abonnemang för fönsterputs',
       contactOnly: true,
-      title: 'Fönsterputs abonnemang Stockholm – privatpersoner | Rutputs',
+      title: 'Fönsterputs abonnemang i Stockholm – ingen bindningstid',
       description:
-        'Abonnemang på fönsterputs i Stockholm för privatpersoner. Fasta intervall, lägre pris per besök och RUT-avdrag varje gång. Ingen bindningstid.',
+        'Fönsterputs på abonnemang i Stockholm: 2–4 puts om året, fast pris per gång och RUT dragen direkt på fakturan. Ingen bindningstid – begär ett förslag.',
       bodyTitle:
         'Abonnemang på fönsterputs i Stockholm för privatpersoner',
       bodyIntro:

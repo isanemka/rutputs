@@ -6,6 +6,8 @@
 // Fields:
 //   prep         'på' for areas written "på Östermalm" (default "i")
 //   updatedAt    becomes <lastmod> in sitemap.xml – bump on content changes
+//   titleOverride optional <title>; otherwise areaTitle() in site-pages.js
+//                builds it from a template (keep it ≤ 60 characters)
 //   parent       slug of the area page this one belongs to (Viksjö → Järfälla);
 //                adds a breadcrumb level and a link up to the parent page
 //   content      hero lead
@@ -29,6 +31,9 @@ const UPDATED = '2026-10-31';
 const JARFALLA_UPDATED = '2026-11-30';
 // Upplands-Bro, Södermalm and Hägersten were added in December 2026.
 const NEW_AREAS_ADDED = '2026-12-01';
+// Areas that already rank on page 1–2 got new meta descriptions (fixed price,
+// RUT on the invoice, a call to action) after the December 2026 GSC review.
+const SNIPPETS_UPDATED = '2026-12-16';
 
 const areas = [
   {
@@ -641,9 +646,9 @@ const areas = [
   {
     slug: 'bergshamra',
     name: 'Bergshamra',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs i Bergshamra från 499 kr efter RUT-avdrag. Villor, radhus och bostadsrätter nära Brunnsviken och Haga. Begär en gratis offert.',
+      'Fönsterputs i Bergshamra till fast pris från 499 kr – RUT dras direkt på fakturan. Lägenheter och radhus vid Brunnsviken och Ulriksdal. Begär offert.',
     content:
       'Bergshamra ligger i norra Solna mellan Brunnsviken och Ulriksdal, med lägenheter nära tunnelbanan och radhus och villor i utkanterna. Vi putsar fönster i hela Bergshamra med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -701,9 +706,9 @@ const areas = [
   {
     slug: 'sundbyberg',
     name: 'Sundbyberg',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs i Sundbyberg från 499 kr efter RUT-avdrag. Lägenheter och radhus i Duvbo, Lilla Alby, Ursvik och Rissne. Begär en gratis offert.',
+      'Fönsterputs i Sundbyberg till fast pris från 499 kr efter RUT, som dras direkt på fakturan. Lägenheter och radhus i Duvbo och Ursvik. Begär offert idag.',
     content:
       'Sundbyberg är Sveriges minsta kommun till ytan men tätbebyggd, med stenstad i centrum, villor i Duvbo och Lilla Alby och nya kvarter i Ursvik. Vi putsar fönster i hela Sundbyberg med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -824,9 +829,9 @@ const areas = [
   {
     slug: 'vallingby',
     name: 'Vällingby',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs i Vällingby från 499 kr efter RUT-avdrag. Lägenheter, radhus och villor i Råcksta, Grimsta och Vällingby. Begär en gratis offert.',
+      'Fönsterputs i Vällingby från 499 kr – fast pris och RUT direkt på fakturan. Lägenheter i Råcksta, radhus och villor i Grimsta och Nälsta. Begär offert.',
     content:
       'Vällingby byggdes på 1950-talet som en av Sveriges första ABC-städer, med lägenheter runt centrum och radhus och villor i kvarteren runt omkring. Vi putsar fönster i hela Vällingby, Råcksta, Grimsta och Nälsta med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -885,9 +890,9 @@ const areas = [
   {
     slug: 'hasselby',
     name: 'Hässelby',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs i Hässelby från 499 kr efter RUT-avdrag. Villor i Hässelby villastad och lägenheter i Hässelby gård och strand. Begär en offert.',
+      'Fönsterputs i Hässelby till fast pris från 499 kr – RUT dras direkt på fakturan. Villor i Hässelby villastad, lägenheter i Hässelby strand. Begär offert.',
     content:
       'Hässelby rymmer både en av Stockholms största villastäder och lägenheter i Hässelby gård och Hässelby strand nära Mälaren. Vi putsar fönster i villor, radhus och lägenheter i hela Hässelby, med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -1075,9 +1080,9 @@ const areas = [
   {
     slug: 'taby',
     name: 'Täby',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs i Täby från 499 kr efter RUT-avdrag. Villor och radhus i Näsbypark, Gribbylund och Viggbyholm. Begär en kostnadsfri offert idag.',
+      'Fönsterputs i Täby från 499 kr till fast pris – RUT dras direkt på fakturan. Villor och radhus i Näsbypark och Viggbyholm. Begär en gratis offert idag.',
     content:
       'Täby är villor i Viggbyholm och Gribbylund, radhus och höghus i Näsbypark och lägenheter kring Täby centrum. Vi putsar fönster i hela Täby med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -1320,9 +1325,9 @@ const areas = [
     slug: 'lidingo',
     name: 'Lidingö',
     prep: 'på',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs på Lidingö från 499 kr efter RUT-avdrag. Villor och lägenheter i Brevik, Rudboda, Herserud och centrum. Begär en gratis offert.',
+      'Fönsterputs på Lidingö till fast pris från 499 kr, RUT dras direkt på fakturan. Villor i Brevik och Herserud, fönster mot vattnet. Begär en gratis offert.',
     content:
       'Lidingö är en ö med villor, radhus och lägenheter – och väldigt många fönster mot vattnet. Vi putsar fönster på hela Lidingö, från villor i Brevik och Herserud till lägenheter i centrum och Larsberg, med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -1509,9 +1514,9 @@ const areas = [
     slug: 'kungsholmen',
     name: 'Kungsholmen',
     prep: 'på',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs på Kungsholmen från 499 kr efter RUT-avdrag. Lägenheter vid Fridhemsplan, i Stadshagen och Marieberg. Begär en gratis offert.',
+      'Fönsterputs på Kungsholmen från 499 kr – fast pris, RUT dras direkt på fakturan. Lägenheter vid Fridhemsplan och i Stadshagen. Begär en gratis offert.',
     content:
       'Kungsholmen är lägenheter – i stenhus kring Fridhemsplan och Kungsholmstorg, i funkishus i Kristineberg och i nya kvarter vid Hornsbergs strand och i Stadshagen. Vi putsar fönster på hela Kungsholmen med fast pris och RUT-avdrag direkt på fakturan.',
     housing: [
@@ -1576,9 +1581,9 @@ const areas = [
     slug: 'norrmalm',
     name: 'Norrmalm',
     prep: 'på',
-    updatedAt: UPDATED,
+    updatedAt: SNIPPETS_UPDATED,
     description:
-      'Fönsterputs på Norrmalm från 499 kr efter RUT-avdrag. Lägenheter och kontor i Vasastan, City och Klara. Begär en kostnadsfri offert idag.',
+      'Fönsterputs på Norrmalm från 499 kr med fast pris och RUT dragen direkt på fakturan. Lägenheter i Vasastan och Hagastaden, kontor i City. Begär offert.',
     content:
       'På Norrmalm putsar vi fönster i sekelskiftesvåningar i Vasastan, nya lägenheter i Hagastaden och kontor och butiker i City och Klara. Fast pris och RUT-avdrag direkt på fakturan för privatpersoner.',
     housing: [
