@@ -32,10 +32,10 @@ let attribution: Attribution | null = null;
 // never leaves half of an emoji's surrogate pair at the end.
 function clip(value: string | null, max: number): string | null {
   if (!value) return null;
-  // eslint-disable-next-line no-control-regex
   // A pair is matched first, so a surrogate left over afterwards is a lone one.
   // (No lookbehind: Safari before 16.4 cannot parse it.)
   const text = value
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .trim()
     .slice(0, max)

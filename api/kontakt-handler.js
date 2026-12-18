@@ -58,6 +58,18 @@ const attributionSchema = z
   .optional()
   .catch(null);
 
+// Sidan formuläret skickades från, utan frågesträng: kampanjtaggar och
+// klick-id sparas i attribution och ska inte ligga kvar i en URL.
+function pageWithoutQuery(referer) {
+  if (typeof referer !== 'string') return null;
+  try {
+    const url = new URL(referer);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
 function formatAttribution(attribution) {
   if (!attribution) return '-';
   const utm = [attribution.utmSource, attribution.utmMedium, attribution.utmCampaign].filter(Boolean).join(' / ');
@@ -269,7 +281,7 @@ export default async function handleKontaktRequest(req, res) {
     cleaningSides: parsed.data.cleaningSides,
     hasSprojs: Boolean(parsed.data.hasSprojs),
     message: parsed.data.message || null,
-    sourcePage: typeof req.headers.referer === 'string' ? req.headers.referer : null,
+    sourcePage: pageWithoutQuery(req.headers.referer),
     attribution: parsed.data.attribution ?? null,
   });
 

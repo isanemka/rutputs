@@ -148,12 +148,17 @@ describe('hela flödet', () => {
   });
 
   it('tar bort klick-id och sökterm från källan efter 12 månader', async () => {
-    const original = (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].attribution;
+    const [before] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const original = before.attribution;
     await db
       .update(jobs)
-      .set({ attribution: { ...original, clickIdType: 'gclid', clickId: 'abc', utmTerm: 'fönsterputs bromma' } })
+      .set({
+        attribution: { ...original, clickIdType: 'gclid', clickId: 'abc', utmTerm: 'fönsterputs bromma' },
+        sourcePage: 'https://www.rutputs.nu/pris?gclid=abc&utm_term=f%C3%B6nsterputs',
+      })
       .where(eq(jobs.id, jobId));
     const attributionOf = async () => (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].attribution;
+    const sourcePageOf = async () => (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].sourcePage;
 
     await scrubOldAttribution(db, new Date(T0.getTime() + 300 * 24 * 3600_000));
     expect(await attributionOf()).toMatchObject({ clickId: 'abc', utmTerm: 'fönsterputs bromma' });
@@ -163,8 +168,14 @@ describe('hela flödet', () => {
     expect(scrubbed).not.toHaveProperty('clickId');
     expect(scrubbed).not.toHaveProperty('utmTerm');
     expect(scrubbed).toMatchObject({ clickIdType: 'gclid', landingPage: '/omrade/bromma', referrer: 'www.google.com' });
+    expect(await sourcePageOf()).toBe('https://www.rutputs.nu/pris');
 
-    await db.update(jobs).set({ attribution: original }).where(eq(jobs.id, jobId));
+    // A page URL with a query is cleaned even when the source has nothing left to remove.
+    await db.update(jobs).set({ sourcePage: 'https://www.rutputs.nu/pris?gclid=def' }).where(eq(jobs.id, jobId));
+    await scrubOldAttribution(db, new Date(T0.getTime() + 366 * 24 * 3600_000));
+    expect(await sourcePageOf()).toBe('https://www.rutputs.nu/pris');
+
+    await db.update(jobs).set({ attribution: original, sourcePage: before.sourcePage }).where(eq(jobs.id, jobId));
   });
 
   it('slår ihop dubbla förfrågningar', async () => {
