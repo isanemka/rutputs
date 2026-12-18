@@ -122,7 +122,7 @@ export const intakeSchema = z.object({
   hasSprojs: z.boolean().optional().default(false),
   message: z.string().trim().max(10000).optional().nullable(),
   sourcePage: z.string().trim().max(500).optional().nullable(),
-  attribution: attributionSchema.optional().nullable(),
+  attribution: attributionSchema.optional().nullable().catch(null),
 });
 
 export type IntakeInput = z.input<typeof intakeSchema>;

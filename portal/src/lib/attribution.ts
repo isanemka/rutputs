@@ -5,7 +5,10 @@ import { z } from 'zod';
  * visitor entered on, the site that sent them, campaign tags and ad click ids.
  * Kept in memory on the site (no cookie, no storage) and sent with the form.
  */
-const short = (max: number) => z.string().trim().max(max).optional().nullable();
+// PostgreSQL refuses NUL and lone UTF-16 surrogates in jsonb, so such values
+// are rejected here rather than failing the insert.
+const STORABLE = /^(?:[^\u0000\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/;
+const short = (max: number) => z.string().trim().max(max).regex(STORABLE).optional().nullable();
 
 export const attributionSchema = z.object({
   /** Path the visitor entered the site on, e.g. "/omrade/bromma". */
@@ -30,12 +33,36 @@ export const attributionSchema = z.object({
 export type Attribution = z.infer<typeof attributionSchema>;
 
 const SEARCH_ENGINES: [RegExp, string][] = [
-  [/(^|\.)google\./, 'Google'],
-  [/(^|\.)bing\.com$/, 'Bing'],
-  [/(^|\.)duckduckgo\.com$/, 'DuckDuckGo'],
-  [/(^|\.)yahoo\./, 'Yahoo'],
-  [/(^|\.)ecosia\.org$/, 'Ecosia'],
+  // Only the search hosts: mail.google.com or docs.google.com are referrals.
+  [/^(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/, 'Google'],
+  [/^(www\.|cn\.)?bing\.com$/, 'Bing'],
+  [/^(www\.|html\.)?duckduckgo\.com$/, 'DuckDuckGo'],
+  [/(^|\.)search\.yahoo\.com$/, 'Yahoo'],
+  [/^(www\.)?ecosia\.org$/, 'Ecosia'],
 ];
+
+// utm_source values for the same engines and networks, so tagged links count
+// in the same channel as untagged visits from them.
+const SEARCH_SOURCES: Record<string, string> = {
+  google: 'Google',
+  bing: 'Bing',
+  duckduckgo: 'DuckDuckGo',
+  yahoo: 'Yahoo',
+  ecosia: 'Ecosia',
+};
+const SOCIAL_SOURCES: Record<string, string> = {
+  facebook: 'Facebook',
+  fb: 'Facebook',
+  instagram: 'Instagram',
+  ig: 'Instagram',
+  linkedin: 'LinkedIn',
+};
+const ORGANIC_MEDIUMS = new Set(['organic', 'seo']);
+const SOCIAL_MEDIUMS = new Set(['social', 'social-media', 'social_media', 'socialmedia', 'sm']);
+const META_SOURCE = /facebook|instagram|^(meta|fb|ig)$/;
+
+/** "google", "google.com" and "www.google.se" all give "google". */
+const sourceKey = (source: string) => source.replace(/^www\./, '').replace(/\.[a-z.]+$/, '');
 
 const SOCIAL: [RegExp, string][] = [
   [/(^|\.)(facebook\.com|fb\.com|fb\.me)$/, 'Facebook'],
@@ -67,7 +94,7 @@ export function channelOf(a: Attribution | null | undefined): string {
   if (a.clickIdType === 'msclkid') return 'Microsoft Ads';
   if (PAID_MEDIUMS.has(medium)) {
     if (/google/.test(source)) return 'Google Ads';
-    if (/facebook|instagram|meta|fb|ig/.test(source)) return 'Meta-annonser';
+    if (META_SOURCE.test(sourceKey(source)) || a.clickIdType === 'fbclid') return 'Meta-annonser';
     return `Annons: ${a.utmSource || 'okänd källa'}`;
   }
   if (a.clickIdType === 'fbclid') return 'Facebook/Instagram';
@@ -75,7 +102,12 @@ export function channelOf(a: Attribution | null | undefined): string {
   const ai = host && nameFor(host, AI);
   if (ai) return `AI: ${ai}`;
   if (source === 'chatgpt.com' || source === 'openai') return 'AI: ChatGPT';
-  if (a.utmSource) return medium ? `${a.utmSource} / ${a.utmMedium}` : a.utmSource;
+  if (a.utmSource) {
+    const key = sourceKey(source);
+    if (ORGANIC_MEDIUMS.has(medium) && SEARCH_SOURCES[key]) return `${SEARCH_SOURCES[key]} (sök)`;
+    if (SOCIAL_MEDIUMS.has(medium) && SOCIAL_SOURCES[key]) return SOCIAL_SOURCES[key];
+    return medium ? `${a.utmSource} / ${a.utmMedium}` : a.utmSource;
+  }
   if (host) {
     const engine = nameFor(host, SEARCH_ENGINES);
     if (engine) return `${engine} (sök)`;
@@ -98,6 +130,7 @@ export function describeAttribution(a: Attribution | null | undefined): string |
 
 export type SourceRow = {
   source: string;
+  createdAt: Date;
   status: string;
   attribution: Attribution | null;
   totalExVatOre: number | null;
@@ -115,16 +148,31 @@ export type SourceGroup = {
 /** Statuses that mean the customer booked (and the job went ahead or is done). */
 export const BOOKED_STATUSES = ['booked', 'done', 'invoiced', 'closed'];
 
+export const BEFORE_TRACKING = 'Okänd (före spårningen)';
+export const NO_SOURCE = 'Okänd (ingen källa sparad)';
+
 /**
  * Requests, bookings, revenue and margin per key, most requests first.
- * Jobs added by hand in admin are grouped as "Inlagt manuellt", and requests
- * from before the site sent a source as "Okänd".
+ * Jobs added by hand in admin are grouped as "Inlagt manuellt". A request
+ * without a source is "före spårningen" only if it came in before the first
+ * request that had one (trackingStart); later ones, e.g. where the site
+ * dropped a malformed source, are "ingen källa sparad".
  */
-export function groupSources(rows: SourceRow[], keyOf: (a: Attribution) => string | null | undefined): SourceGroup[] {
+export function groupSources(
+  rows: SourceRow[],
+  keyOf: (a: Attribution) => string | null | undefined,
+  trackingStart: Date | null
+): SourceGroup[] {
   const groups = new Map<string, SourceGroup>();
   for (const row of rows) {
     const key =
-      row.source === 'manuell' ? 'Inlagt manuellt' : row.attribution ? keyOf(row.attribution) || 'Okänd' : 'Okänd (före spårningen)';
+      row.source === 'manuell'
+        ? 'Inlagt manuellt'
+        : row.attribution
+          ? keyOf(row.attribution) || 'Okänd'
+          : trackingStart && row.createdAt >= trackingStart
+            ? NO_SOURCE
+            : BEFORE_TRACKING;
     const g = groups.get(key) ?? { key, requests: 0, booked: 0, revenueOre: 0, markupOre: 0 };
     g.requests += 1;
     if (BOOKED_STATUSES.includes(row.status)) {

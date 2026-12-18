@@ -36,7 +36,10 @@ const citySchema = z
 
 // Var besökaren kom ifrån (src/boot/attribution.ts). Valfri: ett formulär
 // som skickas utan den, eller med något oväntat i den, ska ändå komma fram.
-const optionalText = (max) => z.string().trim().max(max).nullable().optional();
+// PostgreSQL tar inte emot NUL eller ensamma UTF-16-surrogater i jsonb, så
+// sådana värden får hela källan att slängas i stället för att portalen fallerar.
+const STORABLE = /^(?:[^\u0000\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/;
+const optionalText = (max) => z.string().trim().max(max).regex(STORABLE).nullable().optional();
 const attributionSchema = z
   .object({
     landingPage: optionalText(300),

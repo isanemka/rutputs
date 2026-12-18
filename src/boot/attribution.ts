@@ -28,7 +28,15 @@ const CLICK_IDS = ['gclid', 'gbraid', 'wbraid', 'msclkid', 'fbclid'] as const;
 
 let attribution: Attribution | null = null;
 
-const clip = (value: string | null, max: number) => (value ? value.trim().slice(0, max) || null : null);
+// Control characters are dropped (PostgreSQL refuses NUL in jsonb), and a cut
+// never leaves half of an emoji's surrogate pair at the end.
+function clip(value: string | null, max: number): string | null {
+  if (!value) return null;
+  // eslint-disable-next-line no-control-regex
+  let text = value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
+  if (/[\uD800-\uDBFF]$/.test(text)) text = text.slice(0, -1);
+  return text.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '') || null;
+}
 
 /** Host of an external referrer; null for direct visits and links inside the site. */
 function externalReferrer(): string | null {
@@ -68,8 +76,11 @@ export function getAttribution(): Attribution | null {
 export default boot(({ router }) => {
   attribution = capture();
 
-  router.afterEach((to, from) => {
-    if (!attribution) return;
+  router.afterEach((to, from, failure) => {
+    if (!attribution || failure) return;
+    // A hash link (#priser) or a query change on the same page is not a new
+    // page. The first route has nothing matched in `from`, so it is counted.
+    if (from.matched.length && to.path === from.path) return;
     attribution.pagesViewed += 1;
     // The page the visitor was reading when they went to the quote form,
     // e.g. an area page or a guide. Not set when the visit starts on /pris.

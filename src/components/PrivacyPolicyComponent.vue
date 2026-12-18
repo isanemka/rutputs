@@ -58,6 +58,11 @@
             webbläsare för detta, och uppgiften följer bara med när du själv skickar formuläret.
             <strong>Rättslig grund:</strong> Berättigat intresse av att följa upp vår marknadsföring.
           </p>
+          <p class="text-body1 q-mt-sm">
+            Ditt val om cookies gäller inte den här uppgiften, eftersom den inte använder cookies. Du har i stället
+            rätt att invända: hör av dig till oss, så tar vi bort uppgiften om hur du hittade till oss från din
+            förfrågan.
+          </p>
 
           <h3 class="text-subtitle1 text-primary q-mt-md q-mb-sm">2. Webbanalys (cookies)</h3>
           <p class="text-body1 q-mb-sm">
@@ -148,6 +153,10 @@
             <li>
               <strong>Ändra ditt val:</strong> Du kan när som helst ändra
               dina cookieinställningar via länken i sidfoten
+            </li>
+            <li>
+              <strong>Invända:</strong> Du kan invända mot att vi sparar hur
+              du hittade till oss. Kontakta oss, så tar vi bort den uppgiften
             </li>
             <li>
               <strong>Begära information:</strong> Du kan kontakta oss för

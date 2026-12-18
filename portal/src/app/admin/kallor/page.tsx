@@ -1,4 +1,4 @@
-import { gte } from 'drizzle-orm';
+import { gte, isNotNull, min } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card, cx, EmptyState, PageShell } from '@/components/ui';
@@ -79,6 +79,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const rows = await db
     .select({
       source: jobs.source,
+      createdAt: jobs.createdAt,
       status: jobs.status,
       attribution: jobs.attribution,
       totalExVatOre: jobs.totalExVatOre,
@@ -86,6 +87,13 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
     })
     .from(jobs)
     .where(since ? gte(jobs.createdAt, since) : undefined);
+  // The first request that came with a source: older ones without one are from
+  // before the tracking, later ones simply had none saved.
+  const [first] = await db
+    .select({ at: min(jobs.createdAt) })
+    .from(jobs)
+    .where(isNotNull(jobs.attribution));
+  const trackingStart = first?.at ?? null;
 
   return (
     <PageShell wide>
@@ -110,7 +118,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           {VIEWS.map((view) => (
             <Card key={view.title} title={view.title}>
               <p className="mb-3 text-sm text-slate-500">{view.note}</p>
-              <SourceTable groups={groupSources(rows, view.keyOf)} />
+              <SourceTable groups={groupSources(rows, view.keyOf, trackingStart)} />
             </Card>
           ))}
         </div>
