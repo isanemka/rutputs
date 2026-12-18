@@ -39,7 +39,7 @@
           class="editorial-panel editorial-panel--solid guide-article__section"
         >
           <h2 class="section-title">{{ section.heading }}</h2>
-          <div class="guide-article__body" v-html="section.html"></div>
+          <div class="guide-article__body" v-html="section.html" @click="followInternalLink"></div>
         </section>
 
         <section class="editorial-panel faq-shell">
@@ -110,7 +110,7 @@
 
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getGuideBySlug } from 'src/data/guides';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
 
@@ -153,7 +153,23 @@ export default defineComponent({
       return slugs.map((s) => getServiceBySlug(s)).filter((s): s is NonNullable<typeof s> => !!s);
     });
 
+    // Links inside the article HTML are plain <a> tags. Route the site's own
+    // links through the router, like <router-link>, so following one does not
+    // reload the page (which would also reset the visit's source, see
+    // src/boot/attribution.ts). New-tab clicks and other sites are left alone.
+    const router = useRouter();
+    function followInternalLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as HTMLElement | null)?.closest('a');
+      if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      event.preventDefault();
+      void router.push(url.pathname + url.search + url.hash);
+    }
+
     return {
+      followInternalLink,
       guide,
       formattedPublishedAt,
       formattedUpdatedAt,

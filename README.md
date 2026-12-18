@@ -28,6 +28,8 @@ The quote form (`/api/kontakt`) sends each request to the Rutputs portal and ema
 
 The customer gets an OK as long as either the portal or the email succeeds.
 
+Each request also carries where the visit came from (`src/boot/attribution.ts`): landing page, the page before the form, referring site, UTM tags and ad click id. It is kept in memory for the visit only (no cookie, no browser storage, so no consent needed) and shown per job and under **Källor** in the portal admin.
+
 ### Portal (`portal/`)
 
 The portal is a separate Next.js app in `portal/` that sends requests to the window cleaners, collects bids, sends the customer an offer, books the job and sends reminders. See [portal/README.md](portal/README.md).
@@ -89,6 +91,8 @@ npm run preview
 
 - `VITE_GTM_ID` can be set to a Google Tag Manager container ID if you want to manage Google Ads and GA4 conversion tags through GTM.
 - If `VITE_GTM_ID` is not set, the site falls back to direct GA4 loading via `VITE_GA_MEASUREMENT_ID`.
+- The Tag Manager container (`VITE_GTM_CONTAINER_ID`, default `GTM-TNHXS66B`) loads only after cookie consent, like every other tag. Do not put tag snippets in `index.html`: that runs them before the visitor has chosen.
+- The privacy policy (`src/components/PrivacyPolicyComponent.vue`) names the tools in use: Vercel and Google. If you set `VITE_META_PIXEL_ID` or `VITE_CLARITY_ID`, or add non-Google tags in the container, add them to the policy too.
 - After cookie consent, the site emits:
   - `lead_form_start` when a visitor picks a property type in the quote form (once per visit)
   - `lead_form_step` when a step is completed: `step_number`/`step_name` 1 `property_type`, 2 `window_details` (with `window_count`, `cleaning_sides`, `has_sprojs`), 3 `contact_details` (with `postal_area`, the first three digits of the postal code)

@@ -11,6 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         nav={[
           { href: '/admin', label: 'Jobb', match: ['/admin/jobb'] },
           { href: '/admin/putsare', label: 'Putsare' },
+          { href: '/admin/kallor', label: 'Källor' },
           { href: '/admin/meddelanden', label: 'Meddelanden' },
           { href: '/admin/installningar', label: 'Inställningar' },
         ]}

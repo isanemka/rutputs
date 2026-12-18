@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/db';
+import { scrubOldAttribution } from '@/lib/attribution-retention';
 import { verifySharedSecret } from '@/lib/crypto';
 import { env } from '@/lib/env';
 import { processOutbox } from '@/lib/messaging/outbox';
@@ -9,7 +10,8 @@ export const maxDuration = 60;
 
 /**
  * Vercel Cron anropar denna var 15:e minut (se vercel.json) med
- * "Authorization: Bearer <CRON_SECRET>". Skickar påminnelser och köade meddelanden.
+ * "Authorization: Bearer <CRON_SECRET>". Skickar påminnelser och köade meddelanden,
+ * och tar bort klick-id och söktermer från källor äldre än 12 månader.
  */
 export async function GET(request: Request) {
   const secret = env.cronSecret;
@@ -24,5 +26,6 @@ export async function GET(request: Request) {
   const now = new Date();
   const reminders = await runScheduler(db, now);
   const outbox = await processOutbox(db, now, { limit: 100 });
-  return NextResponse.json({ ok: true, reminders, outbox });
+  const attributionScrubbed = await scrubOldAttribution(db, now);
+  return NextResponse.json({ ok: true, reminders, outbox, attributionScrubbed });
 }

@@ -6,6 +6,10 @@ import { watch } from 'vue';
 const GA_MEASUREMENT_ID =
   import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-5SEKFW68XH';
 const GTM_ID = import.meta.env.VITE_GTM_ID;
+// Tag Manager container. It used to be loaded from index.html for every
+// visitor; it now loads only after cookie consent, like every other tag.
+const GTM_CONTAINER_ID =
+  import.meta.env.VITE_GTM_CONTAINER_ID || 'GTM-TNHXS66B';
 const GOOGLE_ADS_ID = import.meta.env.VITE_GOOGLE_ADS_ID;
 const GOOGLE_ADS_LEAD_LABEL =
   import.meta.env.VITE_GOOGLE_ADS_LEAD_LABEL ||
@@ -175,6 +179,18 @@ function initializeGoogleTagManager() {
     }
   }
 
+  loadTagManagerScript(GTM_ID);
+  tagManagerInitialized = true;
+}
+
+const loadedTagManagerIds = new Set<string>();
+
+/** Loads gtm.js for one ID once. Several containers share the same dataLayer. */
+function loadTagManagerScript(id: string) {
+  if (loadedTagManagerIds.has(id)) {
+    return;
+  }
+  window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({
     'gtm.start': Date.now(),
     event: 'gtm.js',
@@ -182,10 +198,16 @@ function initializeGoogleTagManager() {
 
   const script = document.createElement('script');
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${id}`;
   document.head.appendChild(script);
+  loadedTagManagerIds.add(id);
+}
 
-  tagManagerInitialized = true;
+function initializeTagManagerContainer() {
+  if (typeof window === 'undefined' || !GTM_CONTAINER_ID) {
+    return;
+  }
+  loadTagManagerScript(GTM_CONTAINER_ID);
 }
 
 function initializeGoogleAnalytics() {
@@ -302,8 +324,11 @@ function initializeClarity() {
 
 function initializeAllowedAnalytics() {
   runWhenIdle(() => {
+    // Consent may have been withdrawn, here or in another tab, while waiting.
+    if (!useConsent().hasAccepted()) return;
     initializeAnalytics();
     initializeGoogleTagManager();
+    initializeTagManagerContainer();
     initializeGoogleAnalytics();
     initializeGoogleAds();
     initializeMetaPixel();

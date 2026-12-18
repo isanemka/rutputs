@@ -25,6 +25,7 @@ import {
 } from '@/lib/jobs';
 import { ensureFreshGeocode } from '@/lib/maps';
 import { getJobDetail } from '@/lib/admin-queries';
+import { scrubOldAttribution } from '@/lib/attribution-retention';
 import { processOutbox, retryFailedMessage } from '@/lib/messaging/outbox';
 import { runScheduler } from '@/lib/reminders';
 import { stockholmDateTime } from '@/lib/time';
@@ -102,6 +103,7 @@ const intake = {
   cleaningSides: 'all' as const,
   hasSprojs: false,
   message: 'Hund finns',
+  attribution: { landingPage: '/omrade/bromma', previousPage: '/omrade/bromma', referrer: 'www.google.com', pagesViewed: 2 },
 };
 
 beforeAll(async () => {
@@ -136,12 +138,44 @@ describe('hela flödet', () => {
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe('awaiting_bids');
     expect(job.riktprisOre).toBe(120000);
+    expect(job.attribution).toMatchObject({ landingPage: '/omrade/bromma', referrer: 'www.google.com' });
     expect(job.bidDeadline?.toISOString()).toBe(new Date(T0.getTime() + 3 * 3600_000).toISOString());
 
     const invites = await msgs({ kind: 'cleaner_invitation', jobId });
     expect(invites.map((m) => m.recipient).sort()).toEqual(['+46701111111', '+46702223344']);
     expect(invites[0].body).toContain('Villa/radhus, 12 fönster, Bromma');
     expect(await msgs({ kind: 'admin_new_job', jobId })).toHaveLength(1);
+  });
+
+  it('tar bort klick-id och sökterm från källan efter 12 månader', async () => {
+    const [before] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+    const original = before.attribution;
+    await db
+      .update(jobs)
+      .set({
+        attribution: { ...original, clickIdType: 'gclid', clickId: 'abc', utmTerm: 'fönsterputs bromma' },
+        sourcePage: 'https://www.rutputs.nu/pris?gclid=abc&utm_term=f%C3%B6nsterputs',
+      })
+      .where(eq(jobs.id, jobId));
+    const attributionOf = async () => (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].attribution;
+    const sourcePageOf = async () => (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].sourcePage;
+
+    await scrubOldAttribution(db, new Date(T0.getTime() + 300 * 24 * 3600_000));
+    expect(await attributionOf()).toMatchObject({ clickId: 'abc', utmTerm: 'fönsterputs bromma' });
+
+    expect(await scrubOldAttribution(db, new Date(T0.getTime() + 366 * 24 * 3600_000))).toBeGreaterThanOrEqual(1);
+    const scrubbed = await attributionOf();
+    expect(scrubbed).not.toHaveProperty('clickId');
+    expect(scrubbed).not.toHaveProperty('utmTerm');
+    expect(scrubbed).toMatchObject({ clickIdType: 'gclid', landingPage: '/omrade/bromma', referrer: 'www.google.com' });
+    expect(await sourcePageOf()).toBe('https://www.rutputs.nu/pris');
+
+    // A page URL with a query is cleaned even when the source has nothing left to remove.
+    await db.update(jobs).set({ sourcePage: 'https://www.rutputs.nu/pris?gclid=def' }).where(eq(jobs.id, jobId));
+    await scrubOldAttribution(db, new Date(T0.getTime() + 366 * 24 * 3600_000));
+    expect(await sourcePageOf()).toBe('https://www.rutputs.nu/pris');
+
+    await db.update(jobs).set({ attribution: original, sourcePage: before.sourcePage }).where(eq(jobs.id, jobId));
   });
 
   it('slår ihop dubbla förfrågningar', async () => {

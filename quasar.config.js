@@ -29,7 +29,7 @@ export default configure(function (/* ctx */) {
     // https://v2.quasar.dev/quasar-cli-vite/boot-files
     // Analytics touches window/document, so it only runs in the browser
     // (the SSR build is used to prerender pages at build time).
-    boot: [{ path: 'analytics', server: false }],
+    boot: [{ path: 'attribution', server: false }, { path: 'analytics', server: false }],
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#css
     css: ['app.sass'],

@@ -34,6 +34,56 @@ const citySchema = z
   .optional()
   .or(z.literal(''));
 
+// Var besökaren kom ifrån (src/boot/attribution.ts). Valfri: ett formulär
+// som skickas utan den, eller med något oväntat i den, ska ändå komma fram.
+// PostgreSQL tar inte emot NUL eller ensamma UTF-16-surrogater i jsonb, så
+// sådana värden får hela källan att slängas i stället för att portalen fallerar.
+const STORABLE = /^(?:[^\u0000\uD800-\uDFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/;
+const optionalText = (max) => z.string().trim().max(max).regex(STORABLE).nullable().optional();
+const attributionSchema = z
+  .object({
+    landingPage: optionalText(300),
+    previousPage: optionalText(300),
+    referrer: optionalText(200),
+    utmSource: optionalText(100),
+    utmMedium: optionalText(100),
+    utmCampaign: optionalText(200),
+    utmTerm: optionalText(200),
+    utmContent: optionalText(200),
+    clickIdType: z.enum(['gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid']).nullable().optional(),
+    clickId: optionalText(500),
+    pagesViewed: z.number().int().min(0).max(10000).nullable().optional(),
+  })
+  .nullable()
+  .optional()
+  .catch(null);
+
+// Sidan formuläret skickades från, utan frågesträng: kampanjtaggar och
+// klick-id sparas i attribution och ska inte ligga kvar i en URL.
+function pageWithoutQuery(referer) {
+  if (typeof referer !== 'string') return null;
+  try {
+    const url = new URL(referer);
+    return `${url.origin}${url.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+function formatAttribution(attribution) {
+  if (!attribution) return '-';
+  const utm = [attribution.utmSource, attribution.utmMedium, attribution.utmCampaign].filter(Boolean).join(' / ');
+  return [
+    attribution.referrer ? `från ${attribution.referrer}` : 'direkt eller okänd',
+    attribution.clickIdType ? `annonsklick (${attribution.clickIdType})` : null,
+    utm ? `UTM ${utm}` : null,
+    attribution.landingPage ? `landade på ${attribution.landingPage}` : null,
+    attribution.previousPage ? `till formuläret från ${attribution.previousPage}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 const schema = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.string().trim().email().max(200),
@@ -47,6 +97,7 @@ const schema = z.object({
   hasSprojs: z.boolean().optional(),
   message: z.string().trim().max(10000).optional().or(z.literal('')),
   website: z.string().trim().max(200).optional(),
+  attribution: attributionSchema,
 });
 
 function formatCleaningSides(sides) {
@@ -230,7 +281,8 @@ export default async function handleKontaktRequest(req, res) {
     cleaningSides: parsed.data.cleaningSides,
     hasSprojs: Boolean(parsed.data.hasSprojs),
     message: parsed.data.message || null,
-    sourcePage: typeof req.headers.referer === 'string' ? req.headers.referer : null,
+    sourcePage: pageWithoutQuery(req.headers.referer),
+    attribution: parsed.data.attribution ?? null,
   });
 
   const adminLink = portalAdminLink(portal.jobId);
@@ -247,6 +299,7 @@ export default async function handleKontaktRequest(req, res) {
     `Antal fönster: ${parsed.data.windowCount}`,
     `Sidor: ${cleaningSidesLabel}`,
     `Spröjs: ${parsed.data.hasSprojs ? 'Ja' : 'Nej'}`,
+    `Källa: ${formatAttribution(parsed.data.attribution)}`,
     '',
     parsed.data.message
       ? `Kundens meddelande:\n${parsed.data.message}`

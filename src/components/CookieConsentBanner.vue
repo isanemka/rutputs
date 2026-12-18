@@ -75,6 +75,12 @@ export default defineComponent({
       showBanner.value = true;
     });
 
+    // Follow choices made in another tab (see useConsent): hide the banner
+    // once a choice is made there, show it again if the choice is cleared.
+    watch(consentStatus, (status) => {
+      showBanner.value = status === 'pending';
+    });
+
     const handleAccept = () => {
       acceptConsent();
       showBanner.value = false;

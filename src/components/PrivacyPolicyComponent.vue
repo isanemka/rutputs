@@ -39,6 +39,11 @@
             <li>Adress</li>
             <li>Typ av bostad och valda tjänster</li>
             <li>Personnummer, om du bokar med RUT-avdrag</li>
+            <li>
+              Hur du hittade till oss: sidan där ditt besök började, sidan du läste innan formuläret, vilken
+              webbplats som skickade dig hit (till exempel Google) och eventuella kampanjtaggar eller annonsklick i
+              länken
+            </li>
           </ul>
           <p class="text-body1 q-mt-sm">
             <strong>Syfte:</strong> För att vi ska kunna ge dig en offert på fönsterputsning, boka och utföra jobbet, fakturera och ansöka om RUT-avdrag hos Skatteverket.
@@ -47,10 +52,21 @@
             <br>
             <strong>Rättslig grund:</strong> Åtgärder på din begäran inför ett avtal (offert), fullgörande av avtal (bokning) och rättslig förpliktelse (bokföring och RUT-ansökan).
           </p>
+          <p class="text-body1 q-mt-sm">
+            Uppgiften om hur du hittade till oss sparas tillsammans med din förfrågan, så att vi kan se vilka sidor
+            och annonser som leder till förfrågningar och bokningar. Vi använder inga cookies och sparar inget i din
+            webbläsare för detta, och uppgiften följer bara med när du själv skickar formuläret.
+            <strong>Rättslig grund:</strong> Berättigat intresse av att följa upp vår marknadsföring.
+          </p>
+          <p class="text-body1 q-mt-sm">
+            Ditt val om cookies gäller inte den här uppgiften, eftersom den inte använder cookies. Du har i stället
+            rätt att invända: hör av dig till oss, så tar vi bort uppgiften om hur du hittade till oss från din
+            förfrågan.
+          </p>
 
           <h3 class="text-subtitle1 text-primary q-mt-md q-mb-sm">2. Webbanalys (cookies)</h3>
           <p class="text-body1 q-mb-sm">
-            Om du accepterar cookies använder vi analysverktyg från Vercel, Google (Analytics), Meta (Facebook Pixel) och Microsoft (Clarity) för att förstå hur webbplatsen används. Microsoft Clarity kan även spela in anonyma sessioner och generera värmekartor över sidan. Då kan följande anonyma eller aggregerade uppgifter samlas in:
+            Om du accepterar cookies använder vi analysverktyg från Vercel och Google (Analytics och Tag Manager) för att förstå hur webbplatsen används. Inga av dessa verktyg laddas innan du har gjort ditt val, och avvisar du cookies laddas de inte alls. Om du accepterar kan följande anonyma eller aggregerade uppgifter samlas in:
           </p>
           <ul class="text-body1 privacy-page__list">
             <li>Vilka sidor du besöker på webbplatsen</li>
@@ -65,8 +81,8 @@
 
           <h3 class="text-subtitle1 text-primary q-mt-md q-mb-sm">3. Marknadsföring</h3>
           <p class="text-body1">
-            Om du accepterar cookies kan vi använda annonseringsverktyg från Google (Google Ads) och Meta (Facebook Pixel) för att mäta vilka kampanjer som leder till kontakt,
-            till exempel formulärskick eller klick på telefonnummer. Dessa verktyg kan också användas för att visa mer relevanta annonser i Google- respektive Meta-nätverken.
+            Om du accepterar cookies använder vi Google Ads för att mäta vilka kampanjer som leder till kontakt,
+            till exempel formulärskick eller klick på telefonnummer. Google Ads kan också användas för att visa mer relevanta annonser i Googles nätverk.
           </p>
           <p class="text-body1 q-mt-sm">
             Om du återkallar ditt samtycke laddas sidan om så att inga ytterligare data skickas till dessa tredjepartstjänster.
@@ -114,7 +130,7 @@
             För att hantera förfrågningar och bokningar använder vi även leverantörer som behandlar uppgifter för vår räkning: 46elks (SMS), Amazon Web Services (e-post), Neon (databas), Vercel (drift) och Google (karta och Street View-bild av adressen).
           </p>
           <p class="text-body1">
-            För drift, webbanalys och marknadsföring använder vi externa leverantörer – bland annat Vercel (drift och analys), Google (Analytics och Ads), Meta (Facebook Pixel) och Microsoft (Clarity för värmekartor och anonyma sessionsinspelningar) – som kan behandla begränsad teknisk data och cookieinformation för vår räkning.
+            För drift, webbanalys och marknadsföring använder vi externa leverantörer – Vercel (drift och analys) och Google (Analytics, Tag Manager och Ads) – som kan behandla begränsad teknisk data och cookieinformation för vår räkning.
           </p>
           <p class="text-body1 q-mt-sm">
             Om någon behandling sker utanför EU/EES använder vi lämpliga skyddsåtgärder, till exempel standardavtalsklausuler.
@@ -137,6 +153,10 @@
             <li>
               <strong>Ändra ditt val:</strong> Du kan när som helst ändra
               dina cookieinställningar via länken i sidfoten
+            </li>
+            <li>
+              <strong>Invända:</strong> Du kan invända mot att vi sparar hur
+              du hittade till oss. Kontakta oss, så tar vi bort den uppgiften
             </li>
             <li>
               <strong>Begära information:</strong> Du kan kontakta oss för

@@ -21,6 +21,7 @@ import {
   type PropertyType,
   type RutBuyer,
 } from '@/db/schema';
+import { attributionSchema } from './attribution';
 import { MAX_WINDOWS } from './constants';
 import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
@@ -121,6 +122,7 @@ export const intakeSchema = z.object({
   hasSprojs: z.boolean().optional().default(false),
   message: z.string().trim().max(10000).optional().nullable(),
   sourcePage: z.string().trim().max(500).optional().nullable(),
+  attribution: attributionSchema.optional().nullable().catch(null),
 });
 
 export type IntakeInput = z.input<typeof intakeSchema>;
@@ -223,6 +225,7 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
         hasSprojs: input.hasSprojs,
         customerMessage: input.message || null,
         sourcePage: input.sourcePage || null,
+        attribution: input.attribution ?? null,
         riktprisOre: riktprisOre(input, settings.pricing),
         createdAt: now,
         updatedAt: now,
