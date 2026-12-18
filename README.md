@@ -28,6 +28,8 @@ The quote form (`/api/kontakt`) sends each request to the Rutputs portal and ema
 
 The customer gets an OK as long as either the portal or the email succeeds.
 
+Each request also carries where the visit came from (`src/boot/attribution.ts`): landing page, the page before the form, referring site, UTM tags and ad click id. It is kept in memory for the visit only (no cookie, no browser storage, so no consent needed) and shown per job and under **Källor** in the portal admin.
+
 ### Portal (`portal/`)
 
 The portal is a separate Next.js app in `portal/` that sends requests to the window cleaners, collects bids, sends the customer an offer, books the job and sends reminders. See [portal/README.md](portal/README.md).

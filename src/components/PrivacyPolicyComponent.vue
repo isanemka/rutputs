@@ -39,6 +39,11 @@
             <li>Adress</li>
             <li>Typ av bostad och valda tjänster</li>
             <li>Personnummer, om du bokar med RUT-avdrag</li>
+            <li>
+              Hur du hittade till oss: sidan där ditt besök började, sidan du läste innan formuläret, vilken
+              webbplats som skickade dig hit (till exempel Google) och eventuella kampanjtaggar eller annonsklick i
+              länken
+            </li>
           </ul>
           <p class="text-body1 q-mt-sm">
             <strong>Syfte:</strong> För att vi ska kunna ge dig en offert på fönsterputsning, boka och utföra jobbet, fakturera och ansöka om RUT-avdrag hos Skatteverket.
@@ -46,6 +51,12 @@
             <strong>Lagring:</strong> Uppgifterna sparas så länge det behövs för att hantera din förfrågan och bokning (se nedan).
             <br>
             <strong>Rättslig grund:</strong> Åtgärder på din begäran inför ett avtal (offert), fullgörande av avtal (bokning) och rättslig förpliktelse (bokföring och RUT-ansökan).
+          </p>
+          <p class="text-body1 q-mt-sm">
+            Uppgiften om hur du hittade till oss sparas tillsammans med din förfrågan, så att vi kan se vilka sidor
+            och annonser som leder till förfrågningar och bokningar. Vi använder inga cookies och sparar inget i din
+            webbläsare för detta, och uppgiften följer bara med när du själv skickar formuläret.
+            <strong>Rättslig grund:</strong> Berättigat intresse av att följa upp vår marknadsföring.
           </p>
 
           <h3 class="text-subtitle1 text-primary q-mt-md q-mb-sm">2. Webbanalys (cookies)</h3>

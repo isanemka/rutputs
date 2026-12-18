@@ -573,6 +573,7 @@ import { useQuasar } from 'quasar';
 import axios from 'axios';
 import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
+import { getAttribution } from 'src/boot/attribution';
 import PriceTable from 'src/components/PriceTable.vue';
 import { areas } from 'src/data/areas';
 import { formatDateSv } from 'src/data/prices';
@@ -784,6 +785,7 @@ export default defineComponent({
         windowCount: this.form.windowCount,
         cleaningSides: this.form.cleaningSides,
         hasSprojs: this.form.hasSprojs,
+        attribution: getAttribution(),
       }, {
         timeout: 10000
       })
