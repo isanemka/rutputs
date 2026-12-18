@@ -1,4 +1,5 @@
 import { gte, isNotNull, min } from 'drizzle-orm';
+import { requireAdmin } from '@/lib/session';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Card, cx, EmptyState, PageShell } from '@/components/ui';
@@ -72,6 +73,9 @@ function SourceTable({ groups }: { groups: SourceGroup[] }) {
 }
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+  // The layout's check is not re-run on client-side navigation, so the page
+  // checks the session itself before it reads revenue and margin.
+  await requireAdmin();
   const { period = '90' } = await searchParams;
   const selected = PERIODS.find((p) => p.key === period) ?? PERIODS[1];
   const db = await getDb();

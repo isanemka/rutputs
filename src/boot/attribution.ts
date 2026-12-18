@@ -33,9 +33,14 @@ let attribution: Attribution | null = null;
 function clip(value: string | null, max: number): string | null {
   if (!value) return null;
   // eslint-disable-next-line no-control-regex
-  let text = value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
-  if (/[\uD800-\uDBFF]$/.test(text)) text = text.slice(0, -1);
-  return text.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '') || null;
+  // A pair is matched first, so a surrogate left over afterwards is a lone one.
+  // (No lookbehind: Safari before 16.4 cannot parse it.)
+  const text = value
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, max)
+    .replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, (_, pair: string | undefined) => pair ?? '');
+  return text || null;
 }
 
 /** Host of an external referrer; null for direct visits and links inside the site. */

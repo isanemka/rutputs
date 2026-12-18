@@ -324,6 +324,8 @@ function initializeClarity() {
 
 function initializeAllowedAnalytics() {
   runWhenIdle(() => {
+    // Consent may have been withdrawn, here or in another tab, while waiting.
+    if (!useConsent().hasAccepted()) return;
     initializeAnalytics();
     initializeGoogleTagManager();
     initializeTagManagerContainer();

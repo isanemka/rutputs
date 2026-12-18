@@ -43,20 +43,20 @@ const SEARCH_ENGINES: [RegExp, string][] = [
 
 // utm_source values for the same engines and networks, so tagged links count
 // in the same channel as untagged visits from them.
-const SEARCH_SOURCES: Record<string, string> = {
+const SEARCH_SOURCES = new Map<string, string>(Object.entries({
   google: 'Google',
   bing: 'Bing',
   duckduckgo: 'DuckDuckGo',
   yahoo: 'Yahoo',
   ecosia: 'Ecosia',
-};
-const SOCIAL_SOURCES: Record<string, string> = {
+}));
+const SOCIAL_SOURCES = new Map<string, string>(Object.entries({
   facebook: 'Facebook',
   fb: 'Facebook',
   instagram: 'Instagram',
   ig: 'Instagram',
   linkedin: 'LinkedIn',
-};
+}));
 const ORGANIC_MEDIUMS = new Set(['organic', 'seo']);
 const SOCIAL_MEDIUMS = new Set(['social', 'social-media', 'social_media', 'socialmedia', 'sm']);
 const META_SOURCE = /facebook|instagram|^(meta|fb|ig)$/;
@@ -104,8 +104,11 @@ export function channelOf(a: Attribution | null | undefined): string {
   if (source === 'chatgpt.com' || source === 'openai') return 'AI: ChatGPT';
   if (a.utmSource) {
     const key = sourceKey(source);
-    if (ORGANIC_MEDIUMS.has(medium) && SEARCH_SOURCES[key]) return `${SEARCH_SOURCES[key]} (sök)`;
-    if (SOCIAL_MEDIUMS.has(medium) && SOCIAL_SOURCES[key]) return SOCIAL_SOURCES[key];
+    // Maps, not object lookups: a source like "__proto__" must not match.
+    const engine = ORGANIC_MEDIUMS.has(medium) ? SEARCH_SOURCES.get(key) : undefined;
+    if (engine) return `${engine} (sök)`;
+    const network = SOCIAL_MEDIUMS.has(medium) ? SOCIAL_SOURCES.get(key) : undefined;
+    if (network) return network;
     return medium ? `${a.utmSource} / ${a.utmMedium}` : a.utmSource;
   }
   if (host) {

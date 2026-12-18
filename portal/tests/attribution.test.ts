@@ -37,6 +37,8 @@ describe('channelOf', () => {
     expect(channelOf({ utmSource: 'facebook', utmMedium: 'social' })).toBe('Facebook');
     expect(channelOf({ utmSource: 'instagram.com', utmMedium: 'social' })).toBe('Instagram');
     expect(channelOf({ utmSource: 'google', utmMedium: 'email' })).toBe('google / email');
+    expect(channelOf({ utmSource: '__proto__', utmMedium: 'social' })).toBe('__proto__ / social');
+    expect(channelOf({ utmSource: 'constructor', utmMedium: 'organic' })).toBe('constructor / organic');
   });
 });
 
