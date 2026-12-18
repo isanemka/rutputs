@@ -25,6 +25,7 @@ import {
 } from '@/lib/jobs';
 import { ensureFreshGeocode } from '@/lib/maps';
 import { getJobDetail } from '@/lib/admin-queries';
+import { scrubOldAttribution } from '@/lib/attribution-retention';
 import { processOutbox, retryFailedMessage } from '@/lib/messaging/outbox';
 import { runScheduler } from '@/lib/reminders';
 import { stockholmDateTime } from '@/lib/time';
@@ -144,6 +145,26 @@ describe('hela flödet', () => {
     expect(invites.map((m) => m.recipient).sort()).toEqual(['+46701111111', '+46702223344']);
     expect(invites[0].body).toContain('Villa/radhus, 12 fönster, Bromma');
     expect(await msgs({ kind: 'admin_new_job', jobId })).toHaveLength(1);
+  });
+
+  it('tar bort klick-id och sökterm från källan efter 12 månader', async () => {
+    const original = (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].attribution;
+    await db
+      .update(jobs)
+      .set({ attribution: { ...original, clickIdType: 'gclid', clickId: 'abc', utmTerm: 'fönsterputs bromma' } })
+      .where(eq(jobs.id, jobId));
+    const attributionOf = async () => (await db.select().from(jobs).where(eq(jobs.id, jobId)))[0].attribution;
+
+    await scrubOldAttribution(db, new Date(T0.getTime() + 300 * 24 * 3600_000));
+    expect(await attributionOf()).toMatchObject({ clickId: 'abc', utmTerm: 'fönsterputs bromma' });
+
+    expect(await scrubOldAttribution(db, new Date(T0.getTime() + 366 * 24 * 3600_000))).toBeGreaterThanOrEqual(1);
+    const scrubbed = await attributionOf();
+    expect(scrubbed).not.toHaveProperty('clickId');
+    expect(scrubbed).not.toHaveProperty('utmTerm');
+    expect(scrubbed).toMatchObject({ clickIdType: 'gclid', landingPage: '/omrade/bromma', referrer: 'www.google.com' });
+
+    await db.update(jobs).set({ attribution: original }).where(eq(jobs.id, jobId));
   });
 
   it('slår ihop dubbla förfrågningar', async () => {
