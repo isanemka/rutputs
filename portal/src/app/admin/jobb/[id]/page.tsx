@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { describeAttribution } from '@/lib/attribution';
 import { notFound } from 'next/navigation';
 import { ActionForm, SubmitButton } from '@/components/forms';
 import { MapCard } from '@/components/MapCard';
@@ -438,6 +439,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                 ['Sidor', sidesLabel(job.cleaningSides)],
                 ['Spröjs', job.hasSprojs ? 'Ja' : 'Nej'],
                 ...(job.customerMessage ? ([['Meddelande', job.customerMessage]] as [string, string][]) : []),
+                ...(job.attribution ? ([['Källa', describeAttribution(job.attribution)!]] as [string, string][]) : []),
                 ...(previousJobs.length
                   ? ([
                       [

@@ -102,6 +102,7 @@ const intake = {
   cleaningSides: 'all' as const,
   hasSprojs: false,
   message: 'Hund finns',
+  attribution: { landingPage: '/omrade/bromma', previousPage: '/omrade/bromma', referrer: 'www.google.com', pagesViewed: 2 },
 };
 
 beforeAll(async () => {
@@ -136,6 +137,7 @@ describe('hela flödet', () => {
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe('awaiting_bids');
     expect(job.riktprisOre).toBe(120000);
+    expect(job.attribution).toMatchObject({ landingPage: '/omrade/bromma', referrer: 'www.google.com' });
     expect(job.bidDeadline?.toISOString()).toBe(new Date(T0.getTime() + 3 * 3600_000).toISOString());
 
     const invites = await msgs({ kind: 'cleaner_invitation', jobId });

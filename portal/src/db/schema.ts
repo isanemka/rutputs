@@ -10,6 +10,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type { Attribution } from '../lib/attribution';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -164,6 +165,8 @@ export const jobs = pgTable(
     customerMessage: text('customer_message'),
     source: text('source').notNull().default('rutputs.nu'),
     sourcePage: text('source_page'),
+    /** Var besökaren kom ifrån enligt rutputs.nu: landningssida, hänvisande sajt, UTM och annonsklick. */
+    attribution: jsonb('attribution').$type<Attribution>(),
     /** Riktpris (ex moms) enligt inställningarna när jobbet skapades. */
     riktprisOre: integer('riktpris_ore').notNull(),
     bidDeadline: ts('bid_deadline'),
