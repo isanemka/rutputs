@@ -3,6 +3,7 @@
 interface ImportMetaEnv {
   readonly VITE_GA_MEASUREMENT_ID?: string;
   readonly VITE_GTM_ID?: string;
+  readonly VITE_GTM_CONTAINER_ID?: string;
 }
 
 interface ImportMeta {
