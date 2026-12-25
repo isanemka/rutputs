@@ -27,7 +27,7 @@ import {
 
 export { SITE_URL, absoluteUrl };
 
-const { home, company, price, privacy, areas, services } = siteSeoContent;
+const { home, company, price, guideHub, privacy, areas, services } = siteSeoContent;
 
 export const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
 const BRAND_SUFFIX = ' | Rutputs';
@@ -223,10 +223,9 @@ function buildPages() {
   pages.push({
     path: '/guide',
     type: 'guideHub',
-    title: 'Fönsterputs-guider: pris, rutavdrag och skötsel | Rutputs',
-    description:
-      'Guider om fönsterputs i Stockholm: vad det kostar, hur rutavdraget fungerar, hur ofta du ska putsa och hur du tar hand om inglasade balkonger.',
-    lastmod: latestDate(sortedGuides.map((g) => g.updatedAt || g.publishedAt)),
+    title: guideHub.title,
+    description: guideHub.description,
+    lastmod: latestDate([guideHub.updatedAt, ...sortedGuides.map((g) => g.updatedAt || g.publishedAt)]),
     changefreq: 'weekly',
     priority: '0.7',
     breadcrumbs: [START, { name: 'Guider', path: '/guide' }],

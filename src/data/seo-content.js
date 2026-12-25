@@ -618,6 +618,12 @@ const siteSeoContent = {
       ],
     },
   ],
+  guideHub: {
+    updatedAt: '2026-12-25',
+    title: 'Guider om fönsterputs och fönsterskötsel | Rutputs',
+    description:
+      'Guider från fönsterputsare i Stockholm: hur ofta fönstren behöver putsas, hur rutavdraget fungerar och hur du tar hand om inglasade balkonger.',
+  },
   privacy: {
     updatedAt: '2026-12-18',
     title: 'Integritetspolicy | Rutputs',
