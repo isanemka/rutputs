@@ -264,9 +264,9 @@ const siteSeoContent = {
   services: [
     {
       slug: 'villa-fonsterputs',
-      updatedAt: '2026-12-16',
+      updatedAt: '2026-12-25',
       name: 'Villa-fönsterputs',
-      title: 'Fönsterputs villa & hus Stockholm – 799–2 199 kr efter RUT',
+      title: 'Fönsterputs villa Stockholm – pris 799–2 199 kr efter RUT',
       description:
         'Fönsterputs för villa och radhus i Stockholm: oftast 799–2 199 kr efter RUT, fast pris och avdraget direkt på fakturan. Spröjs och uterum ingår i offerten.',
       bodyTitle:
@@ -275,7 +275,11 @@ const siteSeoContent = {
         'Villor och hus har fler fönster än lägenheter, ofta med spröjs, altandörrar, uterum och fönster på övervåningen. Vi putsar fönster i villor, radhus och parhus i stora delar av Stockholm, med fast pris efter RUT-avdrag och allt material inräknat.',
       priceHeading: 'Vad kostar fönsterputs för en villa?',
       priceRows: ['house'],
-      priceNote: 'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Ett radhus eller parhus med färre fönster hamnar i den lägre delen, en stor villa med många spröjsade fönster och flera plan i den övre. Du får alltid ett fast pris innan vi kommer – vi tar inte betalt per timme.',
+      priceNote: 'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Du får alltid ett fast pris innan vi kommer – vi tar inte betalt per timme.',
+      priceDetails: [
+        'I den lägre delen av spannet hamnar radhus, parhus och mindre villor med släta fönster som går att öppna. I den övre delen hamnar större villor i flera plan, med spröjsade fönster, kopplade bågar som putsas mellan glasen eller uterum. Riktigt stora hus kan kosta mer.',
+        'Du kan påverka priset själv: välj bara utsidan de gånger insidan ännu är ren, boka samma dag som en granne så att ni båda får rabatt, eller ha ett abonnemang med lägre pris per tillfälle.',
+      ],
       sections: [
         {
           heading: 'Fönster vi putsar i villor och hus',

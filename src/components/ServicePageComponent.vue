@@ -29,6 +29,21 @@
         </div>
       </section>
 
+      <section v-if="service.priceNote" id="pris" class="editorial-panel">
+        <span class="section-kicker">Pris</span>
+        <h2 class="section-title">{{ service.priceHeading || 'Vad kostar det?' }}</h2>
+        <p class="section-text">{{ service.priceNote }}</p>
+        <PriceTable
+          v-if="service.priceRows?.length"
+          :rows="service.priceRows"
+          :caption="service.bodyTitle + ' – pris med och utan RUT-avdrag'"
+        />
+        <p v-for="paragraph in service.priceDetails ?? []" :key="paragraph" class="section-text q-mt-md">{{ paragraph }}</p>
+        <p class="section-text q-mt-md">
+          <router-link to="/pris" class="text-accent text-weight-bold">Se hela prislistan och vad som påverkar priset</router-link>
+        </p>
+      </section>
+
       <section class="editorial-panel editorial-panel--solid">
         <span class="section-kicker">Det här ingår</span>
         <h2 class="section-title">Fördelar med tjänsten</h2>
@@ -41,16 +56,6 @@
         </div>
       </section>
 
-      <section v-if="service.priceRows?.length" id="pris" class="editorial-panel">
-        <span class="section-kicker">Pris</span>
-        <h2 class="section-title">{{ service.priceHeading || 'Vad kostar det?' }}</h2>
-        <p v-if="service.priceNote" class="section-text">{{ service.priceNote }}</p>
-        <PriceTable :rows="service.priceRows" :caption="service.bodyTitle + ' – pris med och utan RUT-avdrag'" />
-        <p class="section-text q-mt-md">
-          <router-link to="/pris" class="text-accent text-weight-bold">Se hela prislistan och vad som påverkar priset</router-link>
-        </p>
-      </section>
-
       <section
         v-for="(section, index) in service.sections ?? []"
         :key="section.heading"
@@ -59,6 +64,16 @@
       >
         <h2 class="section-title">{{ section.heading }}</h2>
         <p v-for="paragraph in section.paragraphs" :key="paragraph" class="section-text">{{ paragraph }}</p>
+        <p v-if="section.links?.length" class="section-text section-links">
+          <router-link
+            v-for="link in section.links"
+            :key="link.to"
+            :to="link.to"
+            class="text-accent text-weight-bold"
+          >
+            {{ link.label }}
+          </router-link>
+        </p>
       </section>
 
       <section class="cta-band">
@@ -197,6 +212,12 @@ export default defineComponent({
   gap: 0.6rem;
   margin: 1rem 0 0;
   padding-left: 1.1rem;
+}
+
+.section-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
 }
 
 .nearby-areas-grid {

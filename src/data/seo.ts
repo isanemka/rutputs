@@ -77,8 +77,15 @@ export interface ServiceSeo {
   priceHeading?: string;
   /** Row ids from prices.js to show in the price table. */
   priceRows?: Array<'apartmentSmall' | 'apartmentLarge' | 'house'>;
+  /** First paragraph of the price section, which is hidden without it. */
   priceNote?: string;
-  sections?: Array<{ heading: string; paragraphs: string[] }>;
+  /** Extra paragraphs after the price table. */
+  priceDetails?: string[];
+  sections?: Array<{
+    heading: string;
+    paragraphs: string[];
+    links?: Array<{ label: string; to: string }>;
+  }>;
   /** Adds a link to /foretag. */
   company?: boolean;
   guides?: string[];
