@@ -11,8 +11,11 @@
 //   parent       slug of the area page this one belongs to (Viksjö → Järfälla);
 //                adds a breadcrumb level and a link up to the parent page
 //   content      hero lead
-//   local        optional { heading, paragraphs } section, used on hub pages
-//                such as Järfälla
+//   local        optional { heading, paragraphs } section after the hero
+//   access       optional { heading, paragraphs }: door codes, keys, height
+//   priceExamples optional [{ home, row, note }]; amounts come from prices.js
+//   photos, reviews  optional, real local material from Rutputs; the section
+//                stays hidden until one of them has content (see seo.ts)
 //   housing      paragraphs about local homes and windows
 //   districts    [{ name, text, slug? }] – also used as areaServed in JSON-LD;
 //                slug links the card to that district's own area page
@@ -835,11 +838,18 @@ const areas = [
   {
     slug: 'sundbyberg',
     name: 'Sundbyberg',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs i Sundbyberg till fast pris från 499 kr efter RUT, som dras direkt på fakturan. Lägenheter och radhus i Duvbo och Ursvik. Begär offert idag.',
     content:
       'Sundbyberg är Sveriges minsta kommun till ytan men tätbebyggd, med stenstad i centrum, villor i Duvbo och Lilla Alby och nya kvarter i Ursvik. Vi putsar fönster i hela Sundbyberg med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsning i hela Sundbyberg',
+      paragraphs: [
+        'Letar du efter en fönsterputsare i Sundbyberg får du samma upplägg oavsett om du bor i centrum, Hallonbergen, Ör, Rissne eller Duvbo: ett fast pris i offerten och RUT-avdraget draget på fakturan. Ursvik har en egen sida med tips för de nya husen där.',
+        'Kommunen är liten och de flesta bor i flerbostadshus. Det gör det enkelt att lägga flera lägenheter i samma trappuppgång på samma dag, och då får både du och grannen rabatt.',
+      ],
+    },
     housing: [
       'I centrala Sundbyberg finns flerbostadshus från olika epoker, från äldre stenhus till nybyggda kvarter, och de flesta bor i lägenhet. Hallonbergen och Rissne har större flerbostadshus med balkonger, medan Ursvik är ett nytt område med moderna hus och stora fönster.',
       'Duvbo och Lilla Alby är villaområden med äldre hus, ofta med spröjs och verandor, och här finns också radhus. Där putsar vi villafönster med stege för övervåningen.',
@@ -854,6 +864,18 @@ const areas = [
       'Tät bebyggelse och mycket trafik i centrala Sundbyberg gör att fönster mot gatan blir smutsiga snabbare än de mot gården. Vill du hålla nere kostnaden kan du välja att vi bara putsar utsidan ibland.',
       'I nybyggda Ursvik kan byggdamm från kvarteren runt omkring göra att det behövs en extra putsning det första året.',
       'I äldre hus i centrala Sundbyberg finns ofta kopplade fönster där innerbågen sitter fast efter flera lager färg. Vi öppnar dem försiktigt och säger till om en båge sitter så hårt att den riskerar att skadas. Hyresgäster kan använda RUT-avdrag på samma sätt som bostadsrättsägare.',
+    ],
+    access: {
+      heading: 'Så kommer vi åt fönstren i Sundbyberg',
+      paragraphs: [
+        'I lägenheterna i centrum, Rissne och Hallonbergen putsar vi inifrån, så vi behöver komma in. Skriv portkod och våning i förfrågan. Är du inte hemma går det bra att lämna nyckel.',
+        'Fönster som vetter mot balkongen når vi därifrån. Fönster i en slät fasad måste gå att öppna eller vända inåt för att vi ska kunna putsa utsidan. I Duvbo och Lilla Alby kan vi putsa villans utsida medan du är borta, om grinden är öppen.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Tvåa i Rissne eller Hallonbergen', row: 'apartmentSmall', note: 'Inglasad balkong räknas in i offerten.' },
+      { home: 'Trea i centrala Sundbyberg', row: 'apartmentLarge', note: 'Kopplade fönster som ska putsas mellan glasen drar priset uppåt.' },
+      { home: 'Villa i Duvbo', row: 'house', note: 'Spröjs och glasveranda ger ett pris i den övre delen.' },
     ],
     priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
     priceNote:
@@ -1093,11 +1115,18 @@ const areas = [
   {
     slug: 'hasselby',
     name: 'Hässelby',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs i Hässelby till fast pris från 499 kr – RUT dras direkt på fakturan. Villor i Hässelby villastad, lägenheter i Hässelby strand. Begär offert.',
     content:
       'Hässelby rymmer både en av Stockholms största villastäder och lägenheter i Hässelby gård och Hässelby strand nära Mälaren. Vi putsar fönster i villor, radhus och lägenheter i hela Hässelby, med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsning i villastaden, gård och strand',
+      paragraphs: [
+        'Hässelby är tre ganska olika delar. I Hässelby villastad putsar vi mest villor och radhus, i Hässelby gård lägenheter kring centrum och i Hässelby strand lägenheter ner mot Mälaren. Du får ett fast pris oavsett vilken del du bor i.',
+        'Söker du en fönsterputsare till ett äldre hus i villastaden, berätta vilka fönster som är original och vilka som är bytta. Gamla kopplade fönster tar längre tid än nya, och det är oftast det som avgör priset.',
+      ],
+    },
     housing: [
       'Hässelby villastad är ett stort område med egnahem, villor och radhus, där många hus byggdes under första halvan av 1900-talet. Här finns allt från små trävillor med spröjs till större hus med glasverandor och nyare tillbyggnader.',
       'I Hässelby gård och Hässelby strand dominerar flerbostadshus från 1950- och 60-talen, med balkonger och ofta utsikt mot grönområden eller Mälaren. Lägenheterna har ofta kopplade fönster som går att öppna och putsa mellan.',
@@ -1111,6 +1140,18 @@ const areas = [
       'Fönster som vetter mot Mälaren får mer fukt och vattenfläckar, särskilt under hösten. I villastaden med många stora träd kommer pollen tidigt och löven senare, så vår och höst är de vanligaste tiderna att boka.',
       'Har du fönster på övervåningen tar vi med stege – du behöver inte ha någon egen.',
       'Villorna i Hässelby villastad har ofta byggts om i omgångar, och det är inte ovanligt med både gamla spröjsade fönster och nya treglasfönster i samma hus. Treglasfönster är förseglade och kan inte putsas mellan glasen, så där putsar vi in- och utsidan. Äldre kopplade fönster putsar vi mellan glasen om du vill.',
+    ],
+    access: {
+      heading: 'Så kommer vi åt fönstren i Hässelby',
+      paragraphs: [
+        'I villastaden har många hus uppvuxna trädgårdar. Står det buskar eller en spaljé intill fasaden, se till att det ändå går att ställa en stege under fönstren på övervåningen. Utsidan putsar vi även om du inte är hemma.',
+        'I lägenheterna i Hässelby gård och Hässelby strand putsar vi inifrån och från balkongen. Skriv portkod och våning i förfrågan. Det går bra att lämna nyckel.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Villa i Hässelby villastad', row: 'house', note: 'Äldre spröjsade fönster ger ett pris i den övre delen, nyare släta fönster i den lägre.' },
+      { home: 'Tvåa i Hässelby strand', row: 'apartmentSmall', note: 'Putsning mellan glasen i kopplade fönster räknas in i offerten.' },
+      { home: 'Trea i Hässelby gård', row: 'apartmentLarge', note: 'Inglasad balkong räknas in i offerten.' },
     ],
     priceRows: ['house', 'apartmentSmall', 'apartmentLarge'],
     priceNote:
@@ -1155,11 +1196,18 @@ const areas = [
   {
     slug: 'sollentuna',
     name: 'Sollentuna',
-    updatedAt: UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs i Sollentuna från 499 kr efter RUT-avdrag. Villor och radhus i Tureberg, Edsberg, Häggvik och Helenelund. Begär en gratis offert.',
     content:
       'Sollentuna är en villakommun med många hus kring Edsviken och Norrviken, och lägenheter nära pendeltåget i Tureberg, Häggvik och Rotebro. Vi putsar fönster i hela Sollentuna med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsning från Helenelund till Rotebro',
+      paragraphs: [
+        'Sollentuna följer pendeltåget genom fem stationer: Helenelund, Sollentuna centrum, Häggvik, Norrviken och Rotebro. Våra fönsterputsare tar jobb längs hela sträckan, både i villorna och radhusen och i lägenheterna närmast stationerna.',
+        'Bor du nära E4 eller järnvägen blir fönstren mot trafiken smutsiga fortare än resten. Då kan det löna sig att putsa utsidan på den sidan av huset en extra gång och ta hela huset vår eller höst.',
+      ],
+    },
     housing: [
       'Stora delar av Sollentuna består av villor och radhus, från äldre villor i Edsberg och Helenelund till nyare områden i Rotebro och Norrviken. Hus nära Edsviken och Norrviken har ofta stora fönsterpartier mot vattnet, och många villor har spröjs, burspråk och fönster på flera plan.',
       'Runt Sollentuna centrum i Tureberg, i Häggvik och i Silverdal finns flerbostadshus med lägenheter och balkonger. Där putsar vi lägenhetsfönster och inglasade balkonger.',
@@ -1174,6 +1222,18 @@ const areas = [
       'Hus vid Edsviken och Norrviken har ofta fönster med fri utsikt som är värda att hålla rena, men som också får mer väder och fukt från vattnet. I villaområdena med mycket träd är det pollen på våren och löv på hösten som syns mest.',
       'Många villaägare väljer därför ett abonnemang med putsning vår och höst, så att de slipper boka om varje gång.',
       'I Sollentuna finns många radhusområden där husen har samma fönster och planlösning. Om flera grannar bokar samma dag kan vi ta husen i följd, och då får ni alla rabatt. För villor med stora tomter är det också vanligt att vilja ha uterum och glasade altaner putsade samtidigt som fönstren.',
+    ],
+    access: {
+      heading: 'Så kommer vi åt fönstren i Sollentuna',
+      paragraphs: [
+        'Flera villaområden i Sollentuna ligger i backe, bland annat ner mot Edsviken. Sitter fönstren högre på ena sidan av huset, skriv det i förfrågan så att vi har rätt stege med oss.',
+        'Villans utsida kan vi putsa när du inte är hemma. Uterum och glasade altaner behöver vara upplåsta. I lägenheterna i Tureberg, Häggvik och Silverdal kommer vi in med portkod och nyckel, eller när du själv är hemma.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Radhus i Rotebro eller Norrviken', row: 'house', note: 'Färre fönster än i en fristående villa ger ett pris i den lägre delen.' },
+      { home: 'Villa vid Edsviken', row: 'house', note: 'Panoramafönster och uterum ger ett pris i den övre delen.' },
+      { home: 'Trea i Tureberg', row: 'apartmentLarge', note: 'Inglasad balkong räknas in i offerten.' },
     ],
     priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
     priceNote:
@@ -1283,11 +1343,18 @@ const areas = [
   {
     slug: 'taby',
     name: 'Täby',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs i Täby från 499 kr till fast pris – RUT dras direkt på fakturan. Villor och radhus i Näsbypark och Viggbyholm. Begär en gratis offert idag.',
     content:
       'Täby är villor i Viggbyholm och Gribbylund, radhus och höghus i Näsbypark och lägenheter kring Täby centrum. Vi putsar fönster i hela Täby med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsning i villa, radhus och höghus i Täby',
+      paragraphs: [
+        'Täby har nästan alla sorters fönster: spröjsade i de äldre villorna i Viggbyholm, stora släta rutor i radhusen i Gribbylund och Skarpäng och fönster högt upp i husen i Näsbydal och Grindtorp. En fönsterputsare behöver olika lång tid för dem, och därför räknar vi på just dina fönster i stället för att ta ett pris per kvadratmeter.',
+        'I radhusområdena har husen i en länga ofta likadana fönster. Går ni ihop några grannar kan vi ta husen i följd samma dag, och alla får rabatt.',
+      ],
+    },
     housing: [
       'Det mesta av Täby är villor och radhus. I Viggbyholm och Hägernäs ligger äldre villor nära Stora Värtan, ofta med spröjsade fönster och verandor, medan Gribbylund, Skarpäng och Ensta har villor och radhus från senare decennier med stora fönster mot trädgården.',
       'I Täby centrum, Tibble och Näsbypark finns flerbostadshus, bland annat de höga punkthusen i Näsbypark från 1960-talet. Fönster högt upp som inte går att vända putsar vi inifrån eller från balkongen där det går säkert.',
@@ -1302,6 +1369,18 @@ const areas = [
       'Villor nära Stora Värtan får mer fukt och vattenfläckar på fönstren mot sjön, och i de gröna villaområdena lägger sig pollen tidigt på våren. Har huset spröjs eller innerbågar, ange det i förfrågan.',
       'Vill du ha putsat både vår och höst kan ett abonnemang vara det smidigaste – då bokar vi in nästa gång åt dig.',
       'RUT-avdraget är personligt. Om ni är två vuxna i hushållet som båda betalar för tjänsten kan avdraget delas mellan er. För de flesta räcker ändå en persons avdrag gott till fönsterputs, eftersom taket är 75 000 kr per person och år.',
+    ],
+    access: {
+      heading: 'Så kommer vi åt fönstren i Täby',
+      paragraphs: [
+        'I höghusen kring Täby centrum och i Näsbypark putsar vi inifrån. Fönstren behöver gå att vända eller öppna inåt, eller nås från balkongen. Skriv våning och portkod i förfrågan, och lämna gärna nyckel om du inte är hemma.',
+        'För villor och radhus tar vi med stege till övervåningen. Utsidan går att putsa utan att någon är hemma, om vi kommer runt huset. Tänk på att radhus i mitten av en länga ibland bara nås från baksidan via grannens tomt eller en gemensam gång.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Radhus i Gribbylund eller Skarpäng', row: 'house', note: 'Färre fönster än i en fristående villa ger ett pris i den lägre delen.' },
+      { home: 'Äldre villa i Viggbyholm', row: 'house', note: 'Spröjs och putsning mellan glasen ger ett pris i den övre delen.' },
+      { home: 'Tvåa i Näsbypark eller Täby centrum', row: 'apartmentSmall', note: 'Gäller fönster som går att öppna eller vända inåt.' },
     ],
     priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
     priceNote:
@@ -1346,11 +1425,18 @@ const areas = [
   {
     slug: 'danderyd',
     name: 'Danderyd',
-    updatedAt: UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs i Danderyd från 499 kr efter RUT-avdrag. Villor och större hus i Stocksund, Svalnäs, Kevinge och Mörby. Begär en gratis offert.',
     content:
       'Danderyd är en villakommun med stora hus i Stocksund, Svalnäs och Kevinge och lägenheter kring Mörby centrum. Vi putsar fönster i hela Danderyd – även i Djursholm och Enebyberg – med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsning för villor och lägenheter i Danderyd',
+      paragraphs: [
+        'Danderyd består av fyra delar: Danderyd, Djursholm, Stocksund och Enebyberg. Vi putsar i alla fyra. Djursholm, Stocksund och Enebyberg har egna sidor, och den här sidan passar dig som bor i Mörby, Kevinge, Svalnäs eller någon annan del av kommunen.',
+        'Många hus här har fler fönster än en normalstor villa. Räkna gärna fönstren innan du skickar förfrågan och skriv vilka som har spröjs. Då stämmer det fasta priset i offerten med det vi ser när vi kommer.',
+      ],
+    },
     housing: [
       'Danderyds villor är ofta stora, med många fönster, spröjs, burspråk och glasade verandor. I Stocksund ligger villor nära vattnet med fönster mot Stocksundet och Edsviken, och i Svalnäs och Kevinge finns både äldre villor och nyare hus med stora glaspartier.',
       'Kring Mörby centrum och Danderyds sjukhus finns flerbostadshus med lägenheter. Där putsar vi lägenhetsfönster och balkonger till samma fasta priser som i övriga Stockholm.',
@@ -1366,10 +1452,22 @@ const areas = [
       'Hus nära vatten får mer fukt och smuts på fönstren mot sjön, och de fönstren kan behöva putsas oftare än resten av huset.',
       'I större villor är det värt att tänka igenom vilka fönster som behöver putsas varje gång. Fönster mot vattnet och entrén syns mest, medan fönster mot en skyddad trädgård kan klara sig med en putsning om året. Berätta hur du vill ha det, så lägger vi upp ett schema som passar både huset och budgeten.',
     ],
+    access: {
+      heading: 'Så kommer vi åt fönstren i Danderyd',
+      paragraphs: [
+        'Har huset grind eller larm, skriv det i förfrågan. Grinden behöver vara upplåst, och larmet kan behöva stängas av när vi öppnar fönstren inifrån.',
+        'Utsidan kan vi putsa utan att någon är hemma. Till insidan behöver vi komma in, och då går det bra att lämna nyckel. Bor du i lägenhet kring Mörby centrum räcker det med portkod, våning och nyckel om du är borta.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Villa i Kevinge eller Svalnäs', row: 'house', note: 'Många spröjsade fönster eller glasveranda kan ge ett pris över spannet, och det ser du i offerten.' },
+      { home: 'Trea i Mörby', row: 'apartmentLarge', note: 'Inglasad balkong räknas in i offerten.' },
+      { home: 'Tvåa i Mörby', row: 'apartmentSmall', note: 'Utsida och insida putsas inifrån.' },
+    ],
     priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
     priceNote:
       'En normalstor villa i Danderyd kostar oftast 799–2 199 kr efter RUT-avdrag. Större villor med många spröjsade fönster kan kosta mer – du får alltid ett fast pris i offerten. En lägenhet i Mörby kostar från 499 kr.',
-    services: ['villa-fonsterputs', 'abonnemang-fonsterputs', 'varputs'],
+    services: ['villa-fonsterputs', 'lagenhet-fonsterputs', 'abonnemang-fonsterputs'],
     guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
     nearbyAreas: [
       { name: 'Stocksund', slug: 'stocksund' },
@@ -1593,11 +1691,18 @@ const areas = [
     slug: 'lidingo',
     name: 'Lidingö',
     prep: 'på',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs på Lidingö till fast pris från 499 kr, RUT dras direkt på fakturan. Villor i Brevik och Herserud, fönster mot vattnet. Begär en gratis offert.',
     content:
       'Lidingö är en ö med villor, radhus och lägenheter – och väldigt många fönster mot vattnet. Vi putsar fönster på hela Lidingö, från villor i Brevik och Herserud till lägenheter i centrum och Larsberg, med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsare på hela Lidingö',
+      paragraphs: [
+        'Vi putsar fönster på hela ön, från Torsvik och Herserud närmast bron till Brevik, Käppala och Gåshaga längst österut. Oavsett var du bor får du ett fast pris i offerten innan vi kommer.',
+        'Husen skiljer sig mycket åt. En villa vid stranden med panoramafönster och glasräcken är ett annat jobb än en trea i Larsberg, så beskriv gärna fönstren i förfrågan. Då stämmer priset från början.',
+      ],
+    },
     housing: [
       'Större delen av Lidingö består av villor och radhus, i områden som Brevik, Herserud, Rudboda, Gåshaga och Hersby. Många hus ligger nära strandkanten eller på höjder med utsikt, med stora fönsterpartier, glasräcken och uterum mot vattnet.',
       'Kring Lidingö centrum, i Larsberg och i nya Dalénum finns flerbostadshus med lägenheter och balkonger. Där putsar vi lägenhetsfönster och inglasade balkonger.',
@@ -1612,6 +1717,18 @@ const areas = [
       'Fönster mot havet får saltavlagringar och vattenfläckar från blåst och regn, särskilt under hösten och vintern. Avlagringarna blir svårare att få bort ju längre de sitter, så det hjälper att putsa fönstren mot vattnet lite oftare än resten.',
       'Har du glasräcken eller uterum, ange det i förfrågan så tar vi med det i offerten.',
       'Hus som ligger högt med utsikt har ofta fönster som är svåra att nå från marken, särskilt på sjösidan där tomten sluttar. Berätta i förfrågan om det finns fönster i sluttning eller över en brant, så tar vi med rätt stege och bedömer på plats vad som går att putsa säkert.',
+    ],
+    access: {
+      heading: 'Så kommer vi åt fönstren på Lidingö',
+      paragraphs: [
+        'Många tomter på Lidingö sluttar mot vattnet, och då kan fönstren på sjösidan sitta en våning högre än på gatusidan. Skriv om marken nedanför är plan, trappad eller brant, så vet vi om stege fungerar.',
+        'Utsidan på en villa kan vi putsa medan du är på jobbet, så länge vi kommer in på tomten. Ska insidan putsas, eller bor du i lägenhet i Larsberg, Bodal eller Dalénum, behöver vi komma in. Då går det bra att lämna nyckel och portkod.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Villa i Brevik eller Herserud', row: 'house', note: 'Stora glaspartier och glasräcken mot vattnet ger ett pris i den övre delen.' },
+      { home: 'Trea i Dalénum', row: 'apartmentLarge', note: 'Inglasad balkong räknas in i offerten.' },
+      { home: 'Tvåa i Larsberg', row: 'apartmentSmall', note: 'Bara utsidan blir billigast, om insidan ännu är ren.' },
     ],
     priceRows: ['house', 'apartmentLarge', 'apartmentSmall'],
     priceNote:
@@ -1782,11 +1899,18 @@ const areas = [
     slug: 'kungsholmen',
     name: 'Kungsholmen',
     prep: 'på',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs på Kungsholmen från 499 kr – fast pris, RUT dras direkt på fakturan. Lägenheter vid Fridhemsplan och i Stadshagen. Begär en gratis offert.',
     content:
       'Kungsholmen är lägenheter – i stenhus kring Fridhemsplan och Kungsholmstorg, i funkishus i Kristineberg och i nya kvarter vid Hornsbergs strand och i Stadshagen. Vi putsar fönster på hela Kungsholmen med fast pris och RUT-avdrag direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputsare på Kungsholmen',
+      paragraphs: [
+        'På Kungsholmen kan två lägenheter av samma storlek vara helt olika jobb. I ett stenhus vid Kungsholmstorg finns ofta höga, kopplade fönster med fyra glassidor att putsa. I ett nytt hus i Stadshagen är det isolerglas och en inglasad balkong. Därför bygger offerten på dina fönster, inte på adressen.',
+        'Vi putsar också på Lilla Essingen och i Marieberg. För lägenheter vid Norr Mälarstrand och Hornsbergs strand är det ofta utsidan mot vattnet som behöver putsas oftast.',
+      ],
+    },
     housing: [
       'Nästan alla på Kungsholmen bor i lägenhet. Kring Fridhemsplan, Kungsholmstorg och Norr Mälarstrand finns stenhus från slutet av 1800-talet och början av 1900-talet med höga fönster och kopplade bågar, medan Kristineberg och Marieberg har mer funkis och efterkrigshus med balkonger.',
       'Hornsbergs strand och Stadshagen har byggts ut med nya flerbostadshus, ofta med stora fönster, franska balkonger och inglasade balkonger mot Ulvsundasjön eller Karlbergssjön. Där är det glaspartierna som tar mest tid.',
@@ -1801,6 +1925,17 @@ const areas = [
       'Fönster mot de stora gatorna, som Fleminggatan och Drottningholmsvägen, får mer sot och avgaser än fönster mot gården. Fönster mot vattnet ger fin utsikt men får också fler vattenfläckar.',
       'Bor du högt upp i ett äldre hus där fönstren inte går att vända, berätta det i förfrågan så tar vi med rätt utrustning.',
       'Många lägenheter på Kungsholmen har franska balkonger eller fönsterdörrar som går ända ner till golvet. De räknas som fönster i offerten och putsas på både in- och utsida. Bor du i bostadsrätt kan du använda RUT-avdrag för din egen lägenhet, även om föreningen inte kan använda RUT för trapphus och gemensamma ytor.',
+    ],
+    access: {
+      heading: 'Portkod, nyckel och våning på Kungsholmen',
+      paragraphs: [
+        'Nästan alla jobb på Kungsholmen görs inifrån lägenheten. Skriv portkod, våning och om det finns hiss i förfrågan. Du behöver inte vara hemma, det går bra att lämna nyckel.',
+        'I äldre hus öppnar vi innerbågen och putsar alla sidor inifrån. I nyare hus finns ibland fasta glaspartier. De som går att nå från balkongen putsar vi på båda sidor, men ett fast fönster mitt i fasaden kan vi bara putsa på insidan.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Tvåa vid Fridhemsplan', row: 'apartmentSmall', note: 'Kopplade fönster som ska putsas mellan glasen ger ett pris i den övre delen.' },
+      { home: 'Trea vid Hornsbergs strand', row: 'apartmentLarge', note: 'Inglasad balkong räknas in i offerten.' },
     ],
     priceRows: ['apartmentSmall', 'apartmentLarge'],
     priceNote:
@@ -1849,11 +1984,18 @@ const areas = [
     slug: 'norrmalm',
     name: 'Norrmalm',
     prep: 'på',
-    updatedAt: SNIPPETS_UPDATED,
+    updatedAt: '2026-12-25',
     description:
       'Fönsterputs på Norrmalm från 499 kr med fast pris och RUT dragen direkt på fakturan. Lägenheter i Vasastan och Hagastaden, kontor i City. Begär offert.',
     content:
       'På Norrmalm putsar vi fönster i sekelskiftesvåningar i Vasastan, nya lägenheter i Hagastaden och kontor och butiker i City och Klara. Fast pris och RUT-avdrag direkt på fakturan för privatpersoner.',
+    local: {
+      heading: 'Fönsterputsning i Vasastan, Birkastan och City',
+      paragraphs: [
+        'Stadsdelen Norrmalm omfattar både bostadskvarteren i Vasastan och kontoren och butikerna i City, och vi putsar åt båda. Privatpersoner får ett fast pris efter RUT-avdrag. Företag får en offert utan avdrag, exklusive moms.',
+        'En sekelskiftesvåning med kopplade fönster är det jobb där en van fönsterputsare gör störst skillnad: varje fönster har fyra glassidor, ofta med spröjs, och bågarna behöver öppnas varsamt.',
+      ],
+    },
     housing: [
       'Vasastan är stenhus från 1880-talet och framåt, med höga fönster, kopplade bågar och ofta spröjs i överdelen. Kring Odenplan, Sankt Eriksplan och i Birkastan bor de flesta i lägenhet flera trappor upp, och fönstren mot gatan blir snabbt grå av trafiken.',
       'Hagastaden är ett nytt område med moderna hus och stora glaspartier. I City och Klara är det mest kontor, butiker och restauranger, där rena skyltfönster och entréer är en del av intrycket. För företag lägger vi upp ett återkommande schema.',
@@ -1868,6 +2010,17 @@ const areas = [
       'Fönster mot de stora gatorna, som Sveavägen och Odengatan, får mest sot och avgaser. Vill du hålla nere kostnaden kan du låta oss putsa fönstren mot gatan oftare och fönstren mot gården mer sällan.',
       'I äldre hus med kopplade fönster ger putsning mellan glasen mest skillnad – det är där dammet samlas.',
       'I Vasastan är det vanligt med gårdshus och fönster mot trånga ljusgårdar, där fönstren sällan får regn och smutsen sitter kvar längre. Det är ofta där skillnaden syns mest efter en putsning. Har du fönster både mot gatan och mot gården kan du välja att putsa alla eller bara de som syns mest.',
+    ],
+    access: {
+      heading: 'Portkod, nyckel och våning på Norrmalm',
+      paragraphs: [
+        'Skriv portkod, våning och om lägenheten ligger i gathuset eller gårdshuset. Har porten olika kod på dagen och kvällen, ange den som gäller på vardagar. Är du på jobbet går det bra att lämna nyckel.',
+        'För butiker och kontor i City kommer vi överens om en tid som stör verksamheten så lite som möjligt.',
+      ],
+    },
+    priceExamples: [
+      { home: 'Tvåa i Vasastan', row: 'apartmentSmall', note: 'Bara in- och utsida ger ett lägre pris än om vi även putsar mellan glasen.' },
+      { home: 'Trea i Birkastan', row: 'apartmentLarge', note: 'Höga, kopplade fönster med spröjs ger ett pris i den övre delen.' },
     ],
     priceRows: ['apartmentSmall', 'apartmentLarge'],
     priceNote:

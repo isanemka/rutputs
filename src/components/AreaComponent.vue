@@ -69,7 +69,7 @@
           <h3 class="area-price__subtitle">Prisexempel {{ inArea }}</h3>
           <ul class="feature-list">
             <li v-for="example in priceExamples" :key="example.home">
-              <strong>{{ example.home }}: {{ example.price }}</strong> efter RUT-avdrag. {{ example.note }}
+              <strong>{{ example.home }}:</strong> oftast {{ example.price }} efter RUT-avdrag. {{ example.note }}
             </li>
           </ul>
         </template>
