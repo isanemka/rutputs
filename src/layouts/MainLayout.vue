@@ -119,7 +119,7 @@
       class="mobile-call-fab"
       aria-label="Ring 0734-64 46 04"
     >
-      <q-icon name="phone" size="24px" />
+      <q-icon :name="phoneIcon" size="24px" />
     </a>
   </q-layout>
 </template>
@@ -127,6 +127,7 @@
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { matPhone } from '@quasar/extras/material-icons';
 import CookieConsentBanner from 'src/components/CookieConsentBanner.vue';
 import { useConsent } from 'src/composables/useConsent';
 import { usePageSeo } from 'src/composables/usePageSeo';
@@ -175,6 +176,7 @@ export default defineComponent({
       .map((g) => ({ slug: g.slug, shortTitle: g.h1 }));
 
     return {
+      phoneIcon: matPhone,
       currentYear,
       areaLinks,
       serviceLinks,

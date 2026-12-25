@@ -20,7 +20,7 @@
           <q-btn
             color="accent"
             label="Få ett fast pris för dina fönster"
-            icon-right="south"
+            :icon-right="icons.south"
             class="text-black"
             @click="scrollToForm"
           />
@@ -256,7 +256,7 @@
             <q-step
               :name="1"
               title="Villa eller lägenhet?"
-              icon="house"
+              :icon="icons.house"
               :done="step > 1"
             >
               <!-- Prompt user to select type of property -->
@@ -274,7 +274,7 @@
             <q-step
               :name="2"
               title="Dina fönster"
-              icon="window"
+              :icon="icons.window"
               :done="step > 2"
             >
               <div class="row justify-center q-pa-md package-step">
@@ -316,7 +316,7 @@
             <q-step
               :name="3"
               title="Fyll i dina uppgifter"
-              icon="person"
+              :icon="icons.person"
             >
               <div class="order-summary">
                 <h3 class="order-summary__title">Din förfrågan</h3>
@@ -447,9 +447,9 @@
                   <q-toggle
                     v-model="form.termsAccepted"
                     @click="openTermsDialog()"
-                    checked-icon="check"
+                    :checked-icon="icons.check"
                     color="green"
-                    unchecked-icon="clear"
+                    :unchecked-icon="icons.clear"
                     label="Jag accepterar villkoren"
                   />
 
@@ -556,6 +556,7 @@
 <script lang="ts">
 import { defineComponent, ref } from 'vue';
 import { useQuasar } from 'quasar';
+import { matCheck, matClear, matHouse, matPerson, matSouth, matWindow } from '@quasar/extras/material-icons';
 import axios from 'axios';
 import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
@@ -570,6 +571,15 @@ const priceFaqs = priceSeo.faq ?? [];
 const priceUpdatedAt = priceSeo.pricesUpdatedAt;
 const priceYear = priceUpdatedAt.slice(0, 4);
 const priceUpdatedLabel = formatDateSv(priceUpdatedAt);
+
+const icons = {
+  check: matCheck,
+  clear: matClear,
+  house: matHouse,
+  person: matPerson,
+  south: matSouth,
+  window: matWindow,
+};
 
 type CleaningSides = 'outside' | 'both' | 'all';
 
@@ -602,6 +612,7 @@ export default defineComponent({
 
     return {
       priceFaqs,
+      icons,
       quasar,
       step: ref(1),
       featuredAreas,
