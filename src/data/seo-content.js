@@ -10,9 +10,10 @@ const siteSeoContent = {
     description:
       'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
     bodyTitle: 'Fönsterputs i Stockholm',
-    // Area pages linked with descriptive anchor text ("Fönsterputs i Bromma")
-    // from the home page's area section: the ones with the most searches.
-    featuredAreas: ['jarfalla', 'bromma', 'nacka', 'solna', 'kungsholmen', 'taby', 'lidingo', 'danderyd', 'sundbyberg', 'ostermalm'],
+    // The most important area pages (most impressions in Search Console,
+    // December 2026), linked from the home page, /pris and the footer. All
+    // other areas are reached through the overview at /omrade.
+    featuredAreas: ['sundbyberg', 'lidingo', 'taby', 'danderyd', 'sollentuna', 'kungsholmen', 'norrmalm', 'hasselby', 'nacka', 'solna', 'jarfalla', 'ostermalm', 'bromma'],
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
     // Seasonal highlights on the home page. Each is shown between the
@@ -61,7 +62,8 @@ const siteSeoContent = {
       {
         question: 'Vilka områden täcker ni?',
         answer: `Vi arbetar i stora delar av Stockholm: ${areas.map((area) => area.name).join(', ')}. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.`,
-        links: areas.map((area) => ({ label: area.name, to: `/omrade/${area.slug}` })),
+        linkLabel: 'Se alla områden',
+        linkTo: '/omrade',
       },
       {
         question: 'Hur bokar jag fönsterputsning?',

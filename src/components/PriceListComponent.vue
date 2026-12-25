@@ -500,12 +500,12 @@
         <span class="section-kicker">Var arbetar vi?</span>
         <h2 class="section-title">Fönsterputs i Stockholmsområdet</h2>
         <p class="section-text">
-          Vi utför fönsterputs i följande stadsdelar och kommuner runt Stockholm.
-          Klicka på din stadsdel för mer information.
+          Priserna är desamma i hela Stockholmsområdet. Läs mer om fönstren i husen där du bor, eller
+          <router-link to="/omrade" class="text-accent text-weight-bold">se alla områden</router-link>.
         </p>
         <div class="areas-link-grid">
           <router-link
-            v-for="area in areas"
+            v-for="area in featuredAreas"
             :key="area.slug"
             :to="`/omrade/${area.slug}`"
             class="area-chip"
@@ -561,7 +561,7 @@ import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
 import { getAttribution } from 'src/boot/attribution';
 import PriceTable from 'src/components/PriceTable.vue';
-import { areas } from 'src/data/areas';
+import { featuredAreas } from 'src/data/areas';
 import { formatDateSv } from 'src/data/prices';
 
 const priceFaqs = priceSeo.faq ?? [];
@@ -604,7 +604,7 @@ export default defineComponent({
       priceFaqs,
       quasar,
       step: ref(1),
-      areas,
+      featuredAreas,
       priceYear,
       priceUpdatedAt,
       priceUpdatedLabel,

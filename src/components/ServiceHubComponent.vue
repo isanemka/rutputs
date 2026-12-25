@@ -31,6 +31,15 @@
       </section>
 
       <section class="editorial-panel">
+        <h2 class="section-title">Enstaka putsning eller abonnemang?</h2>
+        <p class="section-text">
+          Boka en enstaka putsning om du vill prova oss, ska flytta eller vill ha rent till ett visst datum. Vill du ha
+          rena fönster vår och höst varje år är abonnemang enklare: vi bokar in besöken åt dig och priset per tillfälle
+          blir lägre. Du kan börja med en enstaka putsning och gå över till abonnemang senare.
+        </p>
+      </section>
+
+      <section class="editorial-panel">
         <h2 class="section-title">Det här gäller för alla tjänster</h2>
         <ul class="feature-list">
           <li>Du får ett fast pris i offerten innan vi kommer, inget timpris.</li>

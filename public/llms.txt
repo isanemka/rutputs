@@ -69,6 +69,8 @@ Måndag–fredag 07:00–18:00
 - Startsida: https://www.rutputs.nu/
 - Prislista: https://www.rutputs.nu/pris
 - Företag: https://www.rutputs.nu/foretag
+- Tjänster: https://www.rutputs.nu/tjanst
+- Områden: https://www.rutputs.nu/omrade
 - Guider: https://www.rutputs.nu/guide
 - Integritetspolicy: https://www.rutputs.nu/integritetspolicy
 

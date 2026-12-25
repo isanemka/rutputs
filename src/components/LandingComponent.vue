@@ -154,6 +154,9 @@
             <p class="mini-card__text">{{ service.text }}</p>
           </article>
         </div>
+        <p class="section-text q-mt-md">
+          <router-link to="/tjanst" class="text-accent text-weight-bold">Jämför alla tjänster</router-link>
+        </p>
       </section>
 
       <section class="section-grid section-grid--two">
@@ -277,24 +280,19 @@
           Våra fönsterputsare finns i hela Stockholmsområdet, så vi kan erbjuda snabb bokning och ett smidigt upplägg för
           återkommande kunder var du än bor. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
         </p>
-        <p class="section-text">
-          Mest efterfrågat:
-          <template v-for="(item, index) in featuredAreas" :key="item.slug">
-            <router-link :to="'/omrade/' + item.slug" class="text-accent text-weight-bold">Fönsterputs {{ item.locative }}</router-link>{{ index < featuredAreas.length - 1 ? ', ' : '.' }}
-          </template>
-        </p>
         <div class="area-link-grid q-mt-lg">
           <router-link
-            v-for="item in areaLinks"
+            v-for="item in featuredAreas"
             :key="item.slug"
             :to="'/omrade/' + item.slug"
             class="area-link text-accent text-weight-bold"
           >
-            {{ item.name }}
+            Fönsterputs {{ item.locative }}
           </router-link>
         </div>
         <p class="section-text" style="margin-top: 2rem">
-          Bor du i ett annat område? Skicka in en förfrågan ändå så ser vi om vi kan hjälpa dig.
+          <router-link to="/omrade" class="text-accent text-weight-bold">Se alla områden där vi putsar fönster</router-link>.
+          Bor du någon annanstans? Skicka in en förfrågan ändå, så ser vi om vi kan hjälpa dig.
         </p>
       </section>
 
@@ -368,9 +366,8 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { areas } from 'src/data/areas';
-import { activeSeason, getAreaBySlug, homeSeo } from 'src/data/seo';
-import { areaLocative } from 'src/data/site-pages';
+import { featuredAreas } from 'src/data/areas';
+import { activeSeason, homeSeo } from 'src/data/seo';
 import { reviewsData } from 'src/data/reviews';
 import { getGuidesSortedByDate } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
@@ -383,10 +380,6 @@ const house = getPriceRow('house');
 const minPrice = formatAmount(MIN_PRICE);
 const houseFromPrice = house ? formatAmount(house.min) : '';
 const housePrice = house ? formatRange(house.min, house.max) : '';
-const featuredAreas = (homeSeo.featuredAreas ?? [])
-  .map((slug) => getAreaBySlug(slug))
-  .filter((area): area is NonNullable<typeof area> => !!area)
-  .map((area) => ({ slug: area.slug, locative: areaLocative(area) }));
 const serviceCards = [
   {
     to: '/tjanst/lagenhet-fonsterputs',
@@ -659,9 +652,7 @@ export default defineComponent({
       seasonal.value = activeSeason(homeSeo.seasonal, isoToday);
     });
 
-    const areaLinks = areas;
     return {
-      areaLinks,
       featuredAreas,
       minPrice,
       houseFromPrice,
