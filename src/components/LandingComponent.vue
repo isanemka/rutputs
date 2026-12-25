@@ -17,8 +17,9 @@
           <span class="hero-kicker">Lokala fönsterputsare</span>
           <h1 class="hero-title">Professionell fönsterputs i Stockholm</h1>
           <p class="hero-lead">
-            Vi hjälper hushåll och företag i Stockholm med fönsterputsning. Berätta lite om dina fönster i formuläret så återkommer vi med en personlig offert.
-            Vi tar hand om både enstaka putsningar och återkommande upplägg, med erfarna fönsterputsare som redan arbetar i ditt område.
+            Våra fönsterputsare putsar fönster i lägenheter, villor och lokaler i hela Stockholmsområdet. Lägenhet från
+            {{ minPrice }}&nbsp;kr och villa från {{ houseFromPrice }}&nbsp;kr efter RUT-avdrag, med fast pris och allt material inräknat.
+            Beskriv dina fönster i formuläret, så får du en gratis offert.
           </p>
           <div class="hero-actions">
             <q-btn class="text-black" label="Begär offert" color="accent" unelevated to="/pris" />
@@ -37,20 +38,36 @@
         </div>
       </section>
 
-      <section v-if="seasonal" class="editorial-panel editorial-panel--solid landing-seasonal">
-        <span class="section-kicker">{{ seasonal.kicker }}</span>
-        <h2 class="section-title">{{ seasonal.heading }}</h2>
-        <p class="section-text">{{ seasonal.text }}</p>
-        <div class="hero-actions q-pt-sm">
-          <q-btn
-            unelevated
-            color="accent"
-            text-color="black"
-            :label="seasonal.linkLabel"
-            :to="seasonal.to"
-            class="landing-seasonal__guide"
-          />
-          <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
+      <section class="editorial-panel editorial-panel--solid">
+        <span class="section-kicker">Kort om tjänsten</span>
+        <h2 class="section-title">Fönsterputsning med fast pris i hela Stockholmsområdet</h2>
+        <div class="mini-card-grid q-mt-lg">
+          <article class="mini-card">
+            <h3 class="mini-card__title">Vad som ingår</h3>
+            <p class="mini-card__text">
+              Utsida, insida eller även mellan glasen – du väljer. Vi tar med stege och allt material.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Var vi arbetar</h3>
+            <p class="mini-card__text">
+              Från Upplands-Bro och Täby i norr till Farsta och Saltsjöbaden i söder.
+              <router-link :to="{ hash: '#areas' }" class="text-accent text-weight-bold">Se områden</router-link>
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Vad det kostar</h3>
+            <p class="mini-card__text">
+              Lägenhet från {{ minPrice }}&nbsp;kr och villa oftast {{ housePrice }} efter RUT-avdrag.
+              <router-link to="/pris" class="text-accent text-weight-bold">Se prislistan</router-link>
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Hur du bokar</h3>
+            <p class="mini-card__text">
+              Beskriv dina fönster i formuläret. Du får en offert med fast pris och sedan bokar vi en tid som passar.
+            </p>
+          </article>
         </div>
       </section>
 
@@ -63,8 +80,7 @@
             ringa runt eller vänta på otydliga offerter. Du skickar in en enkel förfrågan och får en personlig offert och snabb återkoppling direkt från oss.
           </p>
           <p class="section-text">
-            Du betalar ett fast pris efter RUT-avdrag, aldrig timpris: en lägenhet från {{ minPrice }}&nbsp;kr och en villa
-            oftast {{ housePrice }}. Se
+            Du betalar ett fast pris efter RUT-avdrag, aldrig timpris. Se
             <router-link to="/pris" class="text-accent text-weight-bold">priser för fönsterputs i Stockholm</router-link>
             med och utan RUT-avdrag.
           </p>
@@ -89,7 +105,7 @@
 
       <section class="editorial-panel editorial-panel--solid">
         <span class="section-kicker">Så går det till</span>
-        <h2 class="section-title">Tre enkla steg till skinande rena fönster</h2>
+        <h2 class="section-title">Så bokar du fönsterputs</h2>
         <div class="mini-card-grid">
           <article class="mini-card">
             <h3 class="mini-card__title">1. Välj bostad</h3>
@@ -107,6 +123,23 @@
             <h3 class="mini-card__title">4. Få jobbet gjort</h3>
             <p class="mini-card__text">Vi kommer och putsar med fokus på resultat, ljusinsläpp och ett rent helhetsintryck.</p>
           </article>
+        </div>
+      </section>
+
+      <section v-if="seasonal" class="editorial-panel editorial-panel--solid landing-seasonal">
+        <span class="section-kicker">{{ seasonal.kicker }}</span>
+        <h2 class="section-title">{{ seasonal.heading }}</h2>
+        <p class="section-text">{{ seasonal.text }}</p>
+        <div class="hero-actions q-pt-sm">
+          <q-btn
+            unelevated
+            color="accent"
+            text-color="black"
+            :label="seasonal.linkLabel"
+            :to="seasonal.to"
+            class="landing-seasonal__guide"
+          />
+          <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
         </div>
       </section>
 
@@ -348,6 +381,7 @@ const guides = getGuidesSortedByDate();
 
 const house = getPriceRow('house');
 const minPrice = formatAmount(MIN_PRICE);
+const houseFromPrice = house ? formatAmount(house.min) : '';
 const housePrice = house ? formatRange(house.min, house.max) : '';
 const featuredAreas = (homeSeo.featuredAreas ?? [])
   .map((slug) => getAreaBySlug(slug))
@@ -630,6 +664,7 @@ export default defineComponent({
       areaLinks,
       featuredAreas,
       minPrice,
+      houseFromPrice,
       housePrice,
       seasonal,
       serviceCards,
