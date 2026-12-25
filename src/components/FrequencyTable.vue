@@ -1,7 +1,7 @@
 <template>
   <div class="frequency-table-wrap">
     <table class="frequency-table">
-      <caption class="frequency-table__caption">Kostnad per år för en, två och fyra putsningar, efter RUT-avdrag</caption>
+      <caption class="frequency-table__caption">Kostnad per år för en, två, tre och fyra putsningar, efter RUT-avdrag</caption>
       <thead>
         <tr>
           <th scope="col">Bostad</th>
@@ -29,6 +29,7 @@ import { formatLabel, formatRange, priceRows } from 'src/data/prices';
 const columns = [
   { visits: 1, label: 'Engångsputs' },
   { visits: 2, label: '2 gånger per år' },
+  { visits: 3, label: '3 gånger per år' },
   { visits: 4, label: '4 gånger per år' },
 ];
 
@@ -72,8 +73,8 @@ export default defineComponent({
   white-space: nowrap;
 }
 
-/* Four columns do not fit on a phone: show each home as a small block. */
-@media (max-width: 599px) {
+/* Five columns do not fit below tablet width: show each home as a small block. */
+@media (max-width: 767px) {
   .frequency-table thead {
     position: absolute;
     width: 1px;
