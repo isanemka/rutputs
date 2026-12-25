@@ -8,6 +8,12 @@
 
 const reviews = [
   {
+    author: 'Anna Mörlin',
+    rating: 5,
+    text: 'Vi är verkligen så nöjda med Rutputs! Stefan som är jättetrevlig var hemma hos oss och gjorde så fint! Rekommenderar ❤️',
+    date: '2026-12-11',
+  },
+  {
     author: 'Birgitta Kaasik',
     rating: 5,
     text: 'Superduktig fönsterputsare . Nu blänkande fönster . Tack !',

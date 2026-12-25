@@ -8,7 +8,7 @@ const companyPriceAnswer =
 
 const siteSeoContent = {
   home: {
-    updatedAt: '2026-12-16',
+    updatedAt: '2026-12-25',
     title: 'Fönsterputs Stockholm – från 499 kr med RUT-avdrag | Rutputs',
     description:
       'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
