@@ -4,6 +4,8 @@
       <nav class="breadcrumbs" aria-label="Brödsmulor">
         <router-link to="/">Start</router-link>
         <span aria-hidden="true">›</span>
+        <router-link to="/omrade">Områden</router-link>
+        <span aria-hidden="true">›</span>
         <template v-if="parentArea">
           <router-link :to="'/omrade/' + parentArea.slug">{{ parentArea.name }}</router-link>
           <span aria-hidden="true">›</span>
@@ -158,6 +160,9 @@
             {{ nearby.name }}
           </router-link>
         </div>
+        <p class="section-text q-mt-md">
+          <router-link to="/omrade" class="text-accent text-weight-bold">Se alla områden där vi putsar fönster</router-link>
+        </p>
       </section>
 
       <section class="cta-band">

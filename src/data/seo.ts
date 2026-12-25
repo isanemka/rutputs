@@ -150,6 +150,10 @@ interface SiteSeoContent {
   home: SeoPage & { seasonal?: SeasonalHighlight[]; featuredAreas?: string[] };
   company: SeoPage;
   price: SeoPage & { pricesUpdatedAt: string };
+  areaHub: SeoPage;
+  serviceHub: SeoPage & {
+    groups: Array<{ heading: string; items: Array<{ to: string; label: string; text: string }> }>;
+  };
   privacy: SeoPage;
   areas: AreaSeo[];
   services: ServiceSeo[];
@@ -160,6 +164,8 @@ const siteSeoContent = rawSiteSeoContent as SiteSeoContent;
 export const homeSeo = siteSeoContent.home;
 export const companySeo = siteSeoContent.company;
 export const priceSeo = siteSeoContent.price;
+export const areaHubSeo = siteSeoContent.areaHub;
+export const serviceHubSeo = siteSeoContent.serviceHub;
 export const privacySeo = siteSeoContent.privacy;
 export const areaSeoPages = siteSeoContent.areas;
 export const servicePages = siteSeoContent.services;

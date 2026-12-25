@@ -730,6 +730,66 @@ const siteSeoContent = {
       ],
     },
   ],
+  areaHub: {
+    updatedAt: '2026-12-25',
+    title: 'Områden där vi putsar fönster i Stockholm | Rutputs',
+    description:
+      'Se var i Stockholm vi putsar fönster: innerstaden, Västerort, Söderort, Solna, Sundbyberg, Järfälla, Täby, Danderyd, Lidingö och Nacka. Välj ditt område.',
+    bodyTitle: 'Områden där vi putsar fönster',
+    bodyIntro:
+      'Våra fönsterputsare arbetar i hela Stockholmsområdet. Välj ditt område för att läsa om fönstren i husen där, hur vi kommer åt dem och vad det brukar kosta.',
+  },
+  serviceHub: {
+    updatedAt: '2026-12-25',
+    title: 'Våra tjänster inom fönsterputs i Stockholm | Rutputs',
+    description:
+      'Fönsterputs för villa, lägenhet och företag, som enstaka jobb eller på abonnemang. Jämför tjänsterna och hitta den som passar dina fönster.',
+    bodyTitle: 'Tjänster inom fönsterputs',
+    bodyIntro:
+      'Vi putsar fönster i hem och lokaler i hela Stockholmsområdet. Välj det som liknar din bostad eller lokal, så får du veta vad som ingår och hur det går till.',
+    groups: [
+      {
+        heading: 'Efter bostad eller lokal',
+        items: [
+          {
+            to: '/tjanst/lagenhet-fonsterputs',
+            label: 'Fönsterputs för lägenhet',
+            text: 'Insida, utsida och inglasad balkong. Läs om portkod och nyckel, och om vad som gäller i bostadsrättsförening.',
+          },
+          {
+            to: '/tjanst/villa-fonsterputs',
+            label: 'Fönsterputs för villa och radhus',
+            text: 'Spröjs, övervåning, takfönster och uterum. Vi tar med stege och kan putsa utsidan när du inte är hemma.',
+          },
+          {
+            to: '/foretag',
+            label: 'Fönsterputs för företag',
+            text: 'Kontor, butiker, skyltfönster och föreningar. Fast pris i offerten, exklusive moms och utan RUT-avdrag.',
+          },
+        ],
+      },
+      {
+        heading: 'Efter säsong eller återkommande',
+        items: [
+          {
+            to: '/tjanst/abonnemang-fonsterputs',
+            label: 'Abonnemang på fönsterputs',
+            text: 'Två, tre eller fyra gånger om året till lägre pris per tillfälle, utan bindningstid.',
+          },
+          {
+            to: '/tjanst/varputs',
+            label: 'Vårputs',
+            text: 'När på våren du ska putsa, vad vägsmuts och pollen gör med rutorna och när du behöver boka.',
+          },
+          {
+            to: '/tjanst/hostputs',
+            label: 'Höstputs',
+            text: 'Regn, löv och lågt ljus: så får du rena fönster innan frosten kommer.',
+          },
+        ],
+      },
+    ],
+  },
   guideHub: {
     updatedAt: '2026-12-25',
     title: 'Guider om fönsterputs och fönsterskötsel | Rutputs',

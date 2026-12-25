@@ -39,6 +39,8 @@ Måndag–fredag 07:00–18:00
 - Startsida: ${baseUrl}/
 - Prislista: ${baseUrl}/pris
 - Företag: ${baseUrl}/foretag
+- Tjänster: ${baseUrl}/tjanst
+- Områden: ${baseUrl}/omrade
 - Guider: ${baseUrl}/guide
 - Integritetspolicy: ${baseUrl}/integritetspolicy
 

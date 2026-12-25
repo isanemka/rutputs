@@ -4,6 +4,8 @@
       <nav class="breadcrumbs" aria-label="Brödsmulor">
         <router-link to="/">Start</router-link>
         <span aria-hidden="true">›</span>
+        <router-link to="/tjanst">Tjänster</router-link>
+        <span aria-hidden="true">›</span>
         <span aria-current="page">{{ service.name }}</span>
       </nav>
 
@@ -138,6 +140,7 @@
             >
               {{ area.name }}
             </router-link>
+            <router-link to="/omrade" class="area-chip">Alla områden</router-link>
           </div>
         </div>
       </section>

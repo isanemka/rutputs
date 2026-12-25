@@ -235,15 +235,19 @@ export function articleSchema(guide, path, image) {
   };
 }
 
-export function guideListSchema(guides) {
+/** @param {Array<{ name: string, path: string }>} items */
+export function itemListSchema(items) {
   return {
     '@context': CONTEXT,
     '@type': 'ItemList',
-    itemListElement: guides.map((guide, index) => ({
+    itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
-      url: absoluteUrl(`/guide/${guide.slug}`),
-      name: guide.h1,
+      url: absoluteUrl(item.path),
+      name: item.name,
     })),
   };
 }
+
+export const guideListSchema = (guides) =>
+  itemListSchema(guides.map((guide) => ({ name: guide.h1, path: `/guide/${guide.slug}` })));

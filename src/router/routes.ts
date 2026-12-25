@@ -64,9 +64,17 @@ const routes: RouteRecordRaw[] = [
         component: () => import('src/components/PrivacyPolicyComponent.vue'),
       },
       {
+        path: 'omrade',
+        component: () => import('src/components/AreaHubComponent.vue'),
+      },
+      {
         path: 'omrade/:area',
         component: () => import('src/components/AreaComponent.vue'),
         meta: { slugExists: ((to) => !!getAreaBySlug(to.params.area as string)) as SlugExists },
+      },
+      {
+        path: 'tjanst',
+        component: () => import('src/components/ServiceHubComponent.vue'),
       },
       {
         path: 'tjanst/:service',
