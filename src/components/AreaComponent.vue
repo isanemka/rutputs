@@ -65,6 +65,14 @@
         <h2 class="section-title">Vad kostar fönsterputs {{ inArea }}?</h2>
         <p class="section-text">{{ area.priceNote }}</p>
         <PriceTable :rows="area.priceRows" :caption="'Pris för fönsterputs ' + inArea + ' med och utan RUT-avdrag'" />
+        <template v-if="priceExamples.length">
+          <h3 class="area-price__subtitle">Prisexempel {{ inArea }}</h3>
+          <ul class="feature-list">
+            <li v-for="example in priceExamples" :key="example.home">
+              <strong>{{ example.home }}: {{ example.price }}</strong> efter RUT-avdrag. {{ example.note }}
+            </li>
+          </ul>
+        </template>
         <p class="section-text q-mt-md">
           <router-link to="/pris" class="text-accent text-weight-bold">Se hela prislistan och vad som påverkar priset</router-link>
         </p>
@@ -93,6 +101,27 @@
         <span class="section-kicker">Bra att veta</span>
         <h2 class="section-title">Att tänka på inför fönsterputs {{ inArea }}</h2>
         <p v-for="paragraph in area.tips" :key="paragraph" class="section-text">{{ paragraph }}</p>
+      </section>
+
+      <section v-if="area.access" class="editorial-panel">
+        <span class="section-kicker">Tillträde</span>
+        <h2 class="section-title">{{ area.access.heading }}</h2>
+        <p v-for="paragraph in area.access.paragraphs" :key="paragraph" class="section-text">{{ paragraph }}</p>
+      </section>
+
+      <section v-if="area.photos?.length || area.reviews?.length" class="editorial-panel">
+        <span class="section-kicker">Från våra jobb</span>
+        <h2 class="section-title">Våra jobb {{ inArea }}</h2>
+        <div v-if="area.photos?.length" class="area-photos">
+          <figure v-for="photo in area.photos" :key="photo.src" class="area-photos__item">
+            <img :src="photo.src" :alt="photo.alt" :width="photo.width" :height="photo.height" loading="lazy" decoding="async">
+            <figcaption v-if="photo.caption">{{ photo.caption }}</figcaption>
+          </figure>
+        </div>
+        <blockquote v-for="review in area.reviews ?? []" :key="review.author" class="area-review">
+          <p>&rdquo;{{ review.text }}&rdquo;</p>
+          <footer>{{ review.author }}, omdöme på {{ review.source }}</footer>
+        </blockquote>
       </section>
 
       <section class="section-grid section-grid--two">
@@ -184,6 +213,7 @@ import PriceTable from 'src/components/PriceTable.vue';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
 import { getGuideBySlug } from 'src/data/guides';
 import { areaLocative, heroImagesFor } from 'src/data/site-pages';
+import { formatRange, getPriceRow } from 'src/data/prices';
 
 export default defineComponent({
   name: 'AreaComponent',
@@ -215,6 +245,13 @@ export default defineComponent({
       return links;
     });
 
+    const priceExamples = computed(() =>
+      (area.value?.priceExamples ?? []).flatMap((example) => {
+        const row = getPriceRow(example.row);
+        return row ? [{ ...example, price: formatRange(row.min, row.max) }] : [];
+      }),
+    );
+
     const relatedGuides = computed(() =>
       (area.value?.guides ?? [])
         .map((slug) => getGuideBySlug(slug))
@@ -229,6 +266,7 @@ export default defineComponent({
       areaLocative,
       hero,
       relatedServices,
+      priceExamples,
       relatedGuides,
     };
   },
@@ -303,6 +341,52 @@ export default defineComponent({
   .area-districts {
     grid-template-columns: 1fr;
   }
+}
+
+.area-price__subtitle {
+  margin: 1.75rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.area-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.area-photos__item {
+  margin: 0;
+}
+
+.area-photos__item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.area-photos__item figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.area-review {
+  margin: 1.25rem 0 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--q-accent, #ff6101);
+}
+
+.area-review p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.area-review footer {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
 }
 
 .area-link-list {

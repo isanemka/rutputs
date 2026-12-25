@@ -31,6 +31,23 @@ export interface AreaDistrict {
   slug?: string;
 }
 
+/** A real photo from a job in the area, supplied by Rutputs. */
+export interface AreaPhoto {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+}
+
+/** A real, quoted customer review from the area, supplied by Rutputs. */
+export interface AreaReview {
+  author: string;
+  text: string;
+  /** Where it was published, e.g. "Google". */
+  source: string;
+}
+
 export interface AreaSeo {
   slug: string;
   name: string;
@@ -50,6 +67,16 @@ export interface AreaSeo {
   housing: string[];
   districts: AreaDistrict[];
   tips: string[];
+  /** How the cleaner gets to the windows: door codes, keys, height. */
+  access?: { heading: string; paragraphs: string[] };
+  /** Homes in the area matched to a row in prices.js; the amounts come from that row. */
+  priceExamples?: Array<{ home: string; row: 'apartmentSmall' | 'apartmentLarge' | 'house'; note: string }>;
+  /**
+   * Local photos and reviews. The section is hidden until one of them has
+   * content. Only add material Rutputs has supplied and the customer approved.
+   */
+  photos?: AreaPhoto[];
+  reviews?: AreaReview[];
   /** Row ids from prices.js, most relevant first. */
   priceRows: Array<'apartmentSmall' | 'apartmentLarge' | 'house'>;
   priceNote: string;
