@@ -64,13 +64,21 @@ The build has three steps:
 
 1. `quasar build -m ssr` builds the app in SSR mode (`dist/ssr`).
 2. `scripts/prerender.mjs` starts that SSR bundle locally and renders every route in the page registry (`src/data/site-pages.js`) to static HTML in `dist/static` (`/omrade/kista` → `omrade/kista/index.html`). It also writes `404.html`, `sitemap.xml` and `llms.txt`. Each page hydrates in the browser as a normal Quasar app.
-3. `scripts/verify-seo.mjs` checks the built HTML for every URL in `sitemap.xml` and prints a table. The build fails on duplicate titles or descriptions, a canonical that is not the page's own URL, a page without exactly one `<h1>`, or an internal link that would redirect or 404 (`http://`, no `www`, `index.html`, a trailing slash, or a path that was not prerendered). The `In` column shows how many other pages link to the page from their main content; area, service and guide pages with fewer than three get a warning.
+3. `scripts/verify-seo.mjs` checks the built HTML for every URL in `sitemap.xml` and prints a table. The build fails on duplicate titles or descriptions, a canonical that is not the page's own URL, a page without exactly one `<h1>`, invalid JSON-LD, a business node with another `@id`, or an internal link that would redirect or 404 (`http://`, no `www`, `index.html`, a trailing slash, or a path that was not prerendered). The `In` column shows how many other pages link to the page from their main content; area, service and guide pages with fewer than three get a warning.
 
 To check the output locally the way Vercel serves it (clean URLs, `404.html` with HTTP 404):
 
 ```bash
 npm run preview
 ```
+
+To check a running site over HTTP (status codes, redirects, canonicals, `noindex`, JSON-LD and internal links for every URL in its sitemap):
+
+```bash
+npm run check:site
+```
+
+It checks the live site by default. Pass another address to check a local preview or a preview deployment: `npm run check:site -- http://localhost:4173`.
 
 `npm run dev` still runs the app in SPA mode with hot reload; `npm run dev:ssr` runs it in SSR mode.
 
@@ -81,6 +89,11 @@ npm run preview
 - `updatedAt` on each page in `src/data/seo-content.js` (and `updatedAt`/`publishedAt` on guides) becomes `<lastmod>` in `sitemap.xml`. Bump it when a page's content changes meaningfully.
 - Vercel serves `dist/static` (`vercel.json` sets `buildCommand` and `outputDirectory`, which override the dashboard settings). There is no SPA fallback rewrite, so unknown URLs get `404.html` with HTTP 404.
 - Area pages can have a `parent` (Viksjö, Kallhäll and Veddesta → Järfälla). The parent appears in the breadcrumb and the page links up to it, so the parent is the hub page for the municipality.
+- `/omrade` lists every area, grouped in `src/data/area-groups.js`. A new area must be added to exactly one group, or the build fails. The home page, `/pris` and the footer show only `home.featuredAreas`.
+- `photos` and `reviews` on an area (`src/data/areas-content.js`) add a section with local material, hidden while they are empty. Only add photos and quotes that Rutputs has supplied and the customer has approved. The photos in `public/img` are all from one job, so never present them as taken in a certain area.
+- Landscape photos are served in several widths. After adding or replacing one, list it in `LANDSCAPE_PHOTOS` (`src/data/site-pages.js`) and run `npm run images`.
+- Icons are inline SVG. Import them from `@quasar/extras/material-icons`; icon names as strings (`icon="house"`) do not work, because the icon font is not loaded.
+- `/pris` has two dates: `updatedAt` for the page and `pricesUpdatedAt` for the prices. Bump the second only when the prices have been checked or changed.
 - The home page features a page for part of the year (`home.seasonal` in `src/data/seo-content.js`): the Christmas guide from mid-November, Vårputs from February and Höstputs from September. Each entry has a month-day window without a year, so the copy does not go out of date. The prerendered HTML uses the build date (`BUILD_DATE` in `quasar.config.js`); the browser re-checks today's date, so the highlight changes when the season does even without a new deploy.
 - Private customers see a price range per home type, never a price per window. Companies always get a quote, priced excluding VAT; agreement terms (no binding period, first visit at the one-off price, 30 days invoice) are on `/foretag` and in its FAQ.
 - Area titles come from `areaTitle()` in `src/data/site-pages.js` (price and fixed price first, at most 60 characters). An area can set `titleOverride`.
