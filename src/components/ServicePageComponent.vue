@@ -40,6 +40,7 @@
           :rows="service.priceRows"
           :caption="service.bodyTitle + ' – pris med och utan RUT-avdrag'"
         />
+        <FrequencyTable v-if="service.frequencyTable" />
         <p v-for="paragraph in service.priceDetails ?? []" :key="paragraph" class="section-text q-mt-md">{{ paragraph }}</p>
         <p class="section-text q-mt-md">
           <router-link to="/pris" class="text-accent text-weight-bold">Se hela prislistan och vad som påverkar priset</router-link>
@@ -151,6 +152,7 @@
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
 import { useRoute } from 'vue-router';
+import FrequencyTable from 'src/components/FrequencyTable.vue';
 import PriceTable from 'src/components/PriceTable.vue';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
 import { getGuideBySlug } from 'src/data/guides';
@@ -158,7 +160,7 @@ import { heroImagesFor } from 'src/data/site-pages';
 
 export default defineComponent({
   name: 'ServicePageComponent',
-  components: { PriceTable },
+  components: { FrequencyTable, PriceTable },
   setup() {
     const route = useRoute();
 

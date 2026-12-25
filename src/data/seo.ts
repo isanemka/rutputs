@@ -106,6 +106,8 @@ export interface ServiceSeo {
   priceRows?: Array<'apartmentSmall' | 'apartmentLarge' | 'house'>;
   /** First paragraph of the price section, which is hidden without it. */
   priceNote?: string;
+  /** Shows the yearly cost for one, two and four visits. */
+  frequencyTable?: boolean;
   /** Extra paragraphs after the price table. */
   priceDetails?: string[];
   sections?: Array<{

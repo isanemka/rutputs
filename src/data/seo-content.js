@@ -624,7 +624,7 @@ const siteSeoContent = {
     },
     {
       slug: 'abonnemang-fonsterputs',
-      updatedAt: '2026-12-16',
+      updatedAt: '2026-12-25',
       name: 'Abonnemang för fönsterputs',
       contactOnly: true,
       title: 'Fönsterputs abonnemang i Stockholm – ingen bindningstid',
@@ -634,46 +634,50 @@ const siteSeoContent = {
         'Abonnemang på fönsterputs i Stockholm för privatpersoner',
       bodyIntro:
         'Med ett abonnemang på fönsterputsning slipper du hålla reda på när det är dags igen. Du väljer hur många gånger om året du vill ha putsat, vi bokar in varje tillfälle och du får lägre pris per gång än vid enstaka bokningar – med RUT-avdrag varje gång och utan bindningstid.',
-      priceHeading: 'Vad kostar ett abonnemang på fönsterputs?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Priset per tillfälle utgår från samma prislista som vid enstaka bokningar, med rabatt för abonnemang. Hur stor rabatten blir beror på intervall och bostad, och du får priset i offerten. RUT-avdraget dras vid varje besök.',
+      priceHeading: 'Engångsputs eller abonnemang: vad kostar det per år?',
+      priceNote: 'Tabellen visar kostnaden per år efter RUT-avdrag, räknat på vår ordinarie prislista. Med abonnemang blir det lägre, eftersom du får rabatt på varje besök. Rabatten varierar med intervall och bostad, och du får ett fast pris per tillfälle i offerten.',
+      frequencyTable: true,
+      priceDetails: [
+        'Priserna gäller inklusive moms. RUT-avdraget dras på fakturan vid varje besök, och utan avdrag är priset det dubbla.',
+      ],
       sections: [
         {
-          heading: 'Så fungerar abonnemanget',
+          heading: 'Vilket abonnemang är mest prisvärt?',
           paragraphs: [
-            'Ring, mejla eller skriv i offertformuläret att du vill ha abonnemang. Vi tar fram ett förslag med intervall och pris per tillfälle utifrån din bostad.',
-            'När upplägget är klart bokar vi in varje putsning åt dig, så du slipper komma ihåg när det är dags. Vill du pausa, ändra intervall eller avsluta säger du bara till innan nästa besök – det finns ingen bindningstid.',
+            'För de flesta är två gånger om året mest prisvärt: en putsning på våren och en på hösten håller fönstren rena när det syns som mest, och du betalar bara för två besök.',
+            'Tre gånger passar hus nära vatten eller större vägar, där rutorna blir smutsiga snabbare. Fyra gånger ger rena fönster varje säsong, men kostar mest per år. Välj det om du har mycket glas eller en utsikt du vill ha fri året om.',
+            'Är du osäker kan du börja med två gånger och lägga till ett besök senare.',
           ],
         },
         {
-          heading: 'Vilket intervall passar dig?',
+          heading: 'Fönsterputs fyra gånger om året',
           paragraphs: [
-            'Två gånger om året – vår och höst – räcker för de flesta lägenheter och villor.',
-            'Tre gånger om året passar hus nära vatten eller större vägar, där fönstren blir smutsiga snabbare, och dig som vill ha rena fönster även på sommaren.',
-            'Fyra gånger om året ger rena fönster varje säsong och passar till exempel stora villor med mycket glas eller hem där utsikten är viktig.',
+            'Hos oss kan du teckna ett abonnemang där vi kommer fyra gånger om året, en gång per säsong. Ring, mejla eller skriv i offertformuläret att du vill ha fyra besök, så får du ett förslag med fast pris per tillfälle.',
+            'Vi bokar in varje besök åt dig. På vintern, när det är minusgrader, passar insidan och mellan glasen bäst, och utsidan tas en mildare dag.',
           ],
+          links: [{ label: 'Begär förslag på abonnemang', to: '/pris' }],
         },
         {
-          heading: 'Vad kostar abonnemanget per år?',
+          heading: 'Så fungerar abonnemang för en villa',
           paragraphs: [
-            'Med två putsningar om året, vår och höst, kostar en villa eller ett radhus 1 598–4 398 kr per år efter RUT-avdrag, och en lägenhet på 1–2 rok 998–1 598 kr. Det är räknat på prislistan före abonnemangsrabatten, så det du betalar blir lägre.',
-            'Exakt pris per tillfälle får du i förslaget, och det ändras inte om ett besök tar längre tid.',
+            'Du berättar hur många fönster villan har, om det finns spröjs och vilka sidor som ska putsas. Vi föreslår intervall och ger dig ett fast pris per tillfälle. Sedan bokar vi in besöken, och utsidan kan vi putsa även när du inte är hemma.',
+            'En normalstor villa kostar oftast 799–2 199 kr per tillfälle efter RUT-avdrag vid en enstaka bokning. Två gånger om året blir det 1 598–4 398 kr per år före abonnemangsrabatten.',
           ],
+          links: [{ label: 'Fönsterputs för villa', to: '/tjanst/villa-fonsterputs' }],
         },
         {
-          heading: 'Det här ska du fråga om innan du tecknar',
+          heading: 'Bindningstid, uppsägning och RUT-avdrag',
           paragraphs: [
-            'Bindningstid: kan du pausa, ändra intervall eller avsluta när du vill?',
-            'Fast pris: är priset per tillfälle fast, eller tar företaget betalt per timme?',
-            'RUT-avdrag: dras det direkt på fakturan, och sköter företaget ansökan till Skatteverket?',
-            'Vad som ingår: utsida, insida, mellan glasen, spröjs och inglasad balkong.',
+            'Abonnemanget har ingen bindningstid. Vill du pausa, ändra intervall eller avsluta säger du till innan nästa planerade besök.',
+            'Som privatperson får du RUT-avdrag vid varje besök. Du betalar halva priset på fakturan och vi sköter ansökan hos Skatteverket. Avdraget räknas mot samma tak som övriga RUT-tjänster, 75 000 kr per person och år.',
           ],
+          links: [{ label: 'Så fungerar rutavdraget för fönsterputs', to: '/guide/rut-avdrag-fonsterputs' }],
         },
         {
-          heading: 'Abonnemang för lägenhet, villa och radhus',
+          heading: 'Abonnemang för lägenhet, radhus och företag',
           paragraphs: [
-            'Abonnemanget fungerar i alla boendeformer och i alla områden vi täcker. Bor ni flera grannar i samma hus eller radhuslänga kan ni ha putsning samma dag och få rabatt allihop.',
-            'För företag finns motsvarande återkommande upplägg för kontor, butiker och skyltfönster.',
+            'Abonnemanget fungerar i alla boendeformer och i alla områden där vi arbetar. Bor ni flera grannar i samma hus eller radhuslänga kan ni ha putsning samma dag och få rabatt allihop.',
+            'Företag kan ha motsvarande upplägg för kontor, butiker och skyltfönster, med pris exklusive moms och utan RUT-avdrag.',
           ],
         },
       ],
@@ -689,22 +693,10 @@ const siteSeoContent = {
       ],
       faq: [
         {
-          question: 'Kan jag avbryta abonnemanget när jag vill?',
-          answer:
-            'Ja, det är inte bindande. Du kan pausa eller avsluta abonnemanget när du vill – säg bara till innan nästa planerade besök.',
-        },
-        {
           question: 'Hur stor är rabatten på abonnemang?',
           answer:
             'Rabatten varierar beroende på intervall och bostad. Det enklaste är att fylla i offertformuläret och skriva i meddelandet att du vill ha abonnemangsförslag, så återkommer vi med pris.',
           linkLabel: 'Få abonnemangsförslag',
-          linkTo: '/pris',
-        },
-        {
-          question: 'Vad kostar abonnemang på fönsterputs per år?',
-          answer:
-            'Med två putsningar om året kostar en villa 1 598–4 398 kr per år efter RUT-avdrag och en lägenhet på 1–2 rok 998–1 598 kr, före abonnemangsrabatten. Exakt pris får du i förslaget.',
-          linkLabel: 'Se prislistan',
           linkTo: '/pris',
         },
         {
@@ -720,14 +712,13 @@ const siteSeoContent = {
             'Abonnemang erbjuds i alla områden vi täcker – från Järfälla och Sollentuna till Östermalm och Nacka.',
         },
         {
-          question: 'Hur många gånger om året kan jag välja?',
-          answer: 'Du väljer två, tre eller fyra gånger om året. Vår och höst räcker för de flesta, och fler gånger passar om fönstren blir smutsiga snabbt.',
+          question: 'Vad ska jag fråga om innan jag tecknar ett abonnemang?',
+          answer:
+            'Fråga om bindningstid, om priset per tillfälle är fast, om RUT-avdraget dras direkt på fakturan och vad som ingår: utsida, insida, mellan glasen, spröjs och inglasad balkong.',
         },
         {
-          question: 'Får jag RUT-avdrag vid varje besök?',
-          answer: 'Ja, RUT-avdraget dras på fakturan för varje putsning, så du betalar halva priset varje gång.',
-          linkLabel: 'Så fungerar RUT-avdraget',
-          linkTo: '/guide/rut-avdrag-fonsterputs',
+          question: 'Hur många gånger om året kan jag välja?',
+          answer: 'Du väljer två, tre eller fyra gånger om året. Vår och höst räcker för de flesta, och fler gånger passar om fönstren blir smutsiga snabbt.',
         },
       ],
     },
