@@ -458,48 +458,83 @@ const siteSeoContent = {
     },
     {
       slug: 'varputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Vårputs',
-      title: 'Vårputs av fönster i Stockholm – boka med RUT | Rutputs',
+      title: 'Vårputs av fönster – när ska du putsa och boka? | Rutputs',
       description:
-        'Boka vårputsning av fönstren i Stockholm. RUT-avdrag från 499 kr. Få bort pollen, saltskador och vintersmuts inför sommaren. Smidig bokning online.',
-      bodyTitle: 'Vårputs av fönster i Stockholm',
+        'När ska man putsa fönstren på våren? Så påverkar vägsmuts, salt och pollen rutorna, och så bokar du vårputs i Stockholm före högsäsongen i maj.',
+      bodyTitle: 'Vårputs av fönster',
       bodyIntro:
-        'Vintern lämnar tydliga spår på fönstren: saltdamm, regnränder och pollen som lagrats sedan första marsdagarna. En vårputs är det snabbaste sättet att få hem och kontor att kännas ljusare när solen börjar visa sig på riktigt. Boka in din vårputsning nu så hinner du få en bra tid innan högsäsongen i maj.',
-      priceHeading: 'Vad kostar vårputs av fönster?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Vårputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
+        'När ljuset kommer tillbaka syns vinterns vägsmuts, salt och regnränder på rutorna, och några veckor senare kommer pollenet. Här får du veta när på våren det är bäst att putsa, vad som smutsar ner fönstren och när du behöver boka för att få en bra tid.',
+      priceHeading: 'Kostar vårputs mer än vanlig fönsterputs?',
+      priceNote: 'Nej, priset är detsamma året om. Du får ett fast pris efter RUT-avdrag utifrån dina fönster och vad som ska putsas. Bokar du med en granne samma dag får ni båda rabatt.',
+      sections: [
+        {
+          heading: 'När på våren ska man putsa fönstren?',
+          paragraphs: [
+            'Så snart dagarna har stadiga plusgrader går det att putsa utsidan. I Stockholm brukar det vara under mars eller april. Kallare än så fryser vattnet på glaset, men insidan går att putsa oavsett väder.',
+            'Putsar du två gånger om året är tidig vår ett bra val: du får bort vintersmutsen när den syns som mest och tar resten på hösten. Putsar du bara en gång kan det vara värt att vänta till slutet av maj eller början av juni, när det mesta av pollenet har lagt sig.',
+          ],
+        },
+        {
+          heading: 'Vägsmuts och salt efter vintern',
+          paragraphs: [
+            'Under vintern virvlar trafiken upp sand, salt och smutsigt vatten som torkar till en grå hinna på glaset. Värst brukar det vara på fönster i gatuplan, mot större vägar och på sidan där det blåser mest.',
+            'Torka inte bort hinnan med en torr trasa. Det sitter ofta fina sandkorn i den, och de kan repa rutan. Vi blöter upp smutsen först och drar sedan av den med skrapa.',
+          ],
+        },
+        {
+          heading: 'Björk- och tallpollen på rutorna',
+          paragraphs: [
+            'Björken blommar oftast från slutet av april och en bit in i maj, och tallen tar vid efter det. Pollenet lägger sig som ett gult lager på rutor, fönsterbleck och uterum. Regn sköljer bort en del, men lämnar gula ränder när det torkar.',
+            'Bor du nära skog eller har stora björkar på tomten kan du boka efter pollentoppen, eller putsa allt tidigt och bara utsidan en gång till i juni.',
+          ],
+        },
+        {
+          heading: 'Så hinner du boka i tid',
+          paragraphs: [
+            'Mitten av april till slutet av maj är den mest eftertraktade perioden. Skicka förfrågan två till tre veckor i förväg, och tidigare än så om du behöver en viss dag, till exempel inför student eller en bostadsvisning.',
+            'Skriv i meddelandet vilka veckor som passar. Innan vi kommer räcker det att fönsterbrädorna är tomma och att krukor och utemöbler inte står i vägen för fönstren.',
+          ],
+          links: [
+            { label: 'Fönsterputs i Stockholm året om', to: '/' },
+            { label: 'Hur ofta ska man putsa fönster?', to: '/guide/hur-ofta-ska-man-putsa-fonster' },
+          ],
+        },
+      ],
       guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
-        'Få bort pollen, saltskador och vintersmuts på en gång.',
-        'Fönstren släpper in upp till 30 % mer ljus efter en grundlig vårputs.',
-        'Boka nu och säkra en tid innan högsäsong (mitten av maj).',
-        'RUT-avdrag direkt på priset – från 499 kr.',
-        'Granne-rabatt om ni bokar samma dag i samma område.',
+        'Vinterns vägsmuts, salt och regnränder försvinner på en gång.',
+        'Rena fönster när dagarna blir längre och solen lyser rakt in.',
+        'Du väljer själv: bara utsidan, eller även insidan och mellan glasen.',
+        'RUT-avdraget dras direkt på fakturan.',
+        'Rabatt för er båda om du och en granne bokar samma dag i samma område.',
       ],
       faq: [
         {
-          question: 'När är bäst att boka vårputs?',
+          question: 'När är det bäst att boka vårputs?',
           answer:
-            'Mellan mitten av april och slutet av maj är populärast. Boka helst 2–3 veckor i förväg för att få en tid som passar, särskilt under maj.',
-        },
-        {
-          question: 'Vad skiljer en vårputs från vanlig fönsterputs?',
-          answer:
-            'Innehållsmässigt är det samma noggranna fönsterputsning, men vi är extra uppmärksamma på vintersmuts, saltavlagringar och pollenlager som sätter sig under den kallare halvan av året.',
-        },
-        {
-          question: 'Hinner jag boka till maj?',
-          answer:
-            'Det beror på när du läser detta. Skicka in din förfrågan så återkommer vi inom kort med offert och tillgängliga tider.',
+            'Boka två till tre veckor i förväg, och gärna redan i mars om du vill ha en tid i maj. Mitten av april till slutet av maj är populärast.',
           linkLabel: 'Begär offert',
           linkTo: '/pris',
         },
         {
-          question: 'Får jag RUT-avdrag även på vårputs?',
+          question: 'Ska jag putsa före eller efter pollensäsongen?',
           answer:
-            'Ja, RUT-avdraget gäller fönsterputsning året om för privatpersoner som uppfyller Skatteverkets villkor.',
+            'Putsar du både vår och höst kan du putsa tidigt och få bort vintersmutsen. Putsar du bara en gång om året håller resultatet längre om du väntar till slutet av maj eller början av juni.',
+        },
+        {
+          question: 'Vad skiljer en vårputs från vanlig fönsterputs?',
+          answer:
+            'Det är samma jobb och samma pris. Skillnaden är smutsen: på våren sitter det ofta sand och salt på rutorna som behöver blötas upp innan glaset skrapas.',
+        },
+        {
+          question: 'Kan jag boka både vårputs och höstputs på en gång?',
+          answer:
+            'Ja, med ett abonnemang bokar vi in båda tillfällena åt dig till lägre pris per gång, utan bindningstid.',
+          linkLabel: 'Abonnemang på fönsterputs',
+          linkTo: '/tjanst/abonnemang-fonsterputs',
         },
       ],
     },
