@@ -365,24 +365,57 @@ const siteSeoContent = {
     },
     {
       slug: 'lagenhet-fonsterputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Lägenhets-fönsterputs',
-      title: 'Fönsterputs lägenhet Stockholm – från 499 kr | Rutputs',
+      title: 'Fönsterputs lägenhet Stockholm – pris från 499 kr | Rutputs',
       description:
-        'Fönsterputs för lägenhet i Stockholm. Från 499 kr med RUT-avdrag. Smidig bokning, snabbt klart, vi tar med allt material.',
+        'Fönsterputs för lägenhet i Stockholm: 1–2 rok 499–799 kr, 3–4 rok 699–1 199 kr efter RUT. Insida, utsida och inglasad balkong. Begär en gratis offert.',
       bodyTitle: 'Fönsterputs för lägenhet i Stockholm',
       bodyIntro:
         'För lägenheter går putsningen ofta snabbt och smidigt, men det är ändå viktigt att den görs noggrant – särskilt i innerstaden där sot och avgaser sätter sig på rutorna. Vi putsar lägenhetsfönster i stora delar av Stockholm – från Kungsholmen, Norrmalm och Östermalm till Solna, Bromma och övriga områden vi täcker – med RUT-avdrag och kan ofta erbjuda tid samma vecka.',
       priceHeading: 'Vad kostar fönsterputs för en lägenhet?',
       priceRows: ['apartmentSmall', 'apartmentLarge'],
-      priceNote: 'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Inglasad balkong, spröjs och putsning mellan glasen tas med i offerten.',
+      priceNote: 'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Du får ett fast pris i offerten innan vi kommer.',
+      priceDetails: [
+        'Antalet fönster betyder mer än antalet kvadratmeter. En tvåa i ett äldre hus med höga, kopplade fönster kan ta längre tid än en trea i ett nyare hus. Inglasad balkong, spröjs och putsning mellan glasen tas med i offerten, så ange det i förfrågan.',
+      ],
       sections: [
         {
           heading: 'Fönster vi putsar i lägenheter',
           paragraphs: [
             'Vi putsar vanliga fönster, balkongdörrar, franska balkonger och fönster från golv till tak, och inglasade balkonger på både in- och utsida så långt partierna går att öppna.',
-            'I äldre hus med kopplade fönster putsar vi gärna mellan glasen. Fönster högt upp som inte går att vända inåt putsar vi från balkongen eller med teleskopskaft där det går säkert.',
+            'Fönster högt upp som inte går att vända inåt putsar vi från balkongen eller med teleskopskaft där det går säkert. Fasta fönster som inte går att nå säkert kan vi inte putsa på utsidan. Beskriv dem i förfrågan, så säger vi direkt vad som går att göra.',
           ],
+        },
+        {
+          heading: 'Insida, utsida och mellan glasen',
+          paragraphs: [
+            'I formuläret väljer du om vi ska putsa bara utsidan, både utsida och insida eller även mellan glasen. I en lägenhet putsar vi oftast båda sidorna inifrån, genom att öppna eller vända fönstret.',
+            'Kopplade fönster har två bågar som går att sära på, och där samlas damm som inte syns förrän solen ligger på. Är du osäker på vilken typ du har: finns det en skruv eller hasp mellan bågarna är de kopplade. Nyare isolerglas är förseglade och putsas bara på in- och utsidan.',
+          ],
+        },
+        {
+          heading: 'Inglasad balkong',
+          paragraphs: [
+            'Vi putsar balkongglasen på båda sidor så långt partierna går att öppna, och fönstren och balkongdörren innanför. Glas som är låsta i sitt läge kommer vi inte åt på utsidan.',
+            'Plocka undan möbler och krukor närmast glaset innan vi kommer, så att luckorna går att skjuta eller vika hela vägen.',
+          ],
+          links: [{ label: 'Så tvättar man inglasade balkonger', to: '/guide/hur-tvattar-man-inglasade-balkonger' }],
+        },
+        {
+          heading: 'Portkod, nyckel och hur vi kommer in',
+          paragraphs: [
+            'Fönstren i en lägenhet putsas inifrån, så vi behöver komma in. Skriv portkod och våning i förfrågan. Du behöver inte vara hemma: det går bra att lämna nyckel, och hur vi gör bestämmer vi när vi bokar tiden.',
+            'Det går fortare om fönsterbrädorna är tomma och om det går att ställa sig intill varje fönster. Känner du till något fönster som kärvar, säg till, så att vi öppnar det försiktigt eller låter bli.',
+          ],
+        },
+        {
+          heading: 'Bor du i bostadsrättsförening?',
+          paragraphs: [
+            'Du kan använda RUT-avdrag för fönstren i din egen lägenhet, både i bostadsrätt och hyresrätt. Föreningen kan däremot inte använda RUT för trapphus och andra gemensamma utrymmen, och får i stället en offert utan avdrag.',
+            'Bokar ni flera i samma hus samma dag får alla rabatt. Sätt gärna upp en lapp i trapphuset och skriv sedan i förfrågan vilka lägenheter det gäller, så planerar vi ett gemensamt besök.',
+          ],
+          links: [{ label: 'Fönsterputs för föreningar och företag', to: '/foretag' }],
         },
       ],
       guides: ['fonsterputs-infor-jul-och-vinter', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'],
@@ -390,8 +423,8 @@ const siteSeoContent = {
       benefits: [
         'Från 499 kr efter RUT-avdrag.',
         'Inomhus, utomhus och mellan glaspartier – välj själv.',
-        'Funkar även på höga våningar – vi har säkerhetsutrustning för fönster som inte går att vända.',
-        'Smidig nyckelhantering om du är på jobbet.',
+        'Även högre våningar – fönster som inte går att vända putsar vi från balkongen eller med teleskopskaft där det går säkert.',
+        'Du behöver inte vara hemma – det går bra att lämna nyckel och portkod.',
         'Rabatt om du och en granne i samma hus bokar samma dag.',
       ],
       faq: [
@@ -410,6 +443,11 @@ const siteSeoContent = {
           question: 'Kan jag boka även om jag bor på 5:e våningen?',
           answer:
             'Ja. För fönster som inte går att vända inåt använder vi särskild teleskoputrustning eller arbetar från balkongen där det går säkert.',
+        },
+        {
+          question: 'Måste jag vara hemma när ni putsar?',
+          answer:
+            'Nej. Lämna nyckel och portkod, så putsar vi både insida och utsida medan du är borta. Hur vi får och lämnar tillbaka nyckeln bestämmer vi när vi bokar tiden.',
         },
         {
           question: 'Får jag rabatt om grannen också bokar?',
