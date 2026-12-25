@@ -115,7 +115,7 @@ export function activeSeason(seasons: SeasonalHighlight[] | undefined, isoDate: 
 interface SiteSeoContent {
   home: SeoPage & { seasonal?: SeasonalHighlight[]; featuredAreas?: string[] };
   company: SeoPage;
-  price: SeoPage;
+  price: SeoPage & { pricesUpdatedAt: string };
   privacy: SeoPage;
   areas: AreaSeo[];
   services: ServiceSeo[];

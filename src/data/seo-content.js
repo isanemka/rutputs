@@ -1,8 +1,5 @@
 import areas from './areas-content.js';
 
-const perWindowAnswer =
-  'Vi har inget styckpris per fönster eller ruta, eftersom ett spröjsat fönster med innerbåge tar flera gånger längre tid än ett vanligt tvåglasfönster. Prislistan visar ett prisspann per bostadstyp: lägenhet 499–1 199 kr och villa eller radhus 799–2 199 kr efter RUT-avdrag. I offerten räknar vi på dina fönster och du får ett fast totalpris.';
-
 const companyPriceAnswer =
   'Företag får alltid en offert med fast pris, och priser till företag anges exklusive moms. RUT-avdrag gäller inte för företag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat.';
 
@@ -206,8 +203,11 @@ const siteSeoContent = {
     ],
   },
   price: {
-    // Shown on the page as "Senast uppdaterad" and used as dateModified.
-    updatedAt: '2026-12-16',
+    // Last change of the page's content: dateModified and <lastmod>.
+    updatedAt: '2026-12-25',
+    // Last change of the prices themselves. Shown as "Priserna senast
+    // uppdaterade" and as the year in the price list heading.
+    pricesUpdatedAt: '2026-12-16',
     title: 'Fönsterputs pris Stockholm – från 499 kr med RUT | Rutputs',
     description:
       'Vad kostar fönsterputs i Stockholm? Lägenhet 499–1 199 kr, villa 799–2 199 kr efter RUT. Fast pris, inget timpris – se prislistan och begär offert.',
@@ -220,40 +220,6 @@ const siteSeoContent = {
       'Fyll i dina uppgifter och skicka in din förfrågan.',
     ],
     faq: [
-      {
-        question: 'Vad kostar fönsterputs i Stockholm?',
-        answer:
-          'Fönsterputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rok kostar oftast 499–799 kr, en lägenhet på 3–4 rok 699–1 199 kr och en normalstor villa 799–2 199 kr. Det exakta priset beror på antal fönster, vilka sidor som ska putsas och om fönstren har spröjs.',
-      },
-      {
-        question: 'Vad kostar fönsterputs för en lägenhet?',
-        answer:
-          'En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Inglasad balkong och spröjsade fönster läggs till i offerten.',
-        linkLabel: 'Fönsterputs för lägenhet',
-        linkTo: '/tjanst/lagenhet-fonsterputs',
-      },
-      {
-        question: 'Vad kostar fönsterputs för en villa?',
-        answer:
-          'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Radhus med färre fönster hamnar lägre, stora villor med många spröjsade fönster högre.',
-        linkLabel: 'Fönsterputs för villa',
-        linkTo: '/tjanst/villa-fonsterputs',
-      },
-      {
-        question: 'Hur mycket kostar fönsterputs per timme?',
-        answer:
-          'Vi tar inte betalt per timme. Du får ett fast pris per uppdrag i offerten, räknat på antal fönster och vad som ska putsas, och det ändras inte om jobbet tar längre tid.',
-      },
-      {
-        question: 'Vad kostar fönsterputs per fönster eller per ruta?',
-        answer: perWindowAnswer,
-      },
-      {
-        question: 'Vad kostar fönsterputs för företag?',
-        answer: companyPriceAnswer,
-        linkLabel: 'Fönsterputs för företag',
-        linkTo: '/foretag',
-      },
       {
         question: 'Hur får jag billig fönsterputs utan att det blir dyrt i slutändan?',
         answer:
