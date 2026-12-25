@@ -174,6 +174,10 @@ a
 .section-text + .section-text
   margin-top: 1rem
 
+// margin: 0 above would otherwise win over Quasar's utility class
+.section-text.q-mt-md
+  margin-top: 1rem
+
 .feature-list
   display: grid
   gap: 0.9rem
@@ -460,4 +464,39 @@ a
   .section-title
     font-size: 1.32rem
 
+// Overview pages (/omrade, /tjanst)
+.overview-hero.hero-shell
+  min-height: auto
 
+.overview-hero .hero-title
+  max-width: 18ch
+
+.page-shell > .page-stack > .breadcrumbs
+  display: flex
+  flex-wrap: wrap
+  gap: 0.5rem
+  align-items: center
+  font-size: 0.85rem
+  opacity: 0.8
+  padding: 0.5rem 0
+
+.breadcrumbs a
+  color: $accent
+
+.overview-links
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr))
+  gap: 0.35rem 1.25rem
+  margin: 1rem 0 0
+  padding: 0
+  list-style: none
+
+.overview-links a
+  display: inline-block
+  padding: 0.5rem 0
+
+.overview-cards
+  display: grid
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr))
+  gap: 1rem
+  margin-top: 1rem

@@ -222,9 +222,11 @@ export function articleSchema(guide, path, image) {
     image: [image],
     datePublished: guide.publishedAt,
     dateModified: guide.updatedAt || guide.publishedAt,
-    author: { '@type': 'Organization', name: guide.author, url: absoluteUrl('/') },
+    // Same @id as the business node, so guides point to the same entity.
+    author: { '@type': 'Organization', '@id': business.id, name: guide.author, url: absoluteUrl('/') },
     publisher: {
       '@type': 'Organization',
+      '@id': business.id,
       name: business.name,
       url: absoluteUrl('/'),
       logo: { '@type': 'ImageObject', url: business.logo },
@@ -235,15 +237,19 @@ export function articleSchema(guide, path, image) {
   };
 }
 
-export function guideListSchema(guides) {
+/** @param {Array<{ name: string, path: string }>} items */
+export function itemListSchema(items) {
   return {
     '@context': CONTEXT,
     '@type': 'ItemList',
-    itemListElement: guides.map((guide, index) => ({
+    itemListElement: items.map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
-      url: absoluteUrl(`/guide/${guide.slug}`),
-      name: guide.h1,
+      url: absoluteUrl(item.path),
+      name: item.name,
     })),
   };
 }
+
+export const guideListSchema = (guides) =>
+  itemListSchema(guides.map((guide) => ({ name: guide.h1, path: `/guide/${guide.slug}` })));

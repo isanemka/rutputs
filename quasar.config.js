@@ -35,6 +35,9 @@ export default configure(function (/* ctx */) {
     css: ['app.sass'],
 
     // https://github.com/quasarframework/quasar/tree/dev/extras
+    // No icon font: icons are inline SVG (framework.iconSet below, and imports
+    // from @quasar/extras/material-icons in the components). The font files
+    // were about 290 kB on every page for a handful of icons.
     extras: [
       // 'ionicons-v4',
       // 'mdi-v5',
@@ -43,8 +46,6 @@ export default configure(function (/* ctx */) {
       // 'themify',
       // 'line-awesome',
       // 'roboto-font-latin-ext', // this or either 'roboto-font', NEVER both!
-
-      'material-icons', // optional, you are not bound to it
     ],
 
     // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#build
@@ -99,7 +100,7 @@ export default configure(function (/* ctx */) {
     framework: {
       config: {},
 
-      // iconSet: 'material-icons', // Quasar icon set
+      iconSet: 'svg-material-icons', // Quasar icon set
       // Swedish language pack: also sets <html lang="sv"> in the server-rendered pages
       lang: 'sv',
 

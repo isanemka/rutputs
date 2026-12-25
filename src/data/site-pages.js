@@ -8,6 +8,7 @@
 
 import siteSeoContent from './seo-content.js';
 import guides from './guides-content.js';
+import areaGroups from './area-groups.js';
 import { MIN_PRICE } from './prices.js';
 import {
   absoluteUrl,
@@ -18,6 +19,7 @@ import {
   faqSchema,
   fullBusinessSchema,
   guideListSchema,
+  itemListSchema,
   priceListSchema,
   serviceSchema,
   SITE_URL,
@@ -27,19 +29,24 @@ import {
 
 export { SITE_URL, absoluteUrl };
 
-const { home, company, price, privacy, areas, services } = siteSeoContent;
+const { home, company, price, areaHub, serviceHub, guideHub, privacy, areas, services } = siteSeoContent;
 
 export const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
 const BRAND_SUFFIX = ' | Rutputs';
 const START = { name: 'Start', path: '/' };
+const AREAS = { name: 'Områden', path: '/omrade' };
+const SERVICES = { name: 'Tjänster', path: '/tjanst' };
 
-const LANDSCAPE_IMAGES = [
-  '/img/25050.webp',
-  '/img/25051.webp',
-  '/img/25052.webp',
-  '/img/25053.webp',
-  '/img/25054.webp',
-  '/img/25055.webp',
+// Landscape photos in public/img. widths lists the resized files made by
+// scripts/generate-hero-images.mjs (25050-800.webp); the original is only the
+// source, except for 25053, which is too small to resize.
+export const LANDSCAPE_PHOTOS = [
+  { name: '25050', widths: [800, 1200, 1600], alt: 'Fönsterputsare tvättar ett fönster med tvättpäls och skrapa' },
+  { name: '25051', widths: [800, 1200, 1600], alt: 'Fönsterputsare drar av vattnet från ett fönster som öppnas inåt' },
+  { name: '25052', widths: [800, 1200, 1600], alt: 'Fönsterputsare putsar insidan av ett fönster' },
+  { name: '25053', widths: [], alt: 'Fönsterputsare drar av vattnet från ett fönster med skrapa' },
+  { name: '25054', widths: [800, 1200, 1600], alt: 'Fönsterputsare med skrapa och tvättpäls vid ett öppet fönster' },
+  { name: '25055', widths: [800, 1200, 1600], alt: 'Fönsterputsare drar skrapan över en våt ruta' },
 ];
 const PORTRAIT_IMAGES = ['/img/15050.webp', '/img/15051.webp', '/img/15052.webp', '/img/15053.webp'];
 
@@ -90,15 +97,37 @@ function hashString(value) {
   return hash;
 }
 
-export function heroImagesFor(path) {
-  if (path === '/') {
-    return { portrait: PORTRAIT_IMAGES[0], landscape: LANDSCAPE_IMAGES[0] };
+function landscapeSources({ name, widths }) {
+  if (!widths.length) {
+    return { src: `/img/${name}.webp`, srcset: undefined };
   }
-  const hash = hashString(path);
+  return {
+    src: `/img/${name}-1200.webp`,
+    srcset: widths.map((width) => `/img/${name}-${width}.webp ${width}w`).join(', '),
+  };
+}
+
+/** Rendered width of the hero: full width up to the 1180px page column. */
+export const HERO_SIZES = '(min-width: 1204px) 1180px, 100vw';
+
+export function heroImagesFor(path) {
+  const hash = path === '/' ? 0 : hashString(path);
+  const { src, srcset } = landscapeSources(LANDSCAPE_PHOTOS[hash % LANDSCAPE_PHOTOS.length]);
   return {
     portrait: PORTRAIT_IMAGES[hash % PORTRAIT_IMAGES.length],
-    landscape: LANDSCAPE_IMAGES[hash % LANDSCAPE_IMAGES.length],
+    landscape: src,
+    landscapeSrcset: srcset ?? src,
+    sizes: HERO_SIZES,
   };
+}
+
+/** A photo for the page's content: sharp enough, and not the page's own hero. */
+export function workPhotoFor(path) {
+  const hash = path === '/' ? 0 : hashString(path);
+  const hero = LANDSCAPE_PHOTOS[hash % LANDSCAPE_PHOTOS.length];
+  const candidates = LANDSCAPE_PHOTOS.filter((photo) => photo.widths.length && photo !== hero);
+  const photo = candidates[hash % candidates.length];
+  return { ...landscapeSources(photo), alt: photo.alt };
 }
 
 /**
@@ -176,6 +205,52 @@ function buildPages() {
   });
 
   const areasBySlug = new Map(areas.map((area) => [area.slug, area]));
+
+  // The overview must list every area page exactly once.
+  const groupedSlugs = areaGroups.flatMap((group) => group.slugs);
+  const ungrouped = areas.filter((area) => !groupedSlugs.includes(area.slug)).map((area) => area.slug);
+  const invalid = groupedSlugs.filter((slug, index) => !areasBySlug.has(slug) || groupedSlugs.indexOf(slug) !== index);
+  if (ungrouped.length || invalid.length) {
+    throw new Error(
+      `area-groups.js: missing [${ungrouped.join(', ')}], unknown or duplicate [${invalid.join(', ')}]`,
+    );
+  }
+
+  pages.push({
+    path: AREAS.path,
+    type: 'areaHub',
+    title: areaHub.title,
+    description: areaHub.description,
+    lastmod: areaHub.updatedAt,
+    changefreq: 'monthly',
+    priority: '0.7',
+    breadcrumbs: [START, AREAS],
+    schemas: () => [
+      itemListSchema(
+        groupedSlugs.map((slug) => ({
+          name: `Fönsterputs ${areaLocative(areasBySlug.get(slug))}`,
+          path: `/omrade/${slug}`,
+        })),
+      ),
+    ],
+  });
+
+  pages.push({
+    path: SERVICES.path,
+    type: 'serviceHub',
+    title: serviceHub.title,
+    description: serviceHub.description,
+    lastmod: serviceHub.updatedAt,
+    changefreq: 'monthly',
+    priority: '0.7',
+    breadcrumbs: [START, SERVICES],
+    schemas: () => [
+      itemListSchema(
+        serviceHub.groups.flatMap((group) => group.items).map((item) => ({ name: item.label, path: item.to })),
+      ),
+    ],
+  });
+
   for (const area of areas) {
     const path = `/omrade/${area.slug}`;
     // Sub-areas (Viksjö) sit under their parent (Järfälla) in the breadcrumb,
@@ -194,6 +269,7 @@ function buildPages() {
       priority: '0.8',
       breadcrumbs: [
         START,
+        AREAS,
         ...(parent ? [{ name: parent.name, path: `/omrade/${parent.slug}` }] : []),
         { name: area.name, path },
       ],
@@ -211,7 +287,7 @@ function buildPages() {
       lastmod: service.updatedAt,
       changefreq: 'monthly',
       priority: '0.8',
-      breadcrumbs: [START, { name: service.name, path }],
+      breadcrumbs: [START, SERVICES, { name: service.name, path }],
       schemas: () => [
         businessSchema(),
         serviceSchema({ name: service.bodyTitle, description: service.description, path }),
@@ -223,10 +299,9 @@ function buildPages() {
   pages.push({
     path: '/guide',
     type: 'guideHub',
-    title: 'Fönsterputs-guider: pris, rutavdrag och skötsel | Rutputs',
-    description:
-      'Guider om fönsterputs i Stockholm: vad det kostar, hur rutavdraget fungerar, hur ofta du ska putsa och hur du tar hand om inglasade balkonger.',
-    lastmod: latestDate(sortedGuides.map((g) => g.updatedAt || g.publishedAt)),
+    title: guideHub.title,
+    description: guideHub.description,
+    lastmod: latestDate([guideHub.updatedAt, ...sortedGuides.map((g) => g.updatedAt || g.publishedAt)]),
     changefreq: 'weekly',
     priority: '0.7',
     breadcrumbs: [START, { name: 'Guider', path: '/guide' }],

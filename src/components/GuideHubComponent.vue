@@ -10,10 +10,10 @@
       <section class="hero-shell">
         <div class="hero-shell__content">
           <span class="hero-kicker">Guider &amp; tips</span>
-          <h1 class="hero-title">Guider om fönsterputs i Stockholm</h1>
+          <h1 class="hero-title">Guider om fönsterputs och fönsterskötsel</h1>
           <p class="hero-lead">
-            Här svarar vi på det kunder oftast frågar innan de bokar: vad fönsterputs kostar, hur rutavdraget dras på
-            fakturan, hur ofta fönstren behöver putsas och hur du sköter inglasade balkonger och fönster mellan putsningarna.
+            Här har vi samlat våra guider: hur ofta fönstren behöver putsas, hur rutavdraget fungerar och hur du sköter
+            inglasade balkonger och fönster mellan putsningarna.
           </p>
         </div>
       </section>
@@ -39,20 +39,20 @@
           <h2 class="section-title">Råd från fönsterputsare i Stockholm</h2>
           <p class="section-text">
             Guiderna bygger på de frågor vi oftast får när vi putsar fönster i lägenheter, radhus och villor runt
-            Stockholm: hur ofta fönstren behöver putsas, vad RUT-avdraget innebär för priset och hur man tar hand om
+            Stockholm: när på året det är bäst att putsa, hur RUT-avdraget går till och hur man tar hand om
             inglasade balkonger, spröjsade fönster och stora glaspartier.
           </p>
           <p class="section-text">
-            Vill du hellre slippa göra jobbet själv kan du alltid begära en offert. Du får ett fast pris efter
-            RUT-avdrag, utan timdebitering. Saknar du svar på en fråga om dina fönster? Ring eller mejla oss, så
-            hjälper vi dig.
+            Letar du efter vad det kostar? Se
+            <router-link to="/pris" class="text-accent text-weight-bold">prislistan för fönsterputs i Stockholm</router-link>,
+            där du också begär offert. Saknar du svar på en fråga om dina fönster? Ring eller mejla oss, så hjälper vi dig.
           </p>
         </div>
         <div class="editorial-panel">
           <span class="section-kicker">Mer om fönsterputs</span>
-          <h2 class="section-title">Pris och tjänster</h2>
+          <h2 class="section-title">Prislista och tjänster</h2>
           <ul class="guide-hub-links">
-            <li><router-link to="/pris" class="text-accent text-weight-bold">Vad kostar fönsterputs i Stockholm?</router-link></li>
+            <li><router-link to="/pris" class="text-accent text-weight-bold">Priser för fönsterputs i lägenhet och villa</router-link></li>
             <li><router-link to="/tjanst/villa-fonsterputs" class="text-accent text-weight-bold">Fönsterputs för villa och hus</router-link></li>
             <li><router-link to="/tjanst/lagenhet-fonsterputs" class="text-accent text-weight-bold">Fönsterputs för lägenhet</router-link></li>
             <li><router-link to="/tjanst/abonnemang-fonsterputs" class="text-accent text-weight-bold">Abonnemang på fönsterputs</router-link></li>
@@ -64,7 +64,7 @@
       <section class="cta-band">
         <div class="cta-band__text">
           <h2 class="cta-band__title">Vill du ha en offert?</h2>
-          <p class="cta-band__lead">Fyll i offertformuläret så återkommer vi med ett pris efter RUT-avdrag.</p>
+          <p class="cta-band__lead">Berätta om dina fönster i formuläret, så återkommer vi med en offert.</p>
         </div>
         <q-btn unelevated color="accent" text-color="black" label="Begär offert" to="/pris" />
       </section>

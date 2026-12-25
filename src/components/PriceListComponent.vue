@@ -7,47 +7,112 @@
           Vad kostar fönsterputs i Stockholm?
         </h1>
         <p class="section-text text-center q-mx-auto price-intro-panel__text">
-          Fönsterputs hos Rutputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rum och kök kostar
-          oftast 499–799 kr, en trea eller fyra 699–1 199 kr och en normalstor villa 799–2 199 kr.
-          Utan RUT-avdrag är priset det dubbla: 998–1 598 kr för en etta eller tvåa och 1 598–4 398 kr för en villa.
+          <strong>Fönsterputs kostar från 499 kr efter RUT-avdrag.</strong> En lägenhet på 1–2 rok kostar oftast
+          499–799 kr, en trea eller fyra 699–1 199 kr och en normalstor villa 799–2 199 kr. Utan RUT-avdrag är priset
+          det dubbla. Du får ett fast pris i offerten, inget timpris.
         </p>
-        <p class="section-text text-center q-mx-auto price-intro-panel__text">
-          Priset är fast och bestäms av hur många fönster du har, vilka sidor som ska putsas och om fönstren har
-          spröjs – inte av hur lång tid jobbet tar. Fyll i formuläret så får du en personlig offert med exakt pris.
-          Det är gratis och inte bindande.
+        <h2 class="price-table-title">Prislista för fönsterputs {{ priceYear }}</h2>
+        <PriceTable />
+        <p class="price-updated">
+          Priserna senast uppdaterade <time :datetime="priceUpdatedAt">{{ priceUpdatedLabel }}</time>.
         </p>
         <div class="price-intro-panel__actions">
           <q-btn
             color="accent"
-            label="Fyll i din förfrågan"
-            icon-right="south"
+            label="Få ett fast pris för dina fönster"
+            :icon-right="icons.south"
             class="text-black"
             @click="scrollToForm"
           />
         </div>
       </section>
 
-      <section class="editorial-panel price-table-panel">
-        <span class="section-kicker">Prislista</span>
-        <h2 class="section-title">Priser för fönsterputs i Stockholm {{ priceYear }}</h2>
-        <p class="section-text">
-          Tabellen visar vad fönsterputs brukar kosta för olika bostäder, med och utan RUT-avdrag. Det exakta
-          priset för just ditt hem får du i offerten, när vi vet hur många fönster det gäller och vad som ska putsas.
-        </p>
-        <PriceTable />
-        <p class="price-updated">
-          Priserna senast uppdaterade <time :datetime="priceUpdatedAt">{{ priceUpdatedLabel }}</time>.
+      <section class="editorial-panel">
+        <span class="section-kicker">Det här avgör</span>
+        <h2 class="section-title">Vad påverkar priset på fönsterputs?</h2>
+        <ul class="feature-list">
+          <li>Antal fönster och fönsterbågar.</li>
+          <li>Vilka sidor som ska putsas: utsida, insida och mellan glasen.</li>
+          <li>Spröjs, som tar längre tid att putsa runt.</li>
+          <li>Åtkomst: höga fönster, takfönster och fönster som inte går att öppna.</li>
+          <li>Inglasade balkonger och uterum.</li>
+          <li>Hård nedsmutsning, till exempel efter en renovering.</li>
+        </ul>
+        <h3 class="price-subtitle">Vad ingår i putsningen?</h3>
+        <div class="price-table-wrap">
+          <table class="price-table">
+            <caption class="price-table__caption">Tjänstealternativ för fönsterputs – vad ingår i varje val</caption>
+            <thead>
+              <tr>
+                <th scope="col">Vad vill du ha putsat?</th>
+                <th scope="col">Vad ingår</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Utsida</td>
+                <td>Rengöring av utsidan på alla fönster</td>
+              </tr>
+              <tr>
+                <td>Utsida + insida</td>
+                <td>Rengöring av både utsida och insida</td>
+              </tr>
+              <tr>
+                <td>Utsida + insida + mellan</td>
+                <td>Komplett puts inklusive mellanrutan</td>
+              </tr>
+              <tr>
+                <td>Spröjsade fönster</td>
+                <td>Tas med i offerten – priset anpassas efter typ och antal</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-text q-mt-md">
+          <strong>Boka med din granne:</strong> när du och en granne bokar samma dag i samma område får ni båda
+          rabatt. Skriv det i din förfrågan så lägger vi upp ett gemensamt besök.
         </p>
       </section>
 
       <section class="section-grid section-grid--two">
         <div class="editorial-panel editorial-panel--solid">
-          <span class="section-kicker">Lägenhet</span>
-          <h2 class="section-title">Pris för lägenhet</h2>
+          <span class="section-kicker">Per fönster</span>
+          <h2 class="section-title">Vad kostar fönsterputs per fönster?</h2>
           <p class="section-text">
-            För de flesta lägenheter hamnar priset mellan 499 och 1 199 kr efter RUT-avdrag. En etta eller tvåa
-            ligger oftast i den lägre delen av spannet, medan en trea eller fyra med fler fönster, balkongdörr och
-            kanske ett burspråk hamnar högre upp.
+            Vi har inget styckpris per fönster eller ruta, utan ett fast totalpris för hela hemmet. Ett spröjsat fönster
+            med innerbåge kan ta flera gånger längre tid än ett vanligt tvåglasfönster, så ett och samma styckpris
+            skulle bli fel för de flesta. Prislistan visar i stället vad det brukar kosta per bostadstyp.
+          </p>
+          <p class="section-text">
+            När du fyller i formuläret räknar du fönsterbågarna, alltså de delar som öppnas var för sig. Ett spröjsat
+            fönster har många små rutor men räknas som ett fönster. Spröjsen anger du med en egen kryssruta, så tas
+            den extra tiden med i priset. Kopplade fönster med innerbåge har fyra glassidor om du vill ha putsat
+            mellan glasen.
+          </p>
+        </div>
+
+        <div class="editorial-panel editorial-panel--solid">
+          <span class="section-kicker">Per timme</span>
+          <h2 class="section-title">Vad kostar fönsterputs per timme?</h2>
+          <p class="section-text">
+            Vi tar inte betalt per timme. Du får ett fast pris i offerten innan vi kommer, och det ändras inte om
+            jobbet tar längre tid än väntat.
+          </p>
+          <p class="section-text">
+            Med timpris beror slutsumman på hur lång tid jobbet tar, och det är svårt att veta i förväg. Ska du jämföra
+            med ett företag som tar timpris, fråga hur många timmar de räknar med för just dina fönster och om
+            framkörning och material ingår. Då kan du ställa summan mot ett fast pris.
+          </p>
+        </div>
+      </section>
+
+      <section class="section-grid section-grid--two">
+        <div class="editorial-panel">
+          <span class="section-kicker">Lägenhet</span>
+          <h2 class="section-title">Vad kostar fönsterputs för en lägenhet?</h2>
+          <p class="section-text">
+            En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Fler
+            fönster, balkongdörr eller burspråk flyttar priset uppåt i spannet.
           </p>
           <p class="section-text">
             Inglasad balkong, spröjsade fönster och fönster som inte går att vända inåt tar längre tid och syns i
@@ -58,9 +123,9 @@
           </div>
         </div>
 
-        <div class="editorial-panel editorial-panel--solid">
+        <div class="editorial-panel">
           <span class="section-kicker">Villa och radhus</span>
-          <h2 class="section-title">Pris för villa/radhus</h2>
+          <h2 class="section-title">Vad kostar fönsterputs för en villa?</h2>
           <p class="section-text">
             En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Hus har fler fönster än lägenheter
             och ofta spröjs, altandörrar, uterum och fönster på övervåningen som kräver stege, så spannet blir större.
@@ -76,9 +141,9 @@
       </section>
 
       <section class="section-grid section-grid--two">
-        <div class="editorial-panel">
+        <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">RUT-avdrag</span>
-          <h2 class="section-title">Pris med och utan RUT-avdrag</h2>
+          <h2 class="section-title">Vad blir priset före och efter RUT-avdrag?</h2>
           <p class="section-text">
             Som privatperson betalar du halva priset. RUT-avdraget är 50 procent av arbetskostnaden, och hos oss är
             hela priset arbete – allt material ingår. Avdraget dras direkt på fakturan och vi sköter ansökan hos
@@ -96,41 +161,9 @@
           </p>
         </div>
 
-        <div class="editorial-panel">
-          <span class="section-kicker">Fast pris</span>
-          <h2 class="section-title">Pris per timme vs fast pris</h2>
-          <p class="section-text">
-            Vi tar inte betalt per timme. Du får ett fast pris i offerten innan vi kommer, och det ändras inte om
-            jobbet tar längre tid än väntat. Det gör det enkelt att jämföra offerter och du vet exakt vad du betalar.
-          </p>
-          <p class="section-text">
-            Med timpris beror slutsumman på hur lång tid jobbet tar, och det är svårt att veta i förväg vad det blir.
-            Därför räknar vi på antal fönster och vad som ska putsas – samma fönster kostar lika mycket varje gång.
-          </p>
-        </div>
-      </section>
-
-      <section class="section-grid section-grid--two">
-        <div class="editorial-panel editorial-panel--solid">
-          <span class="section-kicker">Per fönster</span>
-          <h2 class="section-title">Pris per fönster och per ruta</h2>
-          <p class="section-text">
-            Vi har inget styckpris per fönster eller per ruta. Ett spröjsat fönster med innerbåge kan ta flera gånger
-            längre tid än ett vanligt tvåglasfönster, så ett och samma styckpris skulle bli fel för de flesta. Prislistan
-            ovan visar i stället ett prisspann per bostadstyp, och i offerten räknar vi på just dina fönster och ger
-            ett fast totalpris.
-          </p>
-          <p class="section-text">
-            När du fyller i formuläret räknar du fönsterbågarna, alltså de delar som öppnas var för sig. Ett spröjsat
-            fönster har många små rutor men räknas som ett fönster – spröjsen anger du med en egen kryssruta, så tas
-            den extra tiden med i priset. Kopplade fönster med innerbåge har fyra glassidor om du vill ha putsat
-            mellan glasen.
-          </p>
-        </div>
-
         <div class="editorial-panel editorial-panel--solid">
           <span class="section-kicker">Företag</span>
-          <h2 class="section-title">Pris för företag</h2>
+          <h2 class="section-title">Vad kostar fönsterputs för företag?</h2>
           <p class="section-text">
             Företag får alltid en offert med fast pris, och priser till företag anges exklusive moms. RUT-avdrag
             gäller bara privatpersoner, så offerten är utan avdrag. Priset för kontor, butiker
@@ -189,53 +222,6 @@
         </ul>
       </section>
 
-      <section class="editorial-panel">
-        <span class="section-kicker">Vad kostar det?</span>
-        <h2 class="section-title">Vad påverkar priset på fönsterputs?</h2>
-        <ul class="feature-list">
-          <li>Antal fönster och fönsterbågar.</li>
-          <li>Vilka sidor som ska putsas: utsida, insida och mellan glasen.</li>
-          <li>Spröjs, som tar längre tid att putsa runt.</li>
-          <li>Åtkomst: höga fönster, takfönster och fönster som inte går att öppna.</li>
-          <li>Inglasade balkonger och uterum.</li>
-          <li>Hård nedsmutsning, till exempel efter en renovering.</li>
-        </ul>
-        <h3 class="price-subtitle">Vad ingår i putsningen?</h3>
-        <div class="price-table-wrap">
-          <table class="price-table">
-            <caption class="price-table__caption">Tjänstealternativ för fönsterputs – vad ingår i varje val</caption>
-            <thead>
-              <tr>
-                <th scope="col">Vad vill du ha putsat?</th>
-                <th scope="col">Vad ingår</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Utsida</td>
-                <td>Rengöring av utsidan på alla fönster</td>
-              </tr>
-              <tr>
-                <td>Utsida + insida</td>
-                <td>Rengöring av både utsida och insida</td>
-              </tr>
-              <tr>
-                <td>Utsida + insida + mellan</td>
-                <td>Komplett puts inklusive mellanrutan</td>
-              </tr>
-              <tr>
-                <td>Spröjsade fönster</td>
-                <td>Tas med i offerten – priset anpassas efter typ och antal</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="section-text q-mt-md">
-          <strong>Boka med din granne:</strong> när du och en granne bokar samma dag i samma område får ni båda
-          rabatt. Skriv det i din förfrågan så lägger vi upp ett gemensamt besök.
-        </p>
-      </section>
-
       <section class="editorial-panel price-list-note">
         <span class="section-kicker">Bra att veta</span>
         <h2 class="section-title">Offert utan förpliktelser</h2>
@@ -270,7 +256,7 @@
             <q-step
               :name="1"
               title="Villa eller lägenhet?"
-              icon="house"
+              :icon="icons.house"
               :done="step > 1"
             >
               <!-- Prompt user to select type of property -->
@@ -288,7 +274,7 @@
             <q-step
               :name="2"
               title="Dina fönster"
-              icon="window"
+              :icon="icons.window"
               :done="step > 2"
             >
               <div class="row justify-center q-pa-md package-step">
@@ -330,7 +316,7 @@
             <q-step
               :name="3"
               title="Fyll i dina uppgifter"
-              icon="person"
+              :icon="icons.person"
             >
               <div class="order-summary">
                 <h3 class="order-summary__title">Din förfrågan</h3>
@@ -461,9 +447,9 @@
                   <q-toggle
                     v-model="form.termsAccepted"
                     @click="openTermsDialog()"
-                    checked-icon="check"
+                    :checked-icon="icons.check"
                     color="green"
-                    unchecked-icon="clear"
+                    :unchecked-icon="icons.clear"
                     label="Jag accepterar villkoren"
                   />
 
@@ -514,12 +500,12 @@
         <span class="section-kicker">Var arbetar vi?</span>
         <h2 class="section-title">Fönsterputs i Stockholmsområdet</h2>
         <p class="section-text">
-          Vi utför fönsterputs i följande stadsdelar och kommuner runt Stockholm.
-          Klicka på din stadsdel för mer information.
+          Priserna är desamma i hela Stockholmsområdet. Läs mer om fönstren i husen där du bor, eller
+          <router-link to="/omrade" class="text-accent text-weight-bold">se alla områden</router-link>.
         </p>
         <div class="areas-link-grid">
           <router-link
-            v-for="area in areas"
+            v-for="area in featuredAreas"
             :key="area.slug"
             :to="`/omrade/${area.slug}`"
             class="area-chip"
@@ -570,20 +556,30 @@
 <script lang="ts">
 import { defineComponent, ref } from 'vue';
 import { useQuasar } from 'quasar';
+import { matCheck, matClear, matHouse, matPerson, matSouth, matWindow } from '@quasar/extras/material-icons';
 import axios from 'axios';
 import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
 import { getAttribution } from 'src/boot/attribution';
 import PriceTable from 'src/components/PriceTable.vue';
-import { areas } from 'src/data/areas';
+import { featuredAreas } from 'src/data/areas';
 import { formatDateSv } from 'src/data/prices';
 
 const priceFaqs = priceSeo.faq ?? [];
 // The year in the price list heading follows the last price update, so the
 // page never claims a newer year than the prices were checked for.
-const priceUpdatedAt = priceSeo.updatedAt;
+const priceUpdatedAt = priceSeo.pricesUpdatedAt;
 const priceYear = priceUpdatedAt.slice(0, 4);
 const priceUpdatedLabel = formatDateSv(priceUpdatedAt);
+
+const icons = {
+  check: matCheck,
+  clear: matClear,
+  house: matHouse,
+  person: matPerson,
+  south: matSouth,
+  window: matWindow,
+};
 
 type CleaningSides = 'outside' | 'both' | 'all';
 
@@ -616,9 +612,10 @@ export default defineComponent({
 
     return {
       priceFaqs,
+      icons,
       quasar,
       step: ref(1),
-      areas,
+      featuredAreas,
       priceYear,
       priceUpdatedAt,
       priceUpdatedLabel,
@@ -1035,6 +1032,14 @@ export default defineComponent({
   margin: 0.75rem 0 0;
   font-size: 0.85rem;
   opacity: 0.75;
+}
+
+.price-table-title {
+  margin: 1.5rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .price-subtitle {

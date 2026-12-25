@@ -72,6 +72,7 @@
               <router-link v-for="a in areaLinks" :key="a.slug" :to="'/omrade/' + a.slug" class="site-footer__pill">
                 {{ a.name }}
               </router-link>
+              <router-link to="/omrade" class="site-footer__pill site-footer__pill--all">Alla områden</router-link>
             </div>
           </section>
 
@@ -83,16 +84,17 @@
                 {{ s.label }}
               </router-link>
               <router-link to="/foretag" class="site-footer__pill">Fönsterputs för företag</router-link>
+              <router-link to="/tjanst" class="site-footer__pill site-footer__pill--all">Alla tjänster</router-link>
             </div>
           </section>
 
           <section class="site-footer__panel site-footer__panel--wide">
             <p class="site-footer__kicker">Guider</p>
             <div class="site-footer__area-list">
-              <router-link to="/guide" class="site-footer__pill">Alla guider</router-link>
               <router-link v-for="g in guideLinks" :key="g.slug" :to="'/guide/' + g.slug" class="site-footer__pill">
                 {{ g.shortTitle }}
               </router-link>
+              <router-link to="/guide" class="site-footer__pill site-footer__pill--all">Alla guider</router-link>
             </div>
           </section>
         </div>
@@ -117,7 +119,7 @@
       class="mobile-call-fab"
       aria-label="Ring 0734-64 46 04"
     >
-      <q-icon name="phone" size="24px" />
+      <q-icon :name="phoneIcon" size="24px" />
     </a>
   </q-layout>
 </template>
@@ -125,12 +127,16 @@
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { matPhone } from '@quasar/extras/material-icons';
 import CookieConsentBanner from 'src/components/CookieConsentBanner.vue';
 import { useConsent } from 'src/composables/useConsent';
 import { usePageSeo } from 'src/composables/usePageSeo';
-import { areas } from 'src/data/areas';
-import { getGuidesSortedByDate } from 'src/data/guides';
+import { featuredAreas } from 'src/data/areas';
+import { getGuideBySlug } from 'src/data/guides';
 import { servicePages } from 'src/data/seo';
+
+const FOOTER_SERVICES = ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'];
+const FOOTER_GUIDES = ['rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'];
 
 export default defineComponent({
   name: 'App',
@@ -161,14 +167,16 @@ export default defineComponent({
       triggerShowBanner();
     };
 
-    const areaLinks = areas;
-    const serviceLinks = servicePages.map((s) => ({ slug: s.slug, label: s.bodyTitle }));
-    const guideLinks = getGuidesSortedByDate().map((g) => ({
-      slug: g.slug,
-      shortTitle: g.h1,
-    }));
+    // Only the most important pages: every link here is repeated on all
+    // pages. The rest are reached through /omrade, /tjanst and /guide.
+    const areaLinks = featuredAreas;
+    const serviceLinks = servicePages.filter((s) => FOOTER_SERVICES.includes(s.slug)).map((s) => ({ slug: s.slug, label: s.bodyTitle }));
+    const guideLinks = FOOTER_GUIDES.map((slug) => getGuideBySlug(slug))
+      .filter((g): g is NonNullable<typeof g> => !!g)
+      .map((g) => ({ slug: g.slug, shortTitle: g.h1 }));
 
     return {
+      phoneIcon: matPhone,
       currentYear,
       areaLinks,
       serviceLinks,
@@ -345,6 +353,11 @@ export default defineComponent({
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.site-footer__pill--all {
+  font-weight: 700;
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .site-footer__contact-link:hover,

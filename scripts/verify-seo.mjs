@@ -6,7 +6,9 @@
 // og:url not equal to the page's own URL, not exactly one <h1>, noindex on a
 // sitemap URL, <html lang> other than "sv", a 404.html that is missing or
 // indexable, or an internal link that would redirect or 404 (http://, no www,
-// index.html, trailing slash, or a path that was not prerendered).
+// index.html, trailing slash, or a path that was not prerendered), or JSON-LD
+// that is invalid, uses another @id for the business or has a breadcrumb that
+// does not lead to a prerendered page.
 // Warnings: title > 60 or description > 155 characters, thin content, and
 // area/service/guide pages with few contextual links from other pages.
 //
@@ -16,6 +18,7 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { analyse, jsonLdProblems } from './lib/seo-html.mjs';
 
 const distDir = path.resolve(process.argv[2] || 'dist/static');
 const SITE_URL = 'https://www.rutputs.nu';
@@ -32,66 +35,6 @@ const WORD_TARGETS = [
   { test: (p) => p.startsWith('/omrade/'), min: 600 },
   { test: () => true, min: 250 },
 ];
-
-const decodeEntities = (value) =>
-  value
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&');
-
-// Attribute values may be unquoted in minified markup.
-const attr = (tag, name) => {
-  const match = tag.match(new RegExp(`\\s${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
-  return match ? decodeEntities(match[1] ?? match[2] ?? match[3]) : null;
-};
-
-const findTags = (html, tagName, predicate) =>
-  (html.match(new RegExp(`<${tagName}\\b[^>]*>`, 'gi')) || []).filter(predicate);
-
-function textOf(html) {
-  return decodeEntities(
-    html
-      .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-const countWords = (text) => (text ? text.split(' ').filter((w) => /[\p{L}\p{N}]/u.test(w)).length : 0);
-
-function analyse(html) {
-  const head = html.slice(0, html.search(/<\/head>/i));
-  const titleMatch = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const description = findTags(head, 'meta', (t) => attr(t, 'name') === 'description').map((t) => attr(t, 'content'));
-  const canonical = findTags(head, 'link', (t) => attr(t, 'rel') === 'canonical').map((t) => attr(t, 'href'));
-  const ogUrl = findTags(head, 'meta', (t) => attr(t, 'property') === 'og:url').map((t) => attr(t, 'content'));
-  const robots = findTags(head, 'meta', (t) => attr(t, 'name') === 'robots').map((t) => attr(t, 'content'));
-  const h1Count = (html.match(/<h1\b/gi) || []).length;
-  const htmlTag = (html.match(/<html\b[^>]*>/i) || [''])[0];
-  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-  const body = html.slice(html.search(/<body\b/i));
-  const hrefs = (html) => findTags(html, 'a', (t) => attr(t, 'href') !== null).map((t) => attr(t, 'href'));
-
-  return {
-    lang: attr(htmlTag, 'lang'),
-    titles: (head.match(/<title\b/gi) || []).length,
-    title: titleMatch ? decodeEntities(titleMatch[1]).trim() : '',
-    description,
-    canonical,
-    ogUrl,
-    robots: robots.join(', '),
-    h1Count,
-    words: countWords(textOf(mainMatch ? mainMatch[1] : html)),
-    links: hrefs(body),
-    mainLinks: hrefs(mainMatch ? mainMatch[1] : ''),
-  };
-}
 
 /**
  * Resolves an href to an internal path, or null for external, mailto:, tel:
@@ -190,6 +133,13 @@ async function main() {
     }
     if (page.h1Count !== 1) errors.push(`${urlPath}: ${page.h1Count} <h1> elements (expected 1)`);
     if (/noindex/i.test(page.robots)) errors.push(`${urlPath}: in sitemap but robots is "${page.robots}"`);
+    for (const problem of jsonLdProblems(page.jsonLd, url)) errors.push(`${urlPath}: ${problem.message}`);
+    for (const target of page.jsonLdUrls) {
+      const problems = [];
+      const targetPath = internalPath(target, urlPath, problems);
+      if (targetPath && !servedPath(targetPath)) problems.push(`"${target}" does not match a prerendered page (404)`);
+      problems.forEach((problem) => errors.push(`${urlPath}: JSON-LD link ${problem}`));
+    }
     if (page.lang !== 'sv') errors.push(`${urlPath}: <html lang="${page.lang}"> should be "sv"`);
 
     if (page.title.length > TITLE_MAX) warnings.push(`${urlPath}: title is ${page.title.length} characters (max ${TITLE_MAX})`);
@@ -258,7 +208,7 @@ async function main() {
   }
   console.log(
     '\nSEO check passed: unique titles and descriptions, self-canonicals, one H1 per page, ' +
-      'internal links go straight to prerendered pages.',
+      'valid JSON-LD, internal links go straight to prerendered pages.',
   );
 }
 

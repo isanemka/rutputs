@@ -1,21 +1,19 @@
 import areas from './areas-content.js';
 
-const perWindowAnswer =
-  'Vi har inget styckpris per fönster eller ruta, eftersom ett spröjsat fönster med innerbåge tar flera gånger längre tid än ett vanligt tvåglasfönster. Prislistan visar ett prisspann per bostadstyp: lägenhet 499–1 199 kr och villa eller radhus 799–2 199 kr efter RUT-avdrag. I offerten räknar vi på dina fönster och du får ett fast totalpris.';
-
 const companyPriceAnswer =
   'Företag får alltid en offert med fast pris, och priser till företag anges exklusive moms. RUT-avdrag gäller inte för företag. Priset beror på lokalen: antal fönster och skyltfönster, höjd och åtkomst, om insidan ska putsas och hur ofta ni vill ha putsat.';
 
 const siteSeoContent = {
   home: {
-    updatedAt: '2026-12-16',
+    updatedAt: '2026-12-25',
     title: 'Fönsterputs Stockholm – från 499 kr med RUT-avdrag | Rutputs',
     description:
       'Fönsterputs i Stockholm till fast pris: lägenhet från 499 kr och villa från 799 kr efter RUT-avdrag. Se priser och begär en gratis offert online.',
     bodyTitle: 'Fönsterputs i Stockholm',
-    // Area pages linked with descriptive anchor text ("Fönsterputs i Bromma")
-    // from the home page's area section: the ones with the most searches.
-    featuredAreas: ['jarfalla', 'bromma', 'nacka', 'solna', 'kungsholmen', 'taby', 'lidingo', 'danderyd', 'sundbyberg', 'ostermalm'],
+    // The most important area pages (most impressions in Search Console,
+    // December 2026), linked from the home page, /pris and the footer. All
+    // other areas are reached through the overview at /omrade.
+    featuredAreas: ['sundbyberg', 'lidingo', 'taby', 'danderyd', 'sollentuna', 'kungsholmen', 'norrmalm', 'hasselby', 'nacka', 'solna', 'jarfalla', 'ostermalm', 'bromma'],
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
     // Seasonal highlights on the home page. Each is shown between the
@@ -64,7 +62,8 @@ const siteSeoContent = {
       {
         question: 'Vilka områden täcker ni?',
         answer: `Vi arbetar i stora delar av Stockholm: ${areas.map((area) => area.name).join(', ')}. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.`,
-        links: areas.map((area) => ({ label: area.name, to: `/omrade/${area.slug}` })),
+        linkLabel: 'Se alla områden',
+        linkTo: '/omrade',
       },
       {
         question: 'Hur bokar jag fönsterputsning?',
@@ -206,8 +205,11 @@ const siteSeoContent = {
     ],
   },
   price: {
-    // Shown on the page as "Senast uppdaterad" and used as dateModified.
-    updatedAt: '2026-12-16',
+    // Last change of the page's content: dateModified and <lastmod>.
+    updatedAt: '2026-12-25',
+    // Last change of the prices themselves. Shown as "Priserna senast
+    // uppdaterade" and as the year in the price list heading.
+    pricesUpdatedAt: '2026-12-16',
     title: 'Fönsterputs pris Stockholm – från 499 kr med RUT | Rutputs',
     description:
       'Vad kostar fönsterputs i Stockholm? Lägenhet 499–1 199 kr, villa 799–2 199 kr efter RUT. Fast pris, inget timpris – se prislistan och begär offert.',
@@ -220,40 +222,6 @@ const siteSeoContent = {
       'Fyll i dina uppgifter och skicka in din förfrågan.',
     ],
     faq: [
-      {
-        question: 'Vad kostar fönsterputs i Stockholm?',
-        answer:
-          'Fönsterputs kostar från 499 kr efter RUT-avdrag. En lägenhet på 1–2 rok kostar oftast 499–799 kr, en lägenhet på 3–4 rok 699–1 199 kr och en normalstor villa 799–2 199 kr. Det exakta priset beror på antal fönster, vilka sidor som ska putsas och om fönstren har spröjs.',
-      },
-      {
-        question: 'Vad kostar fönsterputs för en lägenhet?',
-        answer:
-          'En etta eller tvåa kostar oftast 499–799 kr efter RUT-avdrag och en trea eller fyra 699–1 199 kr. Inglasad balkong och spröjsade fönster läggs till i offerten.',
-        linkLabel: 'Fönsterputs för lägenhet',
-        linkTo: '/tjanst/lagenhet-fonsterputs',
-      },
-      {
-        question: 'Vad kostar fönsterputs för en villa?',
-        answer:
-          'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Radhus med färre fönster hamnar lägre, stora villor med många spröjsade fönster högre.',
-        linkLabel: 'Fönsterputs för villa',
-        linkTo: '/tjanst/villa-fonsterputs',
-      },
-      {
-        question: 'Hur mycket kostar fönsterputs per timme?',
-        answer:
-          'Vi tar inte betalt per timme. Du får ett fast pris per uppdrag i offerten, räknat på antal fönster och vad som ska putsas, och det ändras inte om jobbet tar längre tid.',
-      },
-      {
-        question: 'Vad kostar fönsterputs per fönster eller per ruta?',
-        answer: perWindowAnswer,
-      },
-      {
-        question: 'Vad kostar fönsterputs för företag?',
-        answer: companyPriceAnswer,
-        linkLabel: 'Fönsterputs för företag',
-        linkTo: '/foretag',
-      },
       {
         question: 'Hur får jag billig fönsterputs utan att det blir dyrt i slutändan?',
         answer:
@@ -298,9 +266,9 @@ const siteSeoContent = {
   services: [
     {
       slug: 'villa-fonsterputs',
-      updatedAt: '2026-12-16',
+      updatedAt: '2026-12-25',
       name: 'Villa-fönsterputs',
-      title: 'Fönsterputs villa & hus Stockholm – 799–2 199 kr efter RUT',
+      title: 'Fönsterputs villa Stockholm – pris 799–2 199 kr efter RUT',
       description:
         'Fönsterputs för villa och radhus i Stockholm: oftast 799–2 199 kr efter RUT, fast pris och avdraget direkt på fakturan. Spröjs och uterum ingår i offerten.',
       bodyTitle:
@@ -309,7 +277,11 @@ const siteSeoContent = {
         'Villor och hus har fler fönster än lägenheter, ofta med spröjs, altandörrar, uterum och fönster på övervåningen. Vi putsar fönster i villor, radhus och parhus i stora delar av Stockholm, med fast pris efter RUT-avdrag och allt material inräknat.',
       priceHeading: 'Vad kostar fönsterputs för en villa?',
       priceRows: ['house'],
-      priceNote: 'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Ett radhus eller parhus med färre fönster hamnar i den lägre delen, en stor villa med många spröjsade fönster och flera plan i den övre. Du får alltid ett fast pris innan vi kommer – vi tar inte betalt per timme.',
+      priceNote: 'En normalstor villa kostar oftast 799–2 199 kr efter RUT-avdrag. Du får alltid ett fast pris innan vi kommer – vi tar inte betalt per timme.',
+      priceDetails: [
+        'I den lägre delen av spannet hamnar radhus, parhus och mindre villor med släta fönster som går att öppna. I den övre delen hamnar större villor i flera plan, med spröjsade fönster, kopplade bågar som putsas mellan glasen eller uterum. Riktigt stora hus kan kosta mer.',
+        'Du kan påverka priset själv: välj bara utsidan de gånger insidan ännu är ren, boka samma dag som en granne så att ni båda får rabatt, eller ha ett abonnemang med lägre pris per tillfälle.',
+      ],
       sections: [
         {
           heading: 'Fönster vi putsar i villor och hus',
@@ -395,24 +367,57 @@ const siteSeoContent = {
     },
     {
       slug: 'lagenhet-fonsterputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Lägenhets-fönsterputs',
-      title: 'Fönsterputs lägenhet Stockholm – från 499 kr | Rutputs',
+      title: 'Fönsterputs lägenhet Stockholm – pris från 499 kr | Rutputs',
       description:
-        'Fönsterputs för lägenhet i Stockholm. Från 499 kr med RUT-avdrag. Smidig bokning, snabbt klart, vi tar med allt material.',
+        'Fönsterputs för lägenhet i Stockholm: 1–2 rok 499–799 kr, 3–4 rok 699–1 199 kr efter RUT. Insida, utsida och inglasad balkong. Begär en gratis offert.',
       bodyTitle: 'Fönsterputs för lägenhet i Stockholm',
       bodyIntro:
         'För lägenheter går putsningen ofta snabbt och smidigt, men det är ändå viktigt att den görs noggrant – särskilt i innerstaden där sot och avgaser sätter sig på rutorna. Vi putsar lägenhetsfönster i stora delar av Stockholm – från Kungsholmen, Norrmalm och Östermalm till Solna, Bromma och övriga områden vi täcker – med RUT-avdrag och kan ofta erbjuda tid samma vecka.',
       priceHeading: 'Vad kostar fönsterputs för en lägenhet?',
       priceRows: ['apartmentSmall', 'apartmentLarge'],
-      priceNote: 'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Inglasad balkong, spröjs och putsning mellan glasen tas med i offerten.',
+      priceNote: 'En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en på 3–4 rok 699–1 199 kr. Du får ett fast pris i offerten innan vi kommer.',
+      priceDetails: [
+        'Antalet fönster betyder mer än antalet kvadratmeter. En tvåa i ett äldre hus med höga, kopplade fönster kan ta längre tid än en trea i ett nyare hus. Inglasad balkong, spröjs och putsning mellan glasen tas med i offerten, så ange det i förfrågan.',
+      ],
       sections: [
         {
           heading: 'Fönster vi putsar i lägenheter',
           paragraphs: [
             'Vi putsar vanliga fönster, balkongdörrar, franska balkonger och fönster från golv till tak, och inglasade balkonger på både in- och utsida så långt partierna går att öppna.',
-            'I äldre hus med kopplade fönster putsar vi gärna mellan glasen. Fönster högt upp som inte går att vända inåt putsar vi från balkongen eller med teleskopskaft där det går säkert.',
+            'Fönster högt upp som inte går att vända inåt putsar vi från balkongen eller med teleskopskaft där det går säkert. Fasta fönster som inte går att nå säkert kan vi inte putsa på utsidan. Beskriv dem i förfrågan, så säger vi direkt vad som går att göra.',
           ],
+        },
+        {
+          heading: 'Insida, utsida och mellan glasen',
+          paragraphs: [
+            'I formuläret väljer du om vi ska putsa bara utsidan, både utsida och insida eller även mellan glasen. I en lägenhet putsar vi oftast båda sidorna inifrån, genom att öppna eller vända fönstret.',
+            'Kopplade fönster har två bågar som går att sära på, och där samlas damm som inte syns förrän solen ligger på. Är du osäker på vilken typ du har: finns det en skruv eller hasp mellan bågarna är de kopplade. Nyare isolerglas är förseglade och putsas bara på in- och utsidan.',
+          ],
+        },
+        {
+          heading: 'Inglasad balkong',
+          paragraphs: [
+            'Vi putsar balkongglasen på båda sidor så långt partierna går att öppna, och fönstren och balkongdörren innanför. Glas som är låsta i sitt läge kommer vi inte åt på utsidan.',
+            'Plocka undan möbler och krukor närmast glaset innan vi kommer, så att luckorna går att skjuta eller vika hela vägen.',
+          ],
+          links: [{ label: 'Så tvättar man inglasade balkonger', to: '/guide/hur-tvattar-man-inglasade-balkonger' }],
+        },
+        {
+          heading: 'Portkod, nyckel och hur vi kommer in',
+          paragraphs: [
+            'Fönstren i en lägenhet putsas inifrån, så vi behöver komma in. Skriv portkod och våning i förfrågan. Du behöver inte vara hemma: det går bra att lämna nyckel, och hur vi gör bestämmer vi när vi bokar tiden.',
+            'Det går fortare om fönsterbrädorna är tomma och om det går att ställa sig intill varje fönster. Känner du till något fönster som kärvar, säg till, så att vi öppnar det försiktigt eller låter bli.',
+          ],
+        },
+        {
+          heading: 'Bor du i bostadsrättsförening?',
+          paragraphs: [
+            'Du kan använda RUT-avdrag för fönstren i din egen lägenhet, både i bostadsrätt och hyresrätt. Föreningen kan däremot inte använda RUT för trapphus och andra gemensamma utrymmen, och får i stället en offert utan avdrag.',
+            'Bokar ni flera i samma hus samma dag får alla rabatt. Sätt gärna upp en lapp i trapphuset och skriv sedan i förfrågan vilka lägenheter det gäller, så planerar vi ett gemensamt besök.',
+          ],
+          links: [{ label: 'Fönsterputs för föreningar och företag', to: '/foretag' }],
         },
       ],
       guides: ['fonsterputs-infor-jul-och-vinter', 'hur-tvattar-man-inglasade-balkonger', 'rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'],
@@ -420,8 +425,8 @@ const siteSeoContent = {
       benefits: [
         'Från 499 kr efter RUT-avdrag.',
         'Inomhus, utomhus och mellan glaspartier – välj själv.',
-        'Funkar även på höga våningar – vi har säkerhetsutrustning för fönster som inte går att vända.',
-        'Smidig nyckelhantering om du är på jobbet.',
+        'Även högre våningar – fönster som inte går att vända putsar vi från balkongen eller med teleskopskaft där det går säkert.',
+        'Du behöver inte vara hemma – det går bra att lämna nyckel och portkod.',
         'Rabatt om du och en granne i samma hus bokar samma dag.',
       ],
       faq: [
@@ -442,6 +447,11 @@ const siteSeoContent = {
             'Ja. För fönster som inte går att vända inåt använder vi särskild teleskoputrustning eller arbetar från balkongen där det går säkert.',
         },
         {
+          question: 'Måste jag vara hemma när ni putsar?',
+          answer:
+            'Nej. Lämna nyckel och portkod, så putsar vi både insida och utsida medan du är borta. Hur vi får och lämnar tillbaka nyckeln bestämmer vi när vi bokar tiden.',
+        },
+        {
           question: 'Får jag rabatt om grannen också bokar?',
           answer:
             'Ja, när du och en granne bokar samma dag i samma fastighet får ni båda rabatt. Skriv det i förfrågan.',
@@ -450,101 +460,171 @@ const siteSeoContent = {
     },
     {
       slug: 'varputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Vårputs',
-      title: 'Vårputs av fönster i Stockholm – boka med RUT | Rutputs',
+      title: 'Vårputs av fönster – när ska du putsa och boka? | Rutputs',
       description:
-        'Boka vårputsning av fönstren i Stockholm. RUT-avdrag från 499 kr. Få bort pollen, saltskador och vintersmuts inför sommaren. Smidig bokning online.',
-      bodyTitle: 'Vårputs av fönster i Stockholm',
+        'När ska man putsa fönstren på våren? Så påverkar vägsmuts, salt och pollen rutorna, och så bokar du vårputs i Stockholm före högsäsongen i maj.',
+      bodyTitle: 'Vårputs av fönster',
       bodyIntro:
-        'Vintern lämnar tydliga spår på fönstren: saltdamm, regnränder och pollen som lagrats sedan första marsdagarna. En vårputs är det snabbaste sättet att få hem och kontor att kännas ljusare när solen börjar visa sig på riktigt. Boka in din vårputsning nu så hinner du få en bra tid innan högsäsongen i maj.',
-      priceHeading: 'Vad kostar vårputs av fönster?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Vårputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
+        'När ljuset kommer tillbaka syns vinterns vägsmuts, salt och regnränder på rutorna, och några veckor senare kommer pollenet. Här får du veta när på våren det är bäst att putsa, vad som smutsar ner fönstren och när du behöver boka för att få en bra tid.',
+      priceHeading: 'Kostar vårputs mer än vanlig fönsterputs?',
+      priceNote: 'Nej, priset är detsamma året om. Du får ett fast pris efter RUT-avdrag utifrån dina fönster och vad som ska putsas. Bokar du med en granne samma dag får ni båda rabatt.',
+      sections: [
+        {
+          heading: 'När på våren ska man putsa fönstren?',
+          paragraphs: [
+            'Så snart dagarna har stadiga plusgrader går det att putsa utsidan. I Stockholm brukar det vara under mars eller april. Kallare än så fryser vattnet på glaset, men insidan går att putsa oavsett väder.',
+            'Putsar du två gånger om året är tidig vår ett bra val: du får bort vintersmutsen när den syns som mest och tar resten på hösten. Putsar du bara en gång kan det vara värt att vänta till slutet av maj eller början av juni, när det mesta av pollenet har lagt sig.',
+          ],
+        },
+        {
+          heading: 'Vägsmuts och salt efter vintern',
+          paragraphs: [
+            'Under vintern virvlar trafiken upp sand, salt och smutsigt vatten som torkar till en grå hinna på glaset. Värst brukar det vara på fönster i gatuplan, mot större vägar och på sidan där det blåser mest.',
+            'Torka inte bort hinnan med en torr trasa. Det sitter ofta fina sandkorn i den, och de kan repa rutan. Vi blöter upp smutsen först och drar sedan av den med skrapa.',
+          ],
+        },
+        {
+          heading: 'Björk- och tallpollen på rutorna',
+          paragraphs: [
+            'Björken blommar oftast från slutet av april och en bit in i maj, och tallen tar vid efter det. Pollenet lägger sig som ett gult lager på rutor, fönsterbleck och uterum. Regn sköljer bort en del, men lämnar gula ränder när det torkar.',
+            'Bor du nära skog eller har stora björkar på tomten kan du boka efter pollentoppen, eller putsa allt tidigt och bara utsidan en gång till i juni.',
+          ],
+        },
+        {
+          heading: 'Så hinner du boka i tid',
+          paragraphs: [
+            'Mitten av april till slutet av maj är den mest eftertraktade perioden. Skicka förfrågan två till tre veckor i förväg, och tidigare än så om du behöver en viss dag, till exempel inför student eller en bostadsvisning.',
+            'Skriv i meddelandet vilka veckor som passar. Innan vi kommer räcker det att fönsterbrädorna är tomma och att krukor och utemöbler inte står i vägen för fönstren.',
+          ],
+          links: [
+            { label: 'Fönsterputs i Stockholm året om', to: '/' },
+            { label: 'Hur ofta ska man putsa fönster?', to: '/guide/hur-ofta-ska-man-putsa-fonster' },
+          ],
+        },
+      ],
       guides: ['hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
-        'Få bort pollen, saltskador och vintersmuts på en gång.',
-        'Fönstren släpper in upp till 30 % mer ljus efter en grundlig vårputs.',
-        'Boka nu och säkra en tid innan högsäsong (mitten av maj).',
-        'RUT-avdrag direkt på priset – från 499 kr.',
-        'Granne-rabatt om ni bokar samma dag i samma område.',
+        'Vinterns vägsmuts, salt och regnränder försvinner på en gång.',
+        'Rena fönster när dagarna blir längre och solen lyser rakt in.',
+        'Du väljer själv: bara utsidan, eller även insidan och mellan glasen.',
+        'RUT-avdraget dras direkt på fakturan.',
+        'Rabatt för er båda om du och en granne bokar samma dag i samma område.',
       ],
       faq: [
         {
-          question: 'När är bäst att boka vårputs?',
+          question: 'När är det bäst att boka vårputs?',
           answer:
-            'Mellan mitten av april och slutet av maj är populärast. Boka helst 2–3 veckor i förväg för att få en tid som passar, särskilt under maj.',
-        },
-        {
-          question: 'Vad skiljer en vårputs från vanlig fönsterputs?',
-          answer:
-            'Innehållsmässigt är det samma noggranna fönsterputsning, men vi är extra uppmärksamma på vintersmuts, saltavlagringar och pollenlager som sätter sig under den kallare halvan av året.',
-        },
-        {
-          question: 'Hinner jag boka till maj?',
-          answer:
-            'Det beror på när du läser detta. Skicka in din förfrågan så återkommer vi inom kort med offert och tillgängliga tider.',
+            'Boka två till tre veckor i förväg, och gärna redan i mars om du vill ha en tid i maj. Mitten av april till slutet av maj är populärast.',
           linkLabel: 'Begär offert',
           linkTo: '/pris',
         },
         {
-          question: 'Får jag RUT-avdrag även på vårputs?',
+          question: 'Ska jag putsa före eller efter pollensäsongen?',
           answer:
-            'Ja, RUT-avdraget gäller fönsterputsning året om för privatpersoner som uppfyller Skatteverkets villkor.',
+            'Putsar du både vår och höst kan du putsa tidigt och få bort vintersmutsen. Putsar du bara en gång om året håller resultatet längre om du väntar till slutet av maj eller början av juni.',
+        },
+        {
+          question: 'Vad skiljer en vårputs från vanlig fönsterputs?',
+          answer:
+            'Det är samma jobb och samma pris. Skillnaden är smutsen: på våren sitter det ofta sand och salt på rutorna som behöver blötas upp innan glaset skrapas.',
+        },
+        {
+          question: 'Kan jag boka både vårputs och höstputs på en gång?',
+          answer:
+            'Ja, med ett abonnemang bokar vi in båda tillfällena åt dig till lägre pris per gång, utan bindningstid.',
+          linkLabel: 'Abonnemang på fönsterputs',
+          linkTo: '/tjanst/abonnemang-fonsterputs',
         },
       ],
     },
     {
       slug: 'hostputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Höstputs',
-      title: 'Höstputs av fönster i Stockholm – boka med RUT | Rutputs',
+      title: 'Höstputs av fönster – löv, regn och när du bokar | Rutputs',
       description:
-        'Boka höstputsning av fönstren i Stockholm. RUT-avdrag från 499 kr. Få bort sommarens damm, regnränder och insekter inför vintern. Smidig bokning online.',
-      bodyTitle: 'Höstputs av fönster i Stockholm',
+        'När ska man putsa fönstren på hösten? Så påverkar regn, löv och mörker rutorna, och så bokar du höstputs i Stockholm innan frosten kommer.',
+      bodyTitle: 'Höstputs av fönster',
       bodyIntro:
-        'När mörkret kryper in tidigare på dagen blir varje smutsig fönsterruta extra tydlig. Med en höstputs får du bort sommarens damm, regnränder och insektsspår innan vintern slår till. Det ger ljusare rum, bättre utsikt och en känsla av att hemmet är förberett för den mörkare halvan av året.',
-      priceHeading: 'Vad kostar höstputs av fönster?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Höstputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
+        'På hösten står solen lågt och varje rand syns, samtidigt som regn, damm och löv smutsar ner rutorna. Här får du veta när det är bäst att putsa, vad hösten gör med fönstren och hur du hinner boka innan frosten.',
+      priceHeading: 'Kostar höstputs mer än vanlig fönsterputs?',
+      priceNote: 'Nej, priset är detsamma året om. Du får ett fast pris efter RUT-avdrag utifrån dina fönster och vad som ska putsas. Bokar du med en granne samma dag får ni båda rabatt.',
+      sections: [
+        {
+          heading: 'När på hösten ska man putsa fönstren?',
+          paragraphs: [
+            'Mitten av september till slutet av oktober passar de flesta. Då är sommarens damm och insektsspår kvar på rutorna, men det är fortfarande plusgrader.',
+            'Har du stora lövträd nära huset kan du vänta tills det mesta har fallit, ofta i slutet av oktober eller början av november. Vänta inte för länge: när det blir minusgrader fryser vattnet på utsidan.',
+          ],
+        },
+        {
+          heading: 'Regn, damm och ränder',
+          paragraphs: [
+            'Regn gör inte fönstren smutsiga i sig. Det är dammet, pollenet och avgaserna som redan sitter på glaset som löses upp och rinner ner i ränder. Har fönstren inte putsats sedan våren syns det tydligt efter några veckors höstväder.',
+            'Nyputsat glas klarar regn bättre, eftersom det inte finns något smutslager att lösa upp. Därför gör det sällan något om det regnar dagarna efter en putsning.',
+          ],
+        },
+        {
+          heading: 'Löv, takfönster och uterum',
+          paragraphs: [
+            'Våta löv klistrar sig fast på takfönster, uterumstak och fönsterbleck och kan lämna bruna fläckar om de blir liggande. Sopa gärna bort lösa löv från altanen och uterummet innan vi kommer.',
+            'Vill du ha uterum eller takfönster putsade samtidigt som resten av fönstren, skriv det i förfrågan så räknar vi med det från början.',
+          ],
+        },
+        {
+          heading: 'Rena fönster när det är mörkt',
+          paragraphs: [
+            'Från november är dagarna korta i Stockholm, och smutsiga rutor stänger ute en del av det ljus som finns. Därför är höstputsen lika viktig som vårputsen för många, särskilt i lägenheter med få fönster.',
+            'Boka gärna två till tre veckor i förväg och skriv vilka veckor som passar. Missar du hösten går insidan och mellan glasen att putsa hela vintern.',
+          ],
+          links: [
+            { label: 'Fönsterputs i Stockholm året om', to: '/' },
+            { label: 'Fönsterputs inför jul och nyår', to: '/guide/fonsterputs-infor-jul-och-vinter' },
+          ],
+        },
+      ],
       guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
-        'Maximera ljusinsläppet under den mörka årstiden.',
-        'Bli av med damm, regnränder och insektsspår från sommaren.',
-        'Bra läge att passa på innan första frosten kommer.',
-        'RUT-avdrag direkt på priset – från 499 kr.',
-        'Kombinera gärna med abonnemang för en automatisk vårputs nästa år.',
+        'Sommarens damm, pollen och insektsspår försvinner innan vintern.',
+        'Mer dagsljus in under den mörka delen av året.',
+        'Du väljer själv: bara utsidan, eller även insidan och mellan glasen.',
+        'RUT-avdraget dras direkt på fakturan.',
+        'Rabatt för er båda om du och en granne bokar samma dag i samma område.',
       ],
       faq: [
         {
-          question: 'När är bäst att boka höstputs?',
+          question: 'När är det bäst att boka höstputs?',
           answer:
-            'Från mitten av september till slutet av oktober. Många väljer en sista helg innan första frosten, men putsning fungerar bra hela hösten.',
+            'Från mitten av september till slutet av oktober, innan det blir minusgrader. Boka gärna två till tre veckor i förväg.',
+          linkLabel: 'Begär offert',
+          linkTo: '/pris',
         },
         {
-          question: 'Behöver jag putsa fönstren även på hösten?',
+          question: 'Ska jag vänta tills löven har fallit?',
           answer:
-            'Många gör bara vårputs, men en höstputs gör en stor skillnad under den mörka delen av året, då varje droppe ljus räknas. Sotpartiklar och regnskvätt sätter sig också tydligare under hösten.',
+            'Bara om huset står nära stora lövträd, eller om du har takfönster eller uterum som samlar löv. Annars kan du putsa så snart det passar.',
+        },
+        {
+          question: 'Räcker det inte med vårputs?',
+          answer:
+            'För en del gör det det. Men mellan maj och oktober hinner det samlas damm, pollen och regnränder, och det märks mest när solen står lågt.',
         },
         {
           question: 'Kan jag teckna abonnemang som börjar med höstputs?',
           answer:
-            'Ja, många kunder börjar med en höstputs och tecknar sedan abonnemang för automatisk vårputs nästa år.',
+            'Ja, du kan börja med en höstputs och sedan ha abonnemang, så bokar vi in vårputsen åt dig.',
           linkLabel: 'Läs mer om abonnemang',
           linkTo: '/tjanst/abonnemang-fonsterputs',
-        },
-        {
-          question: 'Tar det längre tid att göra höstputs?',
-          answer:
-            'Nej, det är samma jobb som vanlig fönsterputsning. Tidsåtgången beror på antalet fönster och tillgängligheten.',
         },
       ],
     },
     {
       slug: 'abonnemang-fonsterputs',
-      updatedAt: '2026-12-16',
+      updatedAt: '2026-12-25',
       name: 'Abonnemang för fönsterputs',
       contactOnly: true,
       title: 'Fönsterputs abonnemang i Stockholm – ingen bindningstid',
@@ -554,46 +634,50 @@ const siteSeoContent = {
         'Abonnemang på fönsterputs i Stockholm för privatpersoner',
       bodyIntro:
         'Med ett abonnemang på fönsterputsning slipper du hålla reda på när det är dags igen. Du väljer hur många gånger om året du vill ha putsat, vi bokar in varje tillfälle och du får lägre pris per gång än vid enstaka bokningar – med RUT-avdrag varje gång och utan bindningstid.',
-      priceHeading: 'Vad kostar ett abonnemang på fönsterputs?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Priset per tillfälle utgår från samma prislista som vid enstaka bokningar, med rabatt för abonnemang. Hur stor rabatten blir beror på intervall och bostad, och du får priset i offerten. RUT-avdraget dras vid varje besök.',
+      priceHeading: 'Engångsputs eller abonnemang: vad kostar det per år?',
+      priceNote: 'Tabellen visar kostnaden per år efter RUT-avdrag, räknat på vår ordinarie prislista. Med abonnemang blir det lägre, eftersom du får rabatt på varje besök. Rabatten varierar med intervall och bostad, och du får ett fast pris per tillfälle i offerten.',
+      frequencyTable: true,
+      priceDetails: [
+        'Priserna gäller inklusive moms. RUT-avdraget dras på fakturan vid varje besök, och utan avdrag är priset det dubbla.',
+      ],
       sections: [
         {
-          heading: 'Så fungerar abonnemanget',
+          heading: 'Vilket abonnemang är mest prisvärt?',
           paragraphs: [
-            'Ring, mejla eller skriv i offertformuläret att du vill ha abonnemang. Vi tar fram ett förslag med intervall och pris per tillfälle utifrån din bostad.',
-            'När upplägget är klart bokar vi in varje putsning åt dig, så du slipper komma ihåg när det är dags. Vill du pausa, ändra intervall eller avsluta säger du bara till innan nästa besök – det finns ingen bindningstid.',
+            'För de flesta är två gånger om året mest prisvärt: en putsning på våren och en på hösten håller fönstren rena när det syns som mest, och du betalar bara för två besök.',
+            'Tre gånger passar hus nära vatten eller större vägar, där rutorna blir smutsiga snabbare. Fyra gånger ger rena fönster varje säsong, men kostar mest per år. Välj det om du har mycket glas eller en utsikt du vill ha fri året om.',
+            'Är du osäker kan du börja med två gånger och lägga till ett besök senare.',
           ],
         },
         {
-          heading: 'Vilket intervall passar dig?',
+          heading: 'Fönsterputs fyra gånger om året',
           paragraphs: [
-            'Två gånger om året – vår och höst – räcker för de flesta lägenheter och villor.',
-            'Tre gånger om året passar hus nära vatten eller större vägar, där fönstren blir smutsiga snabbare, och dig som vill ha rena fönster även på sommaren.',
-            'Fyra gånger om året ger rena fönster varje säsong och passar till exempel stora villor med mycket glas eller hem där utsikten är viktig.',
+            'Hos oss kan du teckna ett abonnemang där vi kommer fyra gånger om året, en gång per säsong. Ring, mejla eller skriv i offertformuläret att du vill ha fyra besök, så får du ett förslag med fast pris per tillfälle.',
+            'Vi bokar in varje besök åt dig. På vintern, när det är minusgrader, passar insidan och mellan glasen bäst, och utsidan tas en mildare dag.',
           ],
+          links: [{ label: 'Begär förslag på abonnemang', to: '/pris' }],
         },
         {
-          heading: 'Vad kostar abonnemanget per år?',
+          heading: 'Så fungerar abonnemang för en villa',
           paragraphs: [
-            'Med två putsningar om året, vår och höst, kostar en villa eller ett radhus 1 598–4 398 kr per år efter RUT-avdrag, och en lägenhet på 1–2 rok 998–1 598 kr. Det är räknat på prislistan före abonnemangsrabatten, så det du betalar blir lägre.',
-            'Exakt pris per tillfälle får du i förslaget, och det ändras inte om ett besök tar längre tid.',
+            'Du berättar hur många fönster villan har, om det finns spröjs och vilka sidor som ska putsas. Vi föreslår intervall och ger dig ett fast pris per tillfälle. Sedan bokar vi in besöken, och utsidan kan vi putsa även när du inte är hemma.',
+            'En normalstor villa kostar oftast 799–2 199 kr per tillfälle efter RUT-avdrag vid en enstaka bokning. Två gånger om året blir det 1 598–4 398 kr per år före abonnemangsrabatten.',
           ],
+          links: [{ label: 'Fönsterputs för villa', to: '/tjanst/villa-fonsterputs' }],
         },
         {
-          heading: 'Det här ska du fråga om innan du tecknar',
+          heading: 'Bindningstid, uppsägning och RUT-avdrag',
           paragraphs: [
-            'Bindningstid: kan du pausa, ändra intervall eller avsluta när du vill?',
-            'Fast pris: är priset per tillfälle fast, eller tar företaget betalt per timme?',
-            'RUT-avdrag: dras det direkt på fakturan, och sköter företaget ansökan till Skatteverket?',
-            'Vad som ingår: utsida, insida, mellan glasen, spröjs och inglasad balkong.',
+            'Abonnemanget har ingen bindningstid. Vill du pausa, ändra intervall eller avsluta säger du till innan nästa planerade besök.',
+            'Som privatperson får du RUT-avdrag vid varje besök. Du betalar halva priset på fakturan och vi sköter ansökan hos Skatteverket. Avdraget räknas mot samma tak som övriga RUT-tjänster, 75 000 kr per person och år.',
           ],
+          links: [{ label: 'Så fungerar rutavdraget för fönsterputs', to: '/guide/rut-avdrag-fonsterputs' }],
         },
         {
-          heading: 'Abonnemang för lägenhet, villa och radhus',
+          heading: 'Abonnemang för lägenhet, radhus och företag',
           paragraphs: [
-            'Abonnemanget fungerar i alla boendeformer och i alla områden vi täcker. Bor ni flera grannar i samma hus eller radhuslänga kan ni ha putsning samma dag och få rabatt allihop.',
-            'För företag finns motsvarande återkommande upplägg för kontor, butiker och skyltfönster.',
+            'Abonnemanget fungerar i alla boendeformer och i alla områden där vi arbetar. Bor ni flera grannar i samma hus eller radhuslänga kan ni ha putsning samma dag och få rabatt allihop.',
+            'Företag kan ha motsvarande upplägg för kontor, butiker och skyltfönster, med pris exklusive moms och utan RUT-avdrag.',
           ],
         },
       ],
@@ -609,22 +693,10 @@ const siteSeoContent = {
       ],
       faq: [
         {
-          question: 'Kan jag avbryta abonnemanget när jag vill?',
-          answer:
-            'Ja, det är inte bindande. Du kan pausa eller avsluta abonnemanget när du vill – säg bara till innan nästa planerade besök.',
-        },
-        {
           question: 'Hur stor är rabatten på abonnemang?',
           answer:
             'Rabatten varierar beroende på intervall och bostad. Det enklaste är att fylla i offertformuläret och skriva i meddelandet att du vill ha abonnemangsförslag, så återkommer vi med pris.',
           linkLabel: 'Få abonnemangsförslag',
-          linkTo: '/pris',
-        },
-        {
-          question: 'Vad kostar abonnemang på fönsterputs per år?',
-          answer:
-            'Med två putsningar om året kostar en villa 1 598–4 398 kr per år efter RUT-avdrag och en lägenhet på 1–2 rok 998–1 598 kr, före abonnemangsrabatten. Exakt pris får du i förslaget.',
-          linkLabel: 'Se prislistan',
           linkTo: '/pris',
         },
         {
@@ -640,18 +712,83 @@ const siteSeoContent = {
             'Abonnemang erbjuds i alla områden vi täcker – från Järfälla och Sollentuna till Östermalm och Nacka.',
         },
         {
-          question: 'Hur många gånger om året kan jag välja?',
-          answer: 'Du väljer två, tre eller fyra gånger om året. Vår och höst räcker för de flesta, och fler gånger passar om fönstren blir smutsiga snabbt.',
+          question: 'Vad ska jag fråga om innan jag tecknar ett abonnemang?',
+          answer:
+            'Fråga om bindningstid, om priset per tillfälle är fast, om RUT-avdraget dras direkt på fakturan och vad som ingår: utsida, insida, mellan glasen, spröjs och inglasad balkong.',
         },
         {
-          question: 'Får jag RUT-avdrag vid varje besök?',
-          answer: 'Ja, RUT-avdraget dras på fakturan för varje putsning, så du betalar halva priset varje gång.',
-          linkLabel: 'Så fungerar RUT-avdraget',
-          linkTo: '/guide/rut-avdrag-fonsterputs',
+          question: 'Hur många gånger om året kan jag välja?',
+          answer: 'Du väljer två, tre eller fyra gånger om året. Vår och höst räcker för de flesta, och fler gånger passar om fönstren blir smutsiga snabbt.',
         },
       ],
     },
   ],
+  areaHub: {
+    updatedAt: '2026-12-25',
+    title: 'Områden där vi putsar fönster i Stockholm | Rutputs',
+    description:
+      'Se var i Stockholm vi putsar fönster: innerstaden, Västerort, Söderort, Solna, Sundbyberg, Järfälla, Täby, Danderyd, Lidingö och Nacka. Välj ditt område.',
+    bodyTitle: 'Områden där vi putsar fönster',
+    bodyIntro:
+      'Våra fönsterputsare arbetar i hela Stockholmsområdet. Välj ditt område för att läsa om fönstren i husen där, hur vi kommer åt dem och vad det brukar kosta.',
+  },
+  serviceHub: {
+    updatedAt: '2026-12-25',
+    title: 'Våra tjänster inom fönsterputs i Stockholm | Rutputs',
+    description:
+      'Fönsterputs för villa, lägenhet och företag, som enstaka jobb eller på abonnemang. Jämför tjänsterna och hitta den som passar dina fönster.',
+    bodyTitle: 'Tjänster inom fönsterputs',
+    bodyIntro:
+      'Vi putsar fönster i hem och lokaler i hela Stockholmsområdet. Välj det som liknar din bostad eller lokal, så får du veta vad som ingår och hur det går till.',
+    groups: [
+      {
+        heading: 'Efter bostad eller lokal',
+        items: [
+          {
+            to: '/tjanst/lagenhet-fonsterputs',
+            label: 'Fönsterputs för lägenhet',
+            text: 'Insida, utsida och inglasad balkong. Läs om portkod och nyckel, och om vad som gäller i bostadsrättsförening.',
+          },
+          {
+            to: '/tjanst/villa-fonsterputs',
+            label: 'Fönsterputs för villa och radhus',
+            text: 'Spröjs, övervåning, takfönster och uterum. Vi tar med stege och kan putsa utsidan när du inte är hemma.',
+          },
+          {
+            to: '/foretag',
+            label: 'Fönsterputs för företag',
+            text: 'Kontor, butiker, skyltfönster och föreningar. Fast pris i offerten, exklusive moms och utan RUT-avdrag.',
+          },
+        ],
+      },
+      {
+        heading: 'Efter säsong eller återkommande',
+        items: [
+          {
+            to: '/tjanst/abonnemang-fonsterputs',
+            label: 'Abonnemang på fönsterputs',
+            text: 'Två, tre eller fyra gånger om året till lägre pris per tillfälle, utan bindningstid.',
+          },
+          {
+            to: '/tjanst/varputs',
+            label: 'Vårputs',
+            text: 'När på våren du ska putsa, vad vägsmuts och pollen gör med rutorna och när du behöver boka.',
+          },
+          {
+            to: '/tjanst/hostputs',
+            label: 'Höstputs',
+            text: 'Regn, löv och lågt ljus: så får du rena fönster innan frosten kommer.',
+          },
+        ],
+      },
+    ],
+  },
+  guideHub: {
+    updatedAt: '2026-12-25',
+    title: 'Guider om fönsterputs och fönsterskötsel | Rutputs',
+    description:
+      'Guider från fönsterputsare i Stockholm: hur ofta fönstren behöver putsas, hur rutavdraget fungerar och hur du tar hand om inglasade balkonger.',
+  },
   privacy: {
     updatedAt: '2026-12-18',
     title: 'Integritetspolicy | Rutputs',

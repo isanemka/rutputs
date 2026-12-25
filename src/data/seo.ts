@@ -31,6 +31,23 @@ export interface AreaDistrict {
   slug?: string;
 }
 
+/** A real photo from a job in the area, supplied by Rutputs. */
+export interface AreaPhoto {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+}
+
+/** A real, quoted customer review from the area, supplied by Rutputs. */
+export interface AreaReview {
+  author: string;
+  text: string;
+  /** Where it was published, e.g. "Google". */
+  source: string;
+}
+
 export interface AreaSeo {
   slug: string;
   name: string;
@@ -50,6 +67,16 @@ export interface AreaSeo {
   housing: string[];
   districts: AreaDistrict[];
   tips: string[];
+  /** How the cleaner gets to the windows: door codes, keys, height. */
+  access?: { heading: string; paragraphs: string[] };
+  /** Homes in the area matched to a row in prices.js; the amounts come from that row. */
+  priceExamples?: Array<{ home: string; row: 'apartmentSmall' | 'apartmentLarge' | 'house'; note: string }>;
+  /**
+   * Local photos and reviews. The section is hidden until one of them has
+   * content. Only add material Rutputs has supplied and the customer approved.
+   */
+  photos?: AreaPhoto[];
+  reviews?: AreaReview[];
   /** Row ids from prices.js, most relevant first. */
   priceRows: Array<'apartmentSmall' | 'apartmentLarge' | 'house'>;
   priceNote: string;
@@ -77,8 +104,17 @@ export interface ServiceSeo {
   priceHeading?: string;
   /** Row ids from prices.js to show in the price table. */
   priceRows?: Array<'apartmentSmall' | 'apartmentLarge' | 'house'>;
+  /** First paragraph of the price section, which is hidden without it. */
   priceNote?: string;
-  sections?: Array<{ heading: string; paragraphs: string[] }>;
+  /** Shows the yearly cost for one, two and four visits. */
+  frequencyTable?: boolean;
+  /** Extra paragraphs after the price table. */
+  priceDetails?: string[];
+  sections?: Array<{
+    heading: string;
+    paragraphs: string[];
+    links?: Array<{ label: string; to: string }>;
+  }>;
   /** Adds a link to /foretag. */
   company?: boolean;
   guides?: string[];
@@ -115,7 +151,11 @@ export function activeSeason(seasons: SeasonalHighlight[] | undefined, isoDate: 
 interface SiteSeoContent {
   home: SeoPage & { seasonal?: SeasonalHighlight[]; featuredAreas?: string[] };
   company: SeoPage;
-  price: SeoPage;
+  price: SeoPage & { pricesUpdatedAt: string };
+  areaHub: SeoPage;
+  serviceHub: SeoPage & {
+    groups: Array<{ heading: string; items: Array<{ to: string; label: string; text: string }> }>;
+  };
   privacy: SeoPage;
   areas: AreaSeo[];
   services: ServiceSeo[];
@@ -126,6 +166,8 @@ const siteSeoContent = rawSiteSeoContent as SiteSeoContent;
 export const homeSeo = siteSeoContent.home;
 export const companySeo = siteSeoContent.company;
 export const priceSeo = siteSeoContent.price;
+export const areaHubSeo = siteSeoContent.areaHub;
+export const serviceHubSeo = siteSeoContent.serviceHub;
 export const privacySeo = siteSeoContent.privacy;
 export const areaSeoPages = siteSeoContent.areas;
 export const servicePages = siteSeoContent.services;

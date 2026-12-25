@@ -3,10 +3,10 @@
     <div class="page-stack">
       <section ref="heroSection" class="hero-shell">
         <picture class="hero-shell__media" :style="heroMediaStyle">
-          <source media="(min-width: 600px)" :srcset="randomLandscapeImage" type="image/webp">
+          <source media="(min-width: 600px)" :srcset="hero.landscapeSrcset" :sizes="hero.sizes" type="image/webp">
           <img
             class="hero-shell__image"
-            :src="randomPortraitImage"
+            :src="hero.portrait"
             alt="Professionell fönsterputsning i Stockholm"
             fetchpriority="high"
             decoding="async"
@@ -17,8 +17,9 @@
           <span class="hero-kicker">Lokala fönsterputsare</span>
           <h1 class="hero-title">Professionell fönsterputs i Stockholm</h1>
           <p class="hero-lead">
-            Vi hjälper hushåll och företag i Stockholm med fönsterputsning. Berätta lite om dina fönster i formuläret så återkommer vi med en personlig offert.
-            Vi tar hand om både enstaka putsningar och återkommande upplägg, med erfarna fönsterputsare som redan arbetar i ditt område.
+            Våra fönsterputsare putsar fönster i lägenheter, villor och lokaler i hela Stockholmsområdet. Lägenhet från
+            {{ minPrice }}&nbsp;kr och villa från {{ houseFromPrice }}&nbsp;kr efter RUT-avdrag, med fast pris och allt material inräknat.
+            Beskriv dina fönster i formuläret, så får du en gratis offert.
           </p>
           <div class="hero-actions">
             <q-btn class="text-black" label="Begär offert" color="accent" unelevated to="/pris" />
@@ -37,20 +38,36 @@
         </div>
       </section>
 
-      <section v-if="seasonal" class="editorial-panel editorial-panel--solid landing-seasonal">
-        <span class="section-kicker">{{ seasonal.kicker }}</span>
-        <h2 class="section-title">{{ seasonal.heading }}</h2>
-        <p class="section-text">{{ seasonal.text }}</p>
-        <div class="hero-actions q-pt-sm">
-          <q-btn
-            unelevated
-            color="accent"
-            text-color="black"
-            :label="seasonal.linkLabel"
-            :to="seasonal.to"
-            class="landing-seasonal__guide"
-          />
-          <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
+      <section class="editorial-panel editorial-panel--solid">
+        <span class="section-kicker">Kort om tjänsten</span>
+        <h2 class="section-title">Fönsterputsning med fast pris i hela Stockholmsområdet</h2>
+        <div class="mini-card-grid q-mt-lg">
+          <article class="mini-card">
+            <h3 class="mini-card__title">Vad som ingår</h3>
+            <p class="mini-card__text">
+              Utsida, insida eller även mellan glasen – du väljer. Vi tar med stege och allt material.
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Var vi arbetar</h3>
+            <p class="mini-card__text">
+              Från Upplands-Bro och Täby i norr till Farsta och Saltsjöbaden i söder.
+              <router-link :to="{ hash: '#areas' }" class="text-accent text-weight-bold">Se områden</router-link>
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Vad det kostar</h3>
+            <p class="mini-card__text">
+              Lägenhet från {{ minPrice }}&nbsp;kr och villa oftast {{ housePrice }} efter RUT-avdrag.
+              <router-link to="/pris" class="text-accent text-weight-bold">Se prislistan</router-link>
+            </p>
+          </article>
+          <article class="mini-card">
+            <h3 class="mini-card__title">Hur du bokar</h3>
+            <p class="mini-card__text">
+              Beskriv dina fönster i formuläret. Du får en offert med fast pris och sedan bokar vi en tid som passar.
+            </p>
+          </article>
         </div>
       </section>
 
@@ -63,8 +80,7 @@
             ringa runt eller vänta på otydliga offerter. Du skickar in en enkel förfrågan och får en personlig offert och snabb återkoppling direkt från oss.
           </p>
           <p class="section-text">
-            Du betalar ett fast pris efter RUT-avdrag, aldrig timpris: en lägenhet från {{ minPrice }}&nbsp;kr och en villa
-            oftast {{ housePrice }}. Se
+            Du betalar ett fast pris efter RUT-avdrag, aldrig timpris. Se
             <router-link to="/pris" class="text-accent text-weight-bold">priser för fönsterputs i Stockholm</router-link>
             med och utan RUT-avdrag.
           </p>
@@ -84,12 +100,13 @@
             <li>Möjlighet till abonnemang för dig som vill ha återkommande puts.</li>
             <li>Smidig väg från första klick till bekräftad tid.</li>
           </ul>
+          <WorkPhoto />
         </div>
       </section>
 
       <section class="editorial-panel editorial-panel--solid">
         <span class="section-kicker">Så går det till</span>
-        <h2 class="section-title">Tre enkla steg till skinande rena fönster</h2>
+        <h2 class="section-title">Så bokar du fönsterputs</h2>
         <div class="mini-card-grid">
           <article class="mini-card">
             <h3 class="mini-card__title">1. Välj bostad</h3>
@@ -110,6 +127,23 @@
         </div>
       </section>
 
+      <section v-if="seasonal" class="editorial-panel editorial-panel--solid landing-seasonal">
+        <span class="section-kicker">{{ seasonal.kicker }}</span>
+        <h2 class="section-title">{{ seasonal.heading }}</h2>
+        <p class="section-text">{{ seasonal.text }}</p>
+        <div class="hero-actions q-pt-sm">
+          <q-btn
+            unelevated
+            color="accent"
+            text-color="black"
+            :label="seasonal.linkLabel"
+            :to="seasonal.to"
+            class="landing-seasonal__guide"
+          />
+          <q-btn outline color="primary" label="Se priser och begär offert" to="/pris" />
+        </div>
+      </section>
+
       <section class="editorial-panel">
         <span class="section-kicker">Tjänster</span>
         <h2 class="section-title">Fönsterputs för lägenhet, villa och företag</h2>
@@ -121,6 +155,9 @@
             <p class="mini-card__text">{{ service.text }}</p>
           </article>
         </div>
+        <p class="section-text q-mt-md">
+          <router-link to="/tjanst" class="text-accent text-weight-bold">Jämför alla tjänster</router-link>
+        </p>
       </section>
 
       <section class="section-grid section-grid--two">
@@ -244,24 +281,19 @@
           Våra fönsterputsare finns i hela Stockholmsområdet, så vi kan erbjuda snabb bokning och ett smidigt upplägg för
           återkommande kunder var du än bor. Välj din ort för att läsa mer om hur tjänsten passar där du bor.
         </p>
-        <p class="section-text">
-          Mest efterfrågat:
-          <template v-for="(item, index) in featuredAreas" :key="item.slug">
-            <router-link :to="'/omrade/' + item.slug" class="text-accent text-weight-bold">Fönsterputs {{ item.locative }}</router-link>{{ index < featuredAreas.length - 1 ? ', ' : '.' }}
-          </template>
-        </p>
         <div class="area-link-grid q-mt-lg">
           <router-link
-            v-for="item in areaLinks"
+            v-for="item in featuredAreas"
             :key="item.slug"
             :to="'/omrade/' + item.slug"
             class="area-link text-accent text-weight-bold"
           >
-            {{ item.name }}
+            Fönsterputs {{ item.locative }}
           </router-link>
         </div>
         <p class="section-text" style="margin-top: 2rem">
-          Bor du i ett annat område? Skicka in en förfrågan ändå så ser vi om vi kan hjälpa dig.
+          <router-link to="/omrade" class="text-accent text-weight-bold">Se alla områden där vi putsar fönster</router-link>.
+          Bor du någon annanstans? Skicka in en förfrågan ändå, så ser vi om vi kan hjälpa dig.
         </p>
       </section>
 
@@ -335,9 +367,10 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
-import { areas } from 'src/data/areas';
-import { activeSeason, getAreaBySlug, homeSeo } from 'src/data/seo';
-import { areaLocative } from 'src/data/site-pages';
+import WorkPhoto from 'src/components/WorkPhoto.vue';
+import { featuredAreas } from 'src/data/areas';
+import { activeSeason, homeSeo } from 'src/data/seo';
+import { heroImagesFor } from 'src/data/site-pages';
 import { reviewsData } from 'src/data/reviews';
 import { getGuidesSortedByDate } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
@@ -348,11 +381,8 @@ const guides = getGuidesSortedByDate();
 
 const house = getPriceRow('house');
 const minPrice = formatAmount(MIN_PRICE);
+const houseFromPrice = house ? formatAmount(house.min) : '';
 const housePrice = house ? formatRange(house.min, house.max) : '';
-const featuredAreas = (homeSeo.featuredAreas ?? [])
-  .map((slug) => getAreaBySlug(slug))
-  .filter((area): area is NonNullable<typeof area> => !!area)
-  .map((area) => ({ slug: area.slug, locative: areaLocative(area) }));
 const serviceCards = [
   {
     to: '/tjanst/lagenhet-fonsterputs',
@@ -388,33 +418,16 @@ const serviceCards = [
   },
 ];
 
-const landscapeImages = [
-  '/img/25050.webp',
-  '/img/25051.webp',
-  '/img/25052.webp',
-  '/img/25053.webp',
-  '/img/25054.webp',
-  '/img/25055.webp'
-];
-
-const portraitImages = [
-  '/img/15050.webp',
-  '/img/15051.webp',
-  '/img/15052.webp',
-  '/img/15053.webp'
-];
+// One fixed photo: swapping it after load would download a second hero image.
+const hero = heroImagesFor('/');
 
 export default defineComponent({
   name: 'LandingComponent',
+  components: { WorkPhoto },
   setup() {
     const heroSection = ref<HTMLElement | null>(null);
     const parallaxOffset = ref(0);
-    const randomLandscapeImage = ref(landscapeImages[0]);
-    const randomPortraitImage = ref(portraitImages[0]);
     let animationFrameId = 0;
-    let portraitTimerId: ReturnType<typeof setTimeout> | number = 0;
-
-    const pickRandomImage = (images: string[]) => images[Math.floor(Math.random() * images.length)];
 
     // Omdömeskarusellen är en native scroll-container med scroll-snap, så
     // korten går att svepa mellan även utan JS. Pilarna och punkterna nedan
@@ -568,19 +581,6 @@ export default defineComponent({
     };
 
     onMounted(() => {
-      randomLandscapeImage.value = pickRandomImage(landscapeImages);
-      // Defer portrait randomization until the browser is idle (after initial
-      // paint). The prerendered src="/img/15050.webp" is preloaded in
-      // index.html so it starts loading immediately; randomising before that
-      // download completes would force a second image request and delay LCP.
-      const randomizePortrait = () => {
-        randomPortraitImage.value = pickRandomImage(portraitImages);
-      };
-      if ('requestIdleCallback' in window) {
-        portraitTimerId = window.requestIdleCallback(randomizePortrait, { timeout: 5000 });
-      } else {
-        portraitTimerId = setTimeout(randomizePortrait, 3000);
-      }
       updateParallax();
       measureReviews();
 
@@ -601,14 +601,6 @@ export default defineComponent({
       if (reviewFrameId) {
         window.cancelAnimationFrame(reviewFrameId);
       }
-
-      if (portraitTimerId) {
-        if ('cancelIdleCallback' in window) {
-          window.cancelIdleCallback(portraitTimerId as number);
-        } else {
-          clearTimeout(portraitTimerId as ReturnType<typeof setTimeout>);
-        }
-      }
     });
 
     const heroMediaStyle = computed(() => ({
@@ -625,21 +617,19 @@ export default defineComponent({
       seasonal.value = activeSeason(homeSeo.seasonal, isoToday);
     });
 
-    const areaLinks = areas;
     return {
-      areaLinks,
       featuredAreas,
       minPrice,
+      houseFromPrice,
       housePrice,
       seasonal,
       serviceCards,
       guides,
       homeFaqs,
       reviewsData,
+      hero,
       heroMediaStyle,
       heroSection,
-      randomLandscapeImage,
-      randomPortraitImage,
       reviewTrack,
       reviewsOverflow,
       activeReviewIndex,
