@@ -11,7 +11,7 @@
 
       <section class="hero-shell area-hero">
         <picture class="hero-shell__media area-hero__media">
-          <source media="(min-width: 600px)" :srcset="hero.landscape" type="image/webp">
+          <source media="(min-width: 600px)" :srcset="hero.landscapeSrcset" :sizes="hero.sizes" type="image/webp">
           <img class="hero-shell__image" :src="hero.portrait" :alt="service.bodyTitle" fetchpriority="high">
         </picture>
         <div class="hero-shell__content">

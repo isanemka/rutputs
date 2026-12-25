@@ -14,7 +14,7 @@
       </nav>
       <section class="hero-shell area-hero">
         <picture class="hero-shell__media area-hero__media">
-          <source media="(min-width: 600px)" :srcset="hero.landscape" type="image/webp">
+          <source media="(min-width: 600px)" :srcset="hero.landscapeSrcset" :sizes="hero.sizes" type="image/webp">
           <img class="hero-shell__image" :src="hero.portrait" :alt="'Fönsterputs ' + inArea" fetchpriority="high">
         </picture>
         <div class="hero-shell__content">
@@ -59,6 +59,7 @@
             <li>Vi bokar en tid som passar och tar med stege och allt material.</li>
             <li>RUT-avdraget dras direkt på fakturan, vi sköter kontakten med Skatteverket.</li>
           </ul>
+          <WorkPhoto />
         </div>
       </section>
 
@@ -215,6 +216,7 @@
 import { defineComponent, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import PriceTable from 'src/components/PriceTable.vue';
+import WorkPhoto from 'src/components/WorkPhoto.vue';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
 import { getGuideBySlug } from 'src/data/guides';
 import { areaLocative, heroImagesFor } from 'src/data/site-pages';
@@ -222,7 +224,7 @@ import { formatRange, getPriceRow } from 'src/data/prices';
 
 export default defineComponent({
   name: 'AreaComponent',
-  components: { PriceTable },
+  components: { PriceTable, WorkPhoto },
   setup() {
     const route = useRoute();
 

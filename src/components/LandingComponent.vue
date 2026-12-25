@@ -3,10 +3,10 @@
     <div class="page-stack">
       <section ref="heroSection" class="hero-shell">
         <picture class="hero-shell__media" :style="heroMediaStyle">
-          <source media="(min-width: 600px)" :srcset="randomLandscapeImage" type="image/webp">
+          <source media="(min-width: 600px)" :srcset="hero.landscapeSrcset" :sizes="hero.sizes" type="image/webp">
           <img
             class="hero-shell__image"
-            :src="randomPortraitImage"
+            :src="hero.portrait"
             alt="Professionell fönsterputsning i Stockholm"
             fetchpriority="high"
             decoding="async"
@@ -100,6 +100,7 @@
             <li>Möjlighet till abonnemang för dig som vill ha återkommande puts.</li>
             <li>Smidig väg från första klick till bekräftad tid.</li>
           </ul>
+          <WorkPhoto />
         </div>
       </section>
 
@@ -366,8 +367,10 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import WorkPhoto from 'src/components/WorkPhoto.vue';
 import { featuredAreas } from 'src/data/areas';
 import { activeSeason, homeSeo } from 'src/data/seo';
+import { heroImagesFor } from 'src/data/site-pages';
 import { reviewsData } from 'src/data/reviews';
 import { getGuidesSortedByDate } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
@@ -415,33 +418,16 @@ const serviceCards = [
   },
 ];
 
-const landscapeImages = [
-  '/img/25050.webp',
-  '/img/25051.webp',
-  '/img/25052.webp',
-  '/img/25053.webp',
-  '/img/25054.webp',
-  '/img/25055.webp'
-];
-
-const portraitImages = [
-  '/img/15050.webp',
-  '/img/15051.webp',
-  '/img/15052.webp',
-  '/img/15053.webp'
-];
+// One fixed photo: swapping it after load would download a second hero image.
+const hero = heroImagesFor('/');
 
 export default defineComponent({
   name: 'LandingComponent',
+  components: { WorkPhoto },
   setup() {
     const heroSection = ref<HTMLElement | null>(null);
     const parallaxOffset = ref(0);
-    const randomLandscapeImage = ref(landscapeImages[0]);
-    const randomPortraitImage = ref(portraitImages[0]);
     let animationFrameId = 0;
-    let portraitTimerId: ReturnType<typeof setTimeout> | number = 0;
-
-    const pickRandomImage = (images: string[]) => images[Math.floor(Math.random() * images.length)];
 
     // Omdömeskarusellen är en native scroll-container med scroll-snap, så
     // korten går att svepa mellan även utan JS. Pilarna och punkterna nedan
@@ -595,19 +581,6 @@ export default defineComponent({
     };
 
     onMounted(() => {
-      randomLandscapeImage.value = pickRandomImage(landscapeImages);
-      // Defer portrait randomization until the browser is idle (after initial
-      // paint). The prerendered src="/img/15050.webp" is preloaded in
-      // index.html so it starts loading immediately; randomising before that
-      // download completes would force a second image request and delay LCP.
-      const randomizePortrait = () => {
-        randomPortraitImage.value = pickRandomImage(portraitImages);
-      };
-      if ('requestIdleCallback' in window) {
-        portraitTimerId = window.requestIdleCallback(randomizePortrait, { timeout: 5000 });
-      } else {
-        portraitTimerId = setTimeout(randomizePortrait, 3000);
-      }
       updateParallax();
       measureReviews();
 
@@ -627,14 +600,6 @@ export default defineComponent({
 
       if (reviewFrameId) {
         window.cancelAnimationFrame(reviewFrameId);
-      }
-
-      if (portraitTimerId) {
-        if ('cancelIdleCallback' in window) {
-          window.cancelIdleCallback(portraitTimerId as number);
-        } else {
-          clearTimeout(portraitTimerId as ReturnType<typeof setTimeout>);
-        }
       }
     });
 
@@ -662,10 +627,9 @@ export default defineComponent({
       guides,
       homeFaqs,
       reviewsData,
+      hero,
       heroMediaStyle,
       heroSection,
-      randomLandscapeImage,
-      randomPortraitImage,
       reviewTrack,
       reviewsOverflow,
       activeReviewIndex,

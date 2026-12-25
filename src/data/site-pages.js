@@ -37,13 +37,16 @@ const START = { name: 'Start', path: '/' };
 const AREAS = { name: 'Områden', path: '/omrade' };
 const SERVICES = { name: 'Tjänster', path: '/tjanst' };
 
-const LANDSCAPE_IMAGES = [
-  '/img/25050.webp',
-  '/img/25051.webp',
-  '/img/25052.webp',
-  '/img/25053.webp',
-  '/img/25054.webp',
-  '/img/25055.webp',
+// Landscape photos in public/img. widths lists the resized files made by
+// scripts/generate-hero-images.mjs (25050-800.webp); the original is only the
+// source, except for 25053, which is too small to resize.
+export const LANDSCAPE_PHOTOS = [
+  { name: '25050', widths: [800, 1200, 1600], alt: 'Fönsterputsare tvättar ett fönster med tvättpäls och skrapa' },
+  { name: '25051', widths: [800, 1200, 1600], alt: 'Fönsterputsare drar av vattnet från ett fönster som öppnas inåt' },
+  { name: '25052', widths: [800, 1200, 1600], alt: 'Fönsterputsare putsar insidan av ett fönster' },
+  { name: '25053', widths: [], alt: 'Fönsterputsare drar av vattnet från ett fönster med skrapa' },
+  { name: '25054', widths: [800, 1200, 1600], alt: 'Fönsterputsare med skrapa och tvättpäls vid ett öppet fönster' },
+  { name: '25055', widths: [800, 1200, 1600], alt: 'Fönsterputsare drar skrapan över en våt ruta' },
 ];
 const PORTRAIT_IMAGES = ['/img/15050.webp', '/img/15051.webp', '/img/15052.webp', '/img/15053.webp'];
 
@@ -94,15 +97,37 @@ function hashString(value) {
   return hash;
 }
 
-export function heroImagesFor(path) {
-  if (path === '/') {
-    return { portrait: PORTRAIT_IMAGES[0], landscape: LANDSCAPE_IMAGES[0] };
+function landscapeSources({ name, widths }) {
+  if (!widths.length) {
+    return { src: `/img/${name}.webp`, srcset: undefined };
   }
-  const hash = hashString(path);
+  return {
+    src: `/img/${name}-1200.webp`,
+    srcset: widths.map((width) => `/img/${name}-${width}.webp ${width}w`).join(', '),
+  };
+}
+
+/** Rendered width of the hero: full width up to the 1180px page column. */
+export const HERO_SIZES = '(min-width: 1204px) 1180px, 100vw';
+
+export function heroImagesFor(path) {
+  const hash = path === '/' ? 0 : hashString(path);
+  const { src, srcset } = landscapeSources(LANDSCAPE_PHOTOS[hash % LANDSCAPE_PHOTOS.length]);
   return {
     portrait: PORTRAIT_IMAGES[hash % PORTRAIT_IMAGES.length],
-    landscape: LANDSCAPE_IMAGES[hash % LANDSCAPE_IMAGES.length],
+    landscape: src,
+    landscapeSrcset: srcset ?? src,
+    sizes: HERO_SIZES,
   };
+}
+
+/** A photo for the page's content: sharp enough, and not the page's own hero. */
+export function workPhotoFor(path) {
+  const hash = path === '/' ? 0 : hashString(path);
+  const hero = LANDSCAPE_PHOTOS[hash % LANDSCAPE_PHOTOS.length];
+  const candidates = LANDSCAPE_PHOTOS.filter((photo) => photo.widths.length && photo !== hero);
+  const photo = candidates[hash % candidates.length];
+  return { ...landscapeSources(photo), alt: photo.alt };
 }
 
 /**

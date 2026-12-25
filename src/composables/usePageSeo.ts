@@ -45,7 +45,14 @@ export function usePageSeo(): void {
       // The hero photo is the LCP element on these pages; start loading the
       // right variant before the CSS and JS are parsed.
       link.heroPortrait = { rel: 'preload', as: 'image', href: page.hero.portrait, media: '(max-width: 599px)' };
-      link.heroLandscape = { rel: 'preload', as: 'image', href: page.hero.landscape, media: '(min-width: 600px)' };
+      link.heroLandscape = {
+        rel: 'preload',
+        as: 'image',
+        href: page.hero.landscape,
+        imagesrcset: page.hero.landscapeSrcset,
+        imagesizes: page.hero.sizes,
+        media: '(min-width: 600px)',
+      };
     }
 
     if ('canonical' in page && !page.noindex) {
