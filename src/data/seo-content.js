@@ -540,48 +540,83 @@ const siteSeoContent = {
     },
     {
       slug: 'hostputs',
-      updatedAt: '2026-10-31',
+      updatedAt: '2026-12-25',
       name: 'Höstputs',
-      title: 'Höstputs av fönster i Stockholm – boka med RUT | Rutputs',
+      title: 'Höstputs av fönster – löv, regn och när du bokar | Rutputs',
       description:
-        'Boka höstputsning av fönstren i Stockholm. RUT-avdrag från 499 kr. Få bort sommarens damm, regnränder och insekter inför vintern. Smidig bokning online.',
-      bodyTitle: 'Höstputs av fönster i Stockholm',
+        'När ska man putsa fönstren på hösten? Så påverkar regn, löv och mörker rutorna, och så bokar du höstputs i Stockholm innan frosten kommer.',
+      bodyTitle: 'Höstputs av fönster',
       bodyIntro:
-        'När mörkret kryper in tidigare på dagen blir varje smutsig fönsterruta extra tydlig. Med en höstputs får du bort sommarens damm, regnränder och insektsspår innan vintern slår till. Det ger ljusare rum, bättre utsikt och en känsla av att hemmet är förberett för den mörkare halvan av året.',
-      priceHeading: 'Vad kostar höstputs av fönster?',
-      priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
-      priceNote: 'Höstputs kostar lika mycket som vanlig fönsterputs: en lägenhet från 499 kr och en normalstor villa 799–2 199 kr efter RUT-avdrag. Bokar du med en granne samma dag får ni båda rabatt.',
+        'På hösten står solen lågt och varje rand syns, samtidigt som regn, damm och löv smutsar ner rutorna. Här får du veta när det är bäst att putsa, vad hösten gör med fönstren och hur du hinner boka innan frosten.',
+      priceHeading: 'Kostar höstputs mer än vanlig fönsterputs?',
+      priceNote: 'Nej, priset är detsamma året om. Du får ett fast pris efter RUT-avdrag utifrån dina fönster och vad som ska putsas. Bokar du med en granne samma dag får ni båda rabatt.',
+      sections: [
+        {
+          heading: 'När på hösten ska man putsa fönstren?',
+          paragraphs: [
+            'Mitten av september till slutet av oktober passar de flesta. Då är sommarens damm och insektsspår kvar på rutorna, men det är fortfarande plusgrader.',
+            'Har du stora lövträd nära huset kan du vänta tills det mesta har fallit, ofta i slutet av oktober eller början av november. Vänta inte för länge: när det blir minusgrader fryser vattnet på utsidan.',
+          ],
+        },
+        {
+          heading: 'Regn, damm och ränder',
+          paragraphs: [
+            'Regn gör inte fönstren smutsiga i sig. Det är dammet, pollenet och avgaserna som redan sitter på glaset som löses upp och rinner ner i ränder. Har fönstren inte putsats sedan våren syns det tydligt efter några veckors höstväder.',
+            'Nyputsat glas klarar regn bättre, eftersom det inte finns något smutslager att lösa upp. Därför gör det sällan något om det regnar dagarna efter en putsning.',
+          ],
+        },
+        {
+          heading: 'Löv, takfönster och uterum',
+          paragraphs: [
+            'Våta löv klistrar sig fast på takfönster, uterumstak och fönsterbleck och kan lämna bruna fläckar om de blir liggande. Sopa gärna bort lösa löv från altanen och uterummet innan vi kommer.',
+            'Vill du ha uterum eller takfönster putsade samtidigt som resten av fönstren, skriv det i förfrågan så räknar vi med det från början.',
+          ],
+        },
+        {
+          heading: 'Rena fönster när det är mörkt',
+          paragraphs: [
+            'Från november är dagarna korta i Stockholm, och smutsiga rutor stänger ute en del av det ljus som finns. Därför är höstputsen lika viktig som vårputsen för många, särskilt i lägenheter med få fönster.',
+            'Boka gärna två till tre veckor i förväg och skriv vilka veckor som passar. Missar du hösten går insidan och mellan glasen att putsa hela vintern.',
+          ],
+          links: [
+            { label: 'Fönsterputs i Stockholm året om', to: '/' },
+            { label: 'Fönsterputs inför jul och nyår', to: '/guide/fonsterputs-infor-jul-och-vinter' },
+          ],
+        },
+      ],
       guides: ['fonsterputs-infor-jul-och-vinter', 'hur-ofta-ska-man-putsa-fonster', 'rut-avdrag-fonsterputs'],
       areas: ['jarfalla', 'bromma', 'sollentuna', 'taby', 'solna', 'lidingo'],
       benefits: [
-        'Maximera ljusinsläppet under den mörka årstiden.',
-        'Bli av med damm, regnränder och insektsspår från sommaren.',
-        'Bra läge att passa på innan första frosten kommer.',
-        'RUT-avdrag direkt på priset – från 499 kr.',
-        'Kombinera gärna med abonnemang för en automatisk vårputs nästa år.',
+        'Sommarens damm, pollen och insektsspår försvinner innan vintern.',
+        'Mer dagsljus in under den mörka delen av året.',
+        'Du väljer själv: bara utsidan, eller även insidan och mellan glasen.',
+        'RUT-avdraget dras direkt på fakturan.',
+        'Rabatt för er båda om du och en granne bokar samma dag i samma område.',
       ],
       faq: [
         {
-          question: 'När är bäst att boka höstputs?',
+          question: 'När är det bäst att boka höstputs?',
           answer:
-            'Från mitten av september till slutet av oktober. Många väljer en sista helg innan första frosten, men putsning fungerar bra hela hösten.',
+            'Från mitten av september till slutet av oktober, innan det blir minusgrader. Boka gärna två till tre veckor i förväg.',
+          linkLabel: 'Begär offert',
+          linkTo: '/pris',
         },
         {
-          question: 'Behöver jag putsa fönstren även på hösten?',
+          question: 'Ska jag vänta tills löven har fallit?',
           answer:
-            'Många gör bara vårputs, men en höstputs gör en stor skillnad under den mörka delen av året, då varje droppe ljus räknas. Sotpartiklar och regnskvätt sätter sig också tydligare under hösten.',
+            'Bara om huset står nära stora lövträd, eller om du har takfönster eller uterum som samlar löv. Annars kan du putsa så snart det passar.',
+        },
+        {
+          question: 'Räcker det inte med vårputs?',
+          answer:
+            'För en del gör det det. Men mellan maj och oktober hinner det samlas damm, pollen och regnränder, och det märks mest när solen står lågt.',
         },
         {
           question: 'Kan jag teckna abonnemang som börjar med höstputs?',
           answer:
-            'Ja, många kunder börjar med en höstputs och tecknar sedan abonnemang för automatisk vårputs nästa år.',
+            'Ja, du kan börja med en höstputs och sedan ha abonnemang, så bokar vi in vårputsen åt dig.',
           linkLabel: 'Läs mer om abonnemang',
           linkTo: '/tjanst/abonnemang-fonsterputs',
-        },
-        {
-          question: 'Tar det längre tid att göra höstputs?',
-          answer:
-            'Nej, det är samma jobb som vanlig fönsterputsning. Tidsåtgången beror på antalet fönster och tillgängligheten.',
         },
       ],
     },
