@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
 import { bids, cleaners, customers, jobInvitations, jobs, loginCodes, messages, properties, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
-import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
+import { AREA_REGIONS, areaText, coversPostalCode, createCleanerInvite, extraPrefixes, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
 import { tpl } from '@/lib/templates';
 import { invitationLink } from '@/lib/urls';
 import { decryptPii } from '@/lib/crypto';
@@ -1163,5 +1163,20 @@ describe('områden utanför Stockholm', () => {
     const invites = await msgs({ kind: 'cleaner_invitation', jobId: localJob });
     expect(invites.map((m) => m.recipient)).toEqual(['+46702707070']);
     await setCleanerStatus(db, local.id, 'paused', {}, T);
+  });
+
+  it('hela Örebroområdet täcker orterna där och kan kombineras med hela Stockholmsområdet', () => {
+    const all = AREA_REGIONS[1].allValue!.split(',');
+    const orebro = { coversAllAreas: false, postalPrefixes: all };
+    expect(['702 10', '692 30', '713 31', '719 30'].every((p) => coversPostalCode(orebro, p))).toBe(true);
+    expect(['168 30', '732 30'].some((p) => coversPostalCode(orebro, p))).toBe(false);
+    expect(areaText(orebro)).toBe('Hela Örebroområdet');
+    expect(extraPrefixes({ postalPrefixes: [...all, '761'] })).toEqual(['761']);
+
+    const both = { coversAllAreas: true, postalPrefixes: all };
+    expect(coversPostalCode(both, '168 30') && coversPostalCode(both, '702 10')).toBe(true);
+    expect(coversPostalCode(both, '411 01')).toBe(false);
+    expect(areaText(both)).toBe('Hela Stockholmsområdet, Hela Örebroområdet');
+    expect(areaText({ coversAllAreas: false, postalPrefixes: ['70', '692'] })).toBe('Örebro, Kumla');
   });
 });
