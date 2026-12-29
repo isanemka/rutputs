@@ -1,6 +1,12 @@
 <template>
   <q-page class="page-shell">
     <div class="page-stack">
+      <router-link to="/omrade/orebro" class="landing-news">
+        <span class="landing-news__label">Nyhet</span>
+        <span class="landing-news__text">Nu putsar vi fönster även i Örebro med omnejd.</span>
+        <span class="landing-news__more">Fönsterputs i Örebro</span>
+      </router-link>
+
       <section ref="heroSection" class="hero-shell">
         <picture class="hero-shell__media" :style="heroMediaStyle">
           <source media="(min-width: 600px)" :srcset="hero.landscapeSrcset" :sizes="hero.sizes" type="image/webp">
@@ -51,7 +57,7 @@
           <article class="mini-card">
             <h3 class="mini-card__title">Var vi arbetar</h3>
             <p class="mini-card__text">
-              Från Upplands-Bro och Täby i norr till Farsta och Saltsjöbaden i söder.
+              I hela Stockholmsområdet, från Upplands-Bro och Täby till Farsta och Saltsjöbaden, och i Örebro med omnejd.
               <router-link :to="{ hash: '#areas' }" class="text-accent text-weight-bold">Se områden</router-link>
             </p>
           </article>
@@ -293,6 +299,7 @@
         </div>
         <p class="section-text" style="margin-top: 2rem">
           <router-link to="/omrade" class="text-accent text-weight-bold">Se alla områden där vi putsar fönster</router-link>.
+          Vi putsar även i orterna runt Örebro.
           Bor du någon annanstans? Skicka in en förfrågan ändå, så ser vi om vi kan hjälpa dig.
         </p>
       </section>
@@ -642,6 +649,58 @@ export default defineComponent({
 });
 </script>
 <style>
+.landing-news {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.9rem clamp(1.25rem, 2.5vw, 2rem);
+  border: 1px solid var(--surface-outline);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  box-shadow: var(--surface-shadow);
+  color: inherit;
+  text-decoration: none;
+}
+
+.landing-news__label {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: #C04D00;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.landing-news__text {
+  font-weight: 600;
+}
+
+.landing-news__more {
+  color: #C04D00;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 599px) {
+  .landing-news {
+    flex-wrap: nowrap;
+    padding: 0.7rem 1rem;
+  }
+
+  .landing-news__more {
+    display: none;
+  }
+
+  .landing-news__text {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
 .hero-shell__media {
   will-change: transform;
 }

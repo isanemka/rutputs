@@ -39,6 +39,11 @@ const areaGroups = [
     text: 'Villor och radhus i Saltsjöbaden, Saltsjö-Boo och Älta och nya lägenheter i Nacka strand och Sickla.',
     slugs: ['nacka', 'saltsjobaden', 'saltsjo-boo', 'alta'],
   },
+  {
+    name: 'Örebro med omnejd',
+    text: 'Lägenheter och villor i Örebro och orterna runt omkring, från Frövi i norr till Hallsberg i söder.',
+    slugs: ['orebro'],
+  },
 ];
 
 export default areaGroups;

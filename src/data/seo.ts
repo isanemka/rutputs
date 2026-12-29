@@ -53,6 +53,8 @@ export interface AreaSeo {
   name: string;
   /** Preposition used with the name: "i" (default) or "på" (på Östermalm). */
   prep?: 'i' | 'på';
+  /** County for areas outside Stockholms län, e.g. "Örebro län". */
+  county?: string;
   /** ISO date of the last meaningful content change; becomes <lastmod> in sitemap.xml. */
   updatedAt: string;
   /** Slug of the area page this one belongs to, e.g. Viksjö → Järfälla. */

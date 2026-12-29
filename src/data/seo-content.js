@@ -13,7 +13,7 @@ const siteSeoContent = {
     // The most important area pages (most impressions in Search Console,
     // December 2026), linked from the home page, /pris and the footer. All
     // other areas are reached through the overview at /omrade.
-    featuredAreas: ['sundbyberg', 'lidingo', 'taby', 'danderyd', 'sollentuna', 'kungsholmen', 'norrmalm', 'hasselby', 'nacka', 'solna', 'jarfalla', 'ostermalm', 'bromma'],
+    featuredAreas: ['sundbyberg', 'lidingo', 'taby', 'danderyd', 'sollentuna', 'kungsholmen', 'norrmalm', 'hasselby', 'nacka', 'solna', 'jarfalla', 'ostermalm', 'bromma', 'orebro'],
     bodyIntro:
       'Vi erbjuder professionell fönsterputsning i Stockholm för privatpersoner och företag. Med RUT-avdrag börjar priset från 499 kr och du fyller enkelt i en förfrågan så återkommer vi med en personlig offert. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.',
     // Seasonal highlights on the home page. Each is shown between the
@@ -61,7 +61,7 @@ const siteSeoContent = {
       },
       {
         question: 'Vilka områden täcker ni?',
-        answer: `Vi arbetar i stora delar av Stockholm: ${areas.map((area) => area.name).join(', ')}. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.`,
+        answer: `Vi arbetar i stora delar av Stockholm: ${areas.filter((area) => !area.county).map((area) => area.name).join(', ')}. Vi putsar också i Örebro och orterna runt omkring. Fyll i formuläret för att se om vi kan hjälpa dig där du bor.`,
         linkLabel: 'Se alla områden',
         linkTo: '/omrade',
       },
@@ -724,13 +724,13 @@ const siteSeoContent = {
     },
   ],
   areaHub: {
-    updatedAt: '2026-12-25',
-    title: 'Områden där vi putsar fönster i Stockholm | Rutputs',
+    updatedAt: '2026-12-29',
+    title: 'Fönsterputs i Stockholm och Örebro – alla områden | Rutputs',
     description:
-      'Se var i Stockholm vi putsar fönster: innerstaden, Västerort, Söderort, Solna, Sundbyberg, Järfälla, Täby, Danderyd, Lidingö och Nacka. Välj ditt område.',
+      'Se var vi putsar fönster: Stockholms innerstad, Västerort, Söderort, Solna, Järfälla, Täby, Danderyd, Lidingö, Nacka och Örebro. Välj ditt område.',
     bodyTitle: 'Områden där vi putsar fönster',
     bodyIntro:
-      'Våra fönsterputsare arbetar i hela Stockholmsområdet. Välj ditt område för att läsa om fönstren i husen där, hur vi kommer åt dem och vad det brukar kosta.',
+      'Våra fönsterputsare arbetar i hela Stockholmsområdet och i Örebro med omnejd. Välj ditt område för att läsa om fönstren i husen där, hur vi kommer åt dem och vad det brukar kosta.',
   },
   serviceHub: {
     updatedAt: '2026-12-25',

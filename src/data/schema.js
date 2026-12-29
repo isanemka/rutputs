@@ -15,7 +15,10 @@ const BUSINESS_TYPE = 'HomeAndConstructionBusiness';
 const STOCKHOLM_COUNTY = { '@type': 'AdministrativeArea', name: 'Stockholms län' };
 export const FROM_PRICE_SEK = MIN_PRICE;
 
-const place = (name) => ({ '@type': 'Place', name, containedInPlace: STOCKHOLM_COUNTY });
+const OREBRO_COUNTY = { '@type': 'AdministrativeArea', name: 'Örebro län' };
+const countyOf = (area) => (area.county ? { '@type': 'AdministrativeArea', name: area.county } : STOCKHOLM_COUNTY);
+
+const place = (name, county) => ({ '@type': 'Place', name, containedInPlace: county });
 
 const fromPriceOffer = () => ({
   '@type': 'Offer',
@@ -53,7 +56,7 @@ function businessCore() {
 export const businessSchema = () => ({
   '@context': CONTEXT,
   ...businessCore(),
-  areaServed: STOCKHOLM_COUNTY,
+  areaServed: [STOCKHOLM_COUNTY, OREBRO_COUNTY],
 });
 
 /** Full entity for the home page: all areas, services and reviews. */
@@ -64,7 +67,7 @@ export function fullBusinessSchema({ areas, services }) {
     description: business.description,
     slogan: business.slogan,
     knowsAbout: business.knowsAbout,
-    areaServed: areas.map((area) => place(area.name)),
+    areaServed: areas.map((area) => place(area.name, countyOf(area))),
     aggregateRating: {
       '@type': 'AggregateRating',
       ratingValue: ratingValue.toFixed(1),
@@ -105,7 +108,7 @@ export function areaBusinessSchema(area) {
     '@context': CONTEXT,
     ...businessCore(),
     description: area.description,
-    areaServed: [area.name, ...area.districts.map((d) => d.name).filter((name) => name !== area.name)].map(place),
+    areaServed: [area.name, ...area.districts.map((d) => d.name).filter((name) => name !== area.name)].map((name) => place(name, countyOf(area))),
   };
 }
 
