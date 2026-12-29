@@ -6,7 +6,7 @@ import { ActionForm, SubmitButton } from '@/components/forms';
 import { Card, Facts, INVITATION_STATUS_LABEL, Notice, PageShell, Pill, StatusBadge } from '@/components/ui';
 import { getDb } from '@/db';
 import { bids, cleaners, jobInvitations, jobs, properties } from '@/db/schema';
-import { AREA_PRESETS, areaText } from '@/lib/cleaners';
+import { AREA_REGIONS, areaText, coversAllOrebro, extraPrefixes } from '@/lib/cleaners';
 import { formatKr } from '@/lib/money';
 import { formatDate, formatDateTime } from '@/lib/time';
 import { jobRef } from '@/lib/urls';
@@ -31,7 +31,7 @@ export default async function CleanerAdminPage({ params }: { params: Promise<{ i
     .orderBy(desc(jobs.createdAt))
     .limit(50);
 
-  const extraPrefixes = c.postalPrefixes.filter((p) => !AREA_PRESETS.some((a) => a.prefix === p));
+  const allOrebro = coversAllOrebro(c);
 
   return (
     <PageShell wide>
@@ -114,24 +114,32 @@ export default async function CleanerAdminPage({ params }: { params: Promise<{ i
           <Card title="Områden och tjänster">
             <ActionForm action={updateCleanerAction} className="space-y-3">
               <input type="hidden" name="cleanerId" value={c.id} />
-              <label className="flex items-center gap-3 text-sm">
-                <input type="checkbox" name="allAreas" defaultChecked={c.coversAllAreas} className="size-5 accent-accent" /> Hela Stockholmsområdet
-              </label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {AREA_PRESETS.map((a) => (
-                  <label key={a.prefix} className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="area" value={a.prefix} defaultChecked={c.postalPrefixes.includes(a.prefix)} className="mt-0.5 size-5 shrink-0 accent-accent" />
-                    <span>
-                      <span className="font-mono">{a.prefix}</span> {a.label}
-                    </span>
-                  </label>
-                ))}
-              </div>
+              {AREA_REGIONS.map((region) => {
+                const all = region.allValue ? allOrebro : c.coversAllAreas;
+                return (
+                  <fieldset key={region.name} className="space-y-2">
+                    <legend className="mb-1 text-sm font-medium text-slate-700">{region.name}</legend>
+                    <label className="flex items-center gap-3 text-sm">
+                      <input type="checkbox" name={region.allValue ? 'area' : 'allAreas'} value={region.allValue ?? 'on'} defaultChecked={all} className="size-5 accent-accent" /> {region.allLabel}
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {region.areas.map((a) => (
+                        <label key={a.prefix} className="flex items-start gap-2 text-sm">
+                          <input type="checkbox" name="area" value={a.prefix} defaultChecked={!all && c.postalPrefixes.includes(a.prefix)} className="mt-0.5 size-5 shrink-0 accent-accent" />
+                          <span>
+                            <span className="font-mono">{a.prefix}</span> {a.label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+              })}
               <div>
                 <label htmlFor="extraPrefixes" className="label">
                   Fler postnummerprefix
                 </label>
-                <input id="extraPrefixes" name="extraPrefixes" defaultValue={extraPrefixes.join(', ')} className="field" />
+                <input id="extraPrefixes" name="extraPrefixes" defaultValue={extraPrefixes(c).join(', ')} className="field" />
               </div>
               <div className="flex flex-wrap gap-4 text-sm">
                 <label className="flex items-center gap-2">

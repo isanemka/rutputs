@@ -5,7 +5,7 @@ import { InvoiceInstructions } from '@/components/InvoiceInstructions';
 import { Card, EmptyState, Notice, PageShell, Pill } from '@/components/ui';
 import { getDb } from '@/db';
 import { bids, jobInvitations, jobs, properties } from '@/db/schema';
-import { AREA_PRESETS } from '@/lib/cleaners';
+import { areaText } from '@/lib/cleaners';
 import { formatKr } from '@/lib/money';
 import { requireCleaner } from '@/lib/session';
 import { getSettings } from '@/lib/settings';
@@ -78,9 +78,7 @@ export default async function CleanerHome() {
     .filter((r) => r.inv.status === 'won' && r.job.status === 'booked')
     .sort((a, b) => (a.job.scheduledStart?.getTime() ?? 0) - (b.job.scheduledStart?.getTime() ?? 0));
   const done = rows.filter((r) => r.inv.status === 'won' && ['done', 'invoiced', 'closed'].includes(r.job.status)).slice(0, 20);
-  const areaLabel = cleaner.coversAllAreas
-    ? 'Hela Stockholmsområdet'
-    : cleaner.postalPrefixes.map((p) => AREA_PRESETS.find((a) => a.prefix === p)?.label ?? `Postnummer ${p}…`).join(', ');
+  const areaLabel = areaText(cleaner, true);
 
   return (
     <PageShell>

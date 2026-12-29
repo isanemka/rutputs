@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { getDb, type DB } from '@/db';
 import { bids, cleaners, customers, jobInvitations, jobs, loginCodes, messages, properties, users } from '@/db/schema';
 import { requestLoginCode, userForSessionToken, verifyLoginCode } from '@/lib/auth';
-import { createCleanerInvite, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
+import { AREA_REGIONS, areaText, coversPostalCode, createCleanerInvite, extraPrefixes, getInviteByToken, setCleanerStatus, submitOnboarding, type OnboardingInput } from '@/lib/cleaners';
 import { tpl } from '@/lib/templates';
 import { invitationLink } from '@/lib/urls';
 import { decryptPii } from '@/lib/crypto';
@@ -1145,5 +1145,38 @@ describe('manuellt inlagd bokning', () => {
     await expect(
       createManualBooking(db, { ...base, email: 'utan@example.com', phone: '073-700 70 74', cleanerId: nisse.id, buyers: [] }, 'admin', T)
     ).rejects.toThrow('RUT');
+  });
+});
+
+describe('områden utanför Stockholm', () => {
+  it('skickar jobb utanför Stockholm bara till putsare med ortens postnummer', async () => {
+    const T = at('2027-06-01', '10:00');
+    const orebro = { ...intake, phone: '073-270 70 70', street: 'Örebrovägen 1', postalCode: '702 10', city: 'Örebro' };
+    const none = await createJobFromIntake(db, orebro, T);
+    expect(none.invited).toBe(0);
+    const [notice] = await msgs({ kind: 'admin_new_job', jobId: none.jobId });
+    expect(notice.body).toContain('Ingen putsare täcker området');
+
+    const local = await onboard({ companyName: 'Örebroputs', phone: '070-270 70 70', email: 'orebro@example.com', postalPrefixes: ['70'] }, T);
+    const { jobId: localJob, invited } = await createJobFromIntake(db, { ...orebro, street: 'Örebrovägen 2' }, T);
+    expect(invited).toBe(1);
+    const invites = await msgs({ kind: 'cleaner_invitation', jobId: localJob });
+    expect(invites.map((m) => m.recipient)).toEqual(['+46702707070']);
+    await setCleanerStatus(db, local.id, 'paused', {}, T);
+  });
+
+  it('hela Örebroområdet täcker orterna där och kan kombineras med hela Stockholmsområdet', () => {
+    const all = AREA_REGIONS[1].allValue!.split(',');
+    const orebro = { coversAllAreas: false, postalPrefixes: all };
+    expect(['702 10', '692 30', '713 31', '719 30'].every((p) => coversPostalCode(orebro, p))).toBe(true);
+    expect(['168 30', '732 30'].some((p) => coversPostalCode(orebro, p))).toBe(false);
+    expect(areaText(orebro)).toBe('Hela Örebroområdet');
+    expect(extraPrefixes({ postalPrefixes: [...all, '761'] })).toEqual(['761']);
+
+    const both = { coversAllAreas: true, postalPrefixes: all };
+    expect(coversPostalCode(both, '168 30') && coversPostalCode(both, '702 10')).toBe(true);
+    expect(coversPostalCode(both, '411 01')).toBe(false);
+    expect(areaText(both)).toBe('Hela Stockholmsområdet, Hela Örebroområdet');
+    expect(areaText({ coversAllAreas: false, postalPrefixes: ['70', '692'] })).toBe('Örebro, Kumla');
   });
 });

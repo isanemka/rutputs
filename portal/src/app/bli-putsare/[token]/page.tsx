@@ -3,7 +3,7 @@ import { ActionForm, SubmitButton } from '@/components/forms';
 import { InvoiceInstructions } from '@/components/InvoiceInstructions';
 import { Card, Notice, PageShell, PublicHeader } from '@/components/ui';
 import { getDb } from '@/db';
-import { AREA_PRESETS, getInviteByToken } from '@/lib/cleaners';
+import { AREA_REGIONS, getInviteByToken } from '@/lib/cleaners';
 import { getSettings } from '@/lib/settings';
 import { formatPhone } from '@/lib/validation';
 import { onboardingAction } from '../actions';
@@ -32,10 +32,10 @@ function Field({ name, label, type = 'text', required = true, hint, autoComplete
   );
 }
 
-function Check({ name, children, required = false }: { name: string; children: React.ReactNode; required?: boolean }) {
+function Check({ name, value, children, required = false }: { name: string; value?: string; children: React.ReactNode; required?: boolean }) {
   return (
     <label className="flex items-start gap-3 text-sm text-slate-800">
-      <input type="checkbox" name={name} required={required} className="mt-0.5 size-5 shrink-0 accent-accent" />
+      <input type="checkbox" name={name} value={value} required={required} className="mt-0.5 size-5 shrink-0 accent-accent" />
       <span>{children}</span>
     </label>
   );
@@ -123,18 +123,25 @@ export default async function OnboardingPage({ params }: { params: Promise<{ tok
 
             <Card title="Områden">
               <div className="space-y-3">
-                <Check name="allAreas">Jag tar jobb i hela Stockholmsområdet</Check>
-                <p className="text-sm text-slate-600">Eller välj områden (efter postnummer):</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {AREA_PRESETS.map((a) => (
-                    <label key={a.prefix} className="tile flex items-start gap-3 px-3 py-2 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                      <input type="checkbox" name="area" value={a.prefix} className="mt-0.5 size-5 shrink-0 accent-accent" />
-                      <span>
-                        <span className="font-mono font-semibold">{a.prefix}x xx</span> {a.label}
-                      </span>
-                    </label>
-                  ))}
-                </div>
+                {AREA_REGIONS.map((region) => (
+                  <fieldset key={region.name} className="space-y-3">
+                    <legend className="mb-2 font-medium text-slate-700">{region.name}</legend>
+                    <Check name={region.allValue ? 'area' : 'allAreas'} value={region.allValue ?? undefined}>
+                      Jag tar jobb i {region.allLabel.replace('Hela', 'hela')}
+                    </Check>
+                    <p className="text-sm text-slate-600">Eller välj områden (efter postnummer):</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {region.areas.map((a) => (
+                        <label key={a.prefix} className="tile flex items-start gap-3 px-3 py-2 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+                          <input type="checkbox" name="area" value={a.prefix} className="mt-0.5 size-5 shrink-0 accent-accent" />
+                          <span>
+                            <span className="font-mono font-semibold">{a.prefix.length === 2 ? `${a.prefix}x xx` : `${a.prefix} xx`}</span> {a.label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                ))}
                 <Field name="extraPrefixes" label="Fler postnummer" required={false} hint="T.ex. 186, 761 – början av postnumret, kommaseparerat." />
               </div>
             </Card>

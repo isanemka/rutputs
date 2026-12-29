@@ -8,7 +8,7 @@ import { getSettings } from './settings';
 import { tpl } from './templates';
 import { hours } from './time';
 import { absoluteUrl, onboardingLink } from './urls';
-import { normalizeOrgNr, normalizePhone, normalizePostalCode } from './validation';
+import { normalizeOrgNr, normalizePhone, normalizePostalCode, postalCodeMatches } from './validation';
 
 const INVITE_VALID_DAYS = 30;
 
@@ -123,7 +123,7 @@ export async function submitOnboarding(db: DB, inviteId: number, input: Onboardi
         postalCode,
         city: input.city.trim(),
         coversAllAreas: input.coversAllAreas,
-        postalPrefixes: input.coversAllAreas ? [] : input.postalPrefixes,
+        postalPrefixes: prefixesToSave(input),
         services: input.services,
         insuranceCompany: input.insuranceCompany.trim(),
         insuranceConfirmed: true,
@@ -218,15 +218,20 @@ export async function updateCleanerAreas(
     .update(cleaners)
     .set({
       coversAllAreas: input.coversAllAreas,
-      postalPrefixes: input.coversAllAreas ? [] : input.postalPrefixes,
+      postalPrefixes: prefixesToSave(input),
       services: input.services,
       notes: input.notes?.trim() || null,
     })
     .where(eq(cleaners.id, cleanerId));
 }
 
-/** Områdesval i onboarding (postnummerprefix, ungefärlig indelning). */
-export const AREA_PRESETS: { prefix: string; label: string }[] = [
+export interface AreaPreset {
+  prefix: string;
+  label: string;
+}
+
+/** Områdesval i onboarding och admin (postnummerprefix, ungefärlig indelning). */
+const STOCKHOLM_AREAS: AreaPreset[] = [
   { prefix: '11', label: 'Stockholm innerstad' },
   { prefix: '12', label: 'Söderort' },
   { prefix: '13', label: 'Nacka, Värmdö, Tyresö' },
@@ -238,7 +243,66 @@ export const AREA_PRESETS: { prefix: string; label: string }[] = [
   { prefix: '19', label: 'Sollentuna, Upplands Väsby, Sigtuna, Upplands-Bro' },
 ];
 
-export function areaText(c: { coversAllAreas: boolean; postalPrefixes: string[] }) {
-  if (c.coversAllAreas) return 'Hela Stockholmsområdet';
-  return c.postalPrefixes.map((p) => AREA_PRESETS.find((a) => a.prefix === p)?.label.split(' (')[0] ?? `${p}…`).join(', ') || '–';
+const OREBRO_AREAS: AreaPreset[] = [
+  { prefix: '70', label: 'Örebro (även Glanshammar och Almbro)' },
+  { prefix: '691', label: 'Karlskoga' },
+  { prefix: '692', label: 'Kumla' },
+  { prefix: '693', label: 'Degerfors' },
+  { prefix: '694', label: 'Hallsberg' },
+  { prefix: '695', label: 'Laxå' },
+  { prefix: '696', label: 'Askersund' },
+  { prefix: '697', label: 'Pålsboda, Sköllersta' },
+  { prefix: '711', label: 'Lindesberg' },
+  { prefix: '712', label: 'Hällefors, Grythyttan' },
+  { prefix: '713', label: 'Nora' },
+  { prefix: '714', label: 'Kopparberg' },
+  { prefix: '715', label: 'Odensbacken, Stora Mellösa' },
+  { prefix: '716', label: 'Fjugesta, Mullhyttan' },
+  { prefix: '718', label: 'Frövi, Ervalla' },
+  { prefix: '719', label: 'Vintrosa, Garphyttan' },
+];
+
+const prefixesOf = (areas: AreaPreset[]) => areas.map((a) => a.prefix);
+
+/**
+ * Hela Stockholmsområdet sparas som `coversAllAreas`. Hela Örebroområdet sparas
+ * som alla orternas prefix, så `allValue` är värdet på kryssrutan "area".
+ */
+export const AREA_REGIONS = [
+  { name: 'Stockholm', allLabel: 'Hela Stockholmsområdet', allValue: null, areas: STOCKHOLM_AREAS },
+  { name: 'Örebro', allLabel: 'Hela Örebroområdet', allValue: prefixesOf(OREBRO_AREAS).join(','), areas: OREBRO_AREAS },
+] as const;
+
+type Coverage = { coversAllAreas: boolean; postalPrefixes: string[] };
+
+export const coversAllOrebro = (c: Pick<Coverage, 'postalPrefixes'>) => prefixesOf(OREBRO_AREAS).every((p) => c.postalPrefixes.includes(p));
+
+/** Prefix att spara: Stockholms förval är överflödiga när hela Stockholmsområdet är valt. */
+const prefixesToSave = (c: Coverage) =>
+  c.coversAllAreas ? c.postalPrefixes.filter((p) => !prefixesOf(STOCKHOLM_AREAS).includes(p)) : c.postalPrefixes;
+
+/** Prefix som putsaren har skrivit in själv, utöver förvalen. */
+export const extraPrefixes = (c: Pick<Coverage, 'postalPrefixes'>) =>
+  c.postalPrefixes.filter((p) => !AREA_REGIONS.some((r) => prefixesOf([...r.areas]).includes(p)));
+
+/**
+ * Täcker putsaren postnumret? "Hela Stockholmsområdet" betyder områdena i
+ * STOCKHOLM_AREAS, inte hela landet: jobb i andra städer går bara till putsare
+ * som har valt orten eller lagt in postnumret.
+ */
+export function coversPostalCode(c: Coverage, postalCode: string) {
+  return postalCodeMatches(postalCode, c.coversAllAreas ? [...prefixesOf(STOCKHOLM_AREAS), ...c.postalPrefixes] : c.postalPrefixes);
+}
+
+/** Putsarens områden i text, i admin utan parenteserna i förvalen. */
+export function areaText(c: Coverage, full = false) {
+  const allOrebro = coversAllOrebro(c);
+  const single = c.postalPrefixes
+    .filter((p) => !(allOrebro && prefixesOf(OREBRO_AREAS).includes(p)))
+    .map((p) => {
+      const label = AREA_REGIONS.flatMap((r) => [...r.areas]).find((a) => a.prefix === p)?.label;
+      if (!label) return full ? `Postnummer ${p}…` : `${p}…`;
+      return full ? label : label.split(' (')[0];
+    });
+  return [...(c.coversAllAreas ? ['Hela Stockholmsområdet'] : []), ...(allOrebro ? ['Hela Örebroområdet'] : []), ...single].join(', ') || '–';
 }

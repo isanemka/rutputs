@@ -22,6 +22,7 @@ import {
   type RutBuyer,
 } from '@/db/schema';
 import { attributionSchema } from './attribution';
+import { coversPostalCode } from './cleaners';
 import { MAX_WINDOWS } from './constants';
 import { encryptPii, parseToken, randomSalt, verifyToken } from './crypto';
 import { formatKr } from './money';
@@ -37,7 +38,6 @@ import {
   normalizePhone,
   normalizePostalCode,
   parsePersonnummer,
-  postalCodeMatches,
 } from './validation';
 
 export { FlowError };
@@ -256,7 +256,7 @@ export async function createJobFromIntake(db: DB, raw: IntakeInput, now = new Da
 /** Aktiva putsare som täcker postnumret. */
 export async function eligibleCleaners(db: Executor, postalCode: string) {
   const active = await db.select().from(cleaners).where(eq(cleaners.status, 'active'));
-  return active.filter((c) => c.coversAllAreas || postalCodeMatches(postalCode, c.postalPrefixes));
+  return active.filter((c) => coversPostalCode(c, postalCode));
 }
 
 // ---------------------------------------------------------------------------
