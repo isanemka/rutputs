@@ -9,12 +9,12 @@ export function buildLlmsTxt() {
   const sortedGuides = guidesByDate();
   const homeFaq = (home.faq || []).slice(0, 6);
 
-  return `# Rutputs – Fönsterputsning i Stockholm
+  return `# Rutputs – Fönsterputsning i Stockholm och Örebro
 
 > ${business.description}
 
 ## Om Rutputs
-Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag i Stockholm. Med RUT-avdrag (50% skattereduktion) börjar priset från 499 kr. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.
+Rutputs erbjuder professionell fönsterputsning för privatpersoner och företag i Stockholm och Örebro. Med RUT-avdrag (50% skattereduktion) börjar priset från 499 kr. När du bokar hos Rutputs får du erfarna fönsterputsare som arbetar i ditt område.
 
 ## Tjänster
 ${services.map((s) => `- ${s.bodyTitle || s.name}`).join('\n')}

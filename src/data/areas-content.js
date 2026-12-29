@@ -4,6 +4,7 @@
 // site-pages.js; prices come from prices.js (priceRows picks the rows shown).
 //
 // Fields:
+//   county       set for areas outside Stockholms län (JSON-LD, site header)
 //   prep         'på' for areas written "på Östermalm" (default "i")
 //   updatedAt    becomes <lastmod> in sitemap.xml – bump on content changes
 //   titleOverride optional <title>; otherwise areaTitle() in site-pages.js
@@ -2742,6 +2743,72 @@ const areas = [
           { label: 'Fönsterputs i Nacka', to: '/omrade/nacka' },
           { label: 'Fönsterputs i Saltsjöbaden', to: '/omrade/saltsjobaden' },
         ],
+      },
+    ],
+  },
+  {
+    slug: 'orebro',
+    name: 'Örebro',
+    county: 'Örebro län',
+    updatedAt: '2026-12-29',
+    description:
+      'Fönsterputs i Örebro till fast pris från 499 kr efter RUT-avdrag. Vi putsar även i Kumla, Hallsberg, Fjugesta och Odensbacken. Begär en gratis offert.',
+    content:
+      'Vi putsar fönster i lägenheter, villor, radhus och lokaler i Örebro och orterna runt omkring, från Frövi i norr till Hallsberg i söder. Du får ett fast pris innan vi börjar, och RUT-avdraget dras direkt på fakturan.',
+    local: {
+      heading: 'Fönsterputs i Örebro med omnejd',
+      paragraphs: [
+        'Vi tar jobb i hela Örebro och i orter upp till ungefär två och en halv mil från staden. Dit hör Kumla, Hallsberg, Pålsboda och Sköllersta i söder, Fjugesta, Vintrosa och Garphyttan i väster, Odensbacken och Stora Mellösa i sydost och Hovsta, Glanshammar och Frövi i norr och öster.',
+        'Bor du strax utanför? Skriv din adress i förfrågan, så svarar vi om vi kan hjälpa dig.',
+      ],
+    },
+    housing: [
+      'I centrala Örebro finns både äldre stenhus och senare bebyggelse. I lägenheter beror arbetet mest på om fönstren går att öppna eller vända inåt, och på om balkongen är inglasad.',
+      'Rosta är känt för sina stjärnhus, byggda 1948–1952, där tre huskroppar möts kring ett gemensamt trapphus. Husen har tre våningar, och fönster som går att öppna putsar vi inifrån på båda sidor.',
+      'I villaområden som Adolfsberg och Lillån finns ofta mer att räkna med än själva fönstren: altandörrar, uterum och rutor på övervåningen. Ta med dem i förfrågan, så stämmer priset när vi kommer.',
+    ],
+    districts: [
+      { name: 'Rosta', text: 'Stjärnhus i tre våningar från åren kring 1950. Skriv om fönstren går att öppna inåt.' },
+      { name: 'Adolfsberg', text: 'Villor med trädgård. Ange om du har spröjs, uterum eller altanpartier.' },
+      { name: 'Almby', text: 'Radhus och villor. Bor du i radhus kan du boka samma dag som en granne, så får ni båda rabatt.' },
+      { name: 'Lillån', text: 'Mest villor, i norra Örebro. Vi tar med stege till fönstren på övervåningen.' },
+      { name: 'Kumla', text: 'Drygt en och en halv mil söder om Örebro. Vi putsar både bostäder och lokaler.' },
+      { name: 'Hallsberg', text: 'Knappt två och en halv mil söder om Örebro. Samma priser som inne i staden.' },
+      { name: 'Fjugesta', text: 'Drygt två mil sydväst om Örebro. Vi tar även Vintrosa och Garphyttan på den sidan av staden.' },
+      { name: 'Odensbacken', text: 'Drygt två mil sydost om Örebro. Vi putsar även i Stora Mellösa.' },
+      { name: 'Frövi', text: 'Drygt två mil norr om Örebro. Hovsta ligger på vägen dit.' },
+    ],
+    tips: [
+      'Räkna fönstren innan du skickar förfrågan, och skriv om de är spröjsade eller kopplade. Då kan vi ge ett pris som håller från början.',
+      'Bor du i ett flerbostadshus behöver vi veta våning, portkod och om det finns fönster som inte går att öppna. Fasta fönster högt upp som inte går att nå säkert kan vi inte putsa på utsidan.',
+      'Vill du ha rena fönster flera gånger om året kan du välja abonnemang. Då bestämmer vi tillfällena i förväg, och du slipper boka om varje gång.',
+    ],
+    priceRows: ['apartmentSmall', 'apartmentLarge', 'house'],
+    priceNote:
+      'I Örebro gäller samma priser som i Stockholm. En lägenhet på 1–2 rok kostar oftast 499–799 kr efter RUT-avdrag och en villa eller ett radhus 799–2 199 kr, beroende på antal fönster och vad som ska putsas.',
+    services: ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'],
+    company: true,
+    guides: ['rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'],
+    nearbyAreas: [],
+    faq: [
+      {
+        question: 'Vad kostar fönsterputs i Örebro?',
+        answer:
+          'En lägenhet på 1–2 rok kostar oftast 499–799 kr, en på 3–4 rok 699–1 199 kr och en villa eller ett radhus 799–2 199 kr efter RUT-avdrag. Du får ett fast pris i offerten.',
+        linkLabel: 'Se prislistan',
+        linkTo: '/pris',
+      },
+      {
+        question: 'Vilka orter runt Örebro putsar ni i?',
+        answer:
+          'Vi putsar i Kumla, Hallsberg, Pålsboda, Sköllersta, Fjugesta, Vintrosa, Garphyttan, Odensbacken, Stora Mellösa, Glanshammar, Hovsta och Frövi. Bor du i närheten av någon av dem kan du skicka en förfrågan ändå.',
+      },
+      {
+        question: 'Putsar ni fönster åt företag i Örebro?',
+        answer:
+          'Ja, vi putsar kontor, butiker och skyltfönster. Företag får alltid en egen offert, exklusive moms och utan RUT-avdrag.',
+        linkLabel: 'Fönsterputs för företag',
+        linkTo: '/foretag',
       },
     ],
   },

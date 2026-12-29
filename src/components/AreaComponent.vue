@@ -245,7 +245,11 @@ export default defineComponent({
       const links = (area.value?.services ?? [])
         .map((slug) => getServiceBySlug(slug))
         .filter((service): service is NonNullable<typeof service> => !!service)
-        .map((service) => ({ to: `/tjanst/${service.slug}`, label: service.bodyTitle }));
+        .map((service) => ({
+          to: `/tjanst/${service.slug}`,
+          // The service titles name Stockholm, which is wrong on a page for another city.
+          label: area.value?.county ? service.bodyTitle.replace(' i Stockholm', '') : service.bodyTitle,
+        }));
       if (area.value?.company) {
         links.push({ to: '/foretag', label: 'Fönsterputs för företag' });
       }
