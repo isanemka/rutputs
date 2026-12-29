@@ -11,7 +11,7 @@
           />
           <div class="top-nav__brand-copy">
             <span class="top-nav__eyebrow">Rutputs</span>
-            <span class="top-nav__headline">Fönsterputs i Stockholm</span>
+            <span class="top-nav__headline">Fönsterputs i {{ cityName }}</span>
           </div>
         </router-link>
 
@@ -39,7 +39,7 @@
             <a href="/" @click.prevent="goToLanding()" class="brand-banner__link">
               <img
                 class="brand-banner__image"
-                alt="Rutputs – Fönsterputsning i Stockholm"
+                :alt="`Rutputs – Fönsterputsning i ${cityName}`"
                 src="/icons/main_logo.png"
                 width="900"
                 height="200"
@@ -62,7 +62,7 @@
               <a href="mailto:kontakt@rutputs.nu" class="site-footer__contact-link">kontakt@rutputs.nu</a>
             </div>
             <p class="site-footer__text site-footer__base">
-              Våra fönsterputsare finns i hela Stockholmsområdet.
+              Våra fönsterputsare finns i hela Stockholmsområdet och i Örebro med omnejd.
             </p>
           </section>
 
@@ -126,14 +126,14 @@
 
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { matPhone } from '@quasar/extras/material-icons';
 import CookieConsentBanner from 'src/components/CookieConsentBanner.vue';
 import { useConsent } from 'src/composables/useConsent';
 import { usePageSeo } from 'src/composables/usePageSeo';
 import { featuredAreas } from 'src/data/areas';
 import { getGuideBySlug } from 'src/data/guides';
-import { servicePages } from 'src/data/seo';
+import { getAreaBySlug, servicePages } from 'src/data/seo';
 
 const FOOTER_SERVICES = ['lagenhet-fonsterputs', 'villa-fonsterputs', 'abonnemang-fonsterputs'];
 const FOOTER_GUIDES = ['rut-avdrag-fonsterputs', 'hur-ofta-ska-man-putsa-fonster'];
@@ -145,6 +145,12 @@ export default defineComponent({
   },
   setup() {
     const router = useRouter();
+    const route = useRoute();
+    // Pages for a city outside Stockholms län show that city in the header.
+    const cityName = computed(() => {
+      const area = getAreaBySlug(String(route.params.area ?? ''));
+      return area?.county ? area.name : 'Stockholm';
+    });
     const { triggerShowBanner } = useConsent();
     usePageSeo();
 
@@ -176,6 +182,7 @@ export default defineComponent({
       .map((g) => ({ slug: g.slug, shortTitle: g.h1 }));
 
     return {
+      cityName,
       phoneIcon: matPhone,
       currentYear,
       areaLinks,

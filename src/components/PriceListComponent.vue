@@ -498,9 +498,9 @@
 
       <section class="editorial-panel areas-panel">
         <span class="section-kicker">Var arbetar vi?</span>
-        <h2 class="section-title">Fönsterputs i Stockholmsområdet</h2>
+        <h2 class="section-title">Fönsterputs i Stockholmsområdet och Örebro</h2>
         <p class="section-text">
-          Priserna är desamma i hela Stockholmsområdet. Läs mer om fönstren i husen där du bor, eller
+          Priserna är desamma i hela Stockholmsområdet och i Örebro med omnejd. Läs mer om fönstren i husen där du bor, eller
           <router-link to="/omrade" class="text-accent text-weight-bold">se alla områden</router-link>.
         </p>
         <div class="areas-link-grid">

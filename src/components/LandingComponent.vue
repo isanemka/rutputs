@@ -293,6 +293,9 @@
         </div>
         <p class="section-text" style="margin-top: 2rem">
           <router-link to="/omrade" class="text-accent text-weight-bold">Se alla områden där vi putsar fönster</router-link>.
+          Vi putsar även
+          <router-link to="/omrade/orebro" class="text-accent text-weight-bold">fönster i Örebro</router-link>
+          och orterna runt omkring.
           Bor du någon annanstans? Skicka in en förfrågan ändå, så ser vi om vi kan hjälpa dig.
         </p>
       </section>
