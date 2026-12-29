@@ -46,7 +46,7 @@
     "googleapis": "^172.0.0",
     "postcss-font-display": "^0.3.0",
     "prettier": "^2.5.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "typescript": "^5.8.3"
   },
   "engines": {
@@ -56,7 +56,7 @@
   },
   "overrides": {
     "rollup-plugin-visualizer": "5.12.0",
-    "serialize-javascript": "7.0.4"
+    "serialize-javascript": "7.1.7"
   },
   "type": "module"
 }
