@@ -8,7 +8,7 @@ import { getSettings } from './settings';
 import { tpl } from './templates';
 import { hours } from './time';
 import { absoluteUrl, onboardingLink } from './urls';
-import { normalizeOrgNr, normalizePhone, normalizePostalCode } from './validation';
+import { normalizeOrgNr, normalizePhone, normalizePostalCode, postalCodeMatches } from './validation';
 
 const INVITE_VALID_DAYS = 30;
 
@@ -237,6 +237,17 @@ export const AREA_PRESETS: { prefix: string; label: string }[] = [
   { prefix: '18', label: 'Lidingö, Danderyd, Täby, Vallentuna, Österåker' },
   { prefix: '19', label: 'Sollentuna, Upplands Väsby, Sigtuna, Upplands-Bro' },
 ];
+
+const STOCKHOLM_PREFIXES = AREA_PRESETS.map((a) => a.prefix);
+
+/**
+ * Täcker putsaren postnumret? "Hela Stockholmsområdet" betyder områdena i
+ * AREA_PRESETS, inte hela landet: jobb i andra städer går bara till putsare
+ * som har lagt in stadens postnummer.
+ */
+export function coversPostalCode(c: { coversAllAreas: boolean; postalPrefixes: string[] }, postalCode: string) {
+  return postalCodeMatches(postalCode, c.coversAllAreas ? STOCKHOLM_PREFIXES : c.postalPrefixes);
+}
 
 export function areaText(c: { coversAllAreas: boolean; postalPrefixes: string[] }) {
   if (c.coversAllAreas) return 'Hela Stockholmsområdet';

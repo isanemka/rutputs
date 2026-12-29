@@ -8,7 +8,7 @@ import { Card, EmptyState, Facts, INVITATION_STATUS_LABEL, Notice, PageShell, Pi
 import { getDb } from '@/db';
 import { getJobDetail } from '@/lib/admin-queries';
 import { decryptPii } from '@/lib/crypto';
-import { postalCodeMatches } from '@/lib/validation';
+import { coversPostalCode } from '@/lib/cleaners';
 import { ensureFreshGeocode, mapViews } from '@/lib/maps';
 import { formatKr } from '@/lib/money';
 import { FlowError } from '@/lib/notify';
@@ -388,7 +388,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
                   <input type="hidden" name="jobId" value={job.id} />
                   <p className="text-sm font-medium text-slate-700">Skicka till fler putsare</p>
                   {notInvited.map((c) => {
-                    const covers = c.coversAllAreas || postalCodeMatches(property.postalCode, c.postalPrefixes);
+                    const covers = coversPostalCode(c, property.postalCode);
                     return (
                       <label key={c.id} className="flex items-center gap-3 text-sm">
                         <input type="checkbox" name="cleanerId" value={c.id} className="size-5 accent-accent" />

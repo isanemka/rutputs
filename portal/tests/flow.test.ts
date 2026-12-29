@@ -1147,3 +1147,21 @@ describe('manuellt inlagd bokning', () => {
     ).rejects.toThrow('RUT');
   });
 });
+
+describe('områden utanför Stockholm', () => {
+  it('skickar jobb utanför Stockholm bara till putsare med ortens postnummer', async () => {
+    const T = at('2027-06-01', '10:00');
+    const orebro = { ...intake, phone: '073-270 70 70', street: 'Örebrovägen 1', postalCode: '702 10', city: 'Örebro' };
+    const none = await createJobFromIntake(db, orebro, T);
+    expect(none.invited).toBe(0);
+    const [notice] = await msgs({ kind: 'admin_new_job', jobId: none.jobId });
+    expect(notice.body).toContain('Ingen putsare täcker området');
+
+    const local = await onboard({ companyName: 'Örebroputs', phone: '070-270 70 70', email: 'orebro@example.com', postalPrefixes: ['70'] }, T);
+    const { jobId: localJob, invited } = await createJobFromIntake(db, { ...orebro, street: 'Örebrovägen 2' }, T);
+    expect(invited).toBe(1);
+    const invites = await msgs({ kind: 'cleaner_invitation', jobId: localJob });
+    expect(invites.map((m) => m.recipient)).toEqual(['+46702707070']);
+    await setCleanerStatus(db, local.id, 'paused', {}, T);
+  });
+});
