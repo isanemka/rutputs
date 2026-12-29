@@ -86,6 +86,9 @@ export default configure(function (/* ctx */) {
 
     // Full list of options: https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#devServer
     devServer: {
+      // Quasar listens on 0.0.0.0 by default, which exposes the dev server to
+      // everyone on the same network. Keep it on this computer only.
+      host: 'localhost',
       // https: true
       open: true, // opens browser window automatically
       proxy: {

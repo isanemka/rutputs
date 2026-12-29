@@ -557,7 +557,7 @@
 import { defineComponent, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import { matCheck, matClear, matHouse, matPerson, matSouth, matWindow } from '@quasar/extras/material-icons';
-import axios from 'axios';
+import { SubmitError, postJson } from 'src/composables/postJson';
 import { priceSeo } from 'src/data/seo';
 import { trackEvent } from 'src/boot/analytics';
 import { getAttribution } from 'src/boot/attribution';
@@ -769,7 +769,7 @@ export default defineComponent({
       // requests come from without sending the full postal code.
       const postalArea = this.formattedPostalCode.replace(/\D/g, '').slice(0, 3) || undefined;
       this.trackFormStep(3, 'contact_details', { postal_area: postalArea });
-      axios.post('/api/kontakt', {
+      postJson('/api/kontakt', {
         name: this.form.name,
         email: this.form.email,
         tel: this.form.tel,
@@ -783,8 +783,6 @@ export default defineComponent({
         cleaningSides: this.form.cleaningSides,
         hasSprojs: this.form.hasSprojs,
         attribution: getAttribution(),
-      }, {
-        timeout: 10000
       })
       .then(() => {
         this.trackFormEvent('lead_form_submit', {
@@ -800,7 +798,7 @@ export default defineComponent({
         this.goToConfirmation();
       })
       .catch((error: unknown) => {
-        this.trackFormError('submit', axios.isAxiosError(error) && error.code ? error.code : 'request_failed');
+        this.trackFormError('submit', error instanceof SubmitError ? error.code : 'request_failed');
         this.quasar.notify({
           message: 'Något gick fel',
           color: 'negative',
