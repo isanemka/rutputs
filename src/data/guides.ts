@@ -1,4 +1,4 @@
-import type { SeoFaq } from './seo';
+import { homeSeo, isSeasonActive, type SeoFaq } from './seo';
 import guidesData from './guides-content.js';
 
 export interface GuideSection {
@@ -37,6 +37,22 @@ export const guides: Guide[] = guidesData as Guide[];
 
 export function getGuideBySlug(slug: string): Guide | undefined {
   return guides.find((guide) => guide.slug === slug);
+}
+
+/**
+ * False for a guide that is a seasonal highlight (`home.seasonal`) outside its
+ * window on the ISO date (YYYY-MM-DD). The guide then keeps its URL and stays
+ * listed on /guide, but other pages do not link to it.
+ */
+export function isGuideInSeason(guide: Guide, isoDate: string): boolean {
+  const highlight = homeSeo.seasonal?.find((season) => season.to === `/guide/${guide.slug}`);
+  return !highlight || isSeasonActive(highlight, isoDate);
+}
+
+/** False for a link to a guide that is out of season; true for every other path. */
+export function isLinkInSeason(path: string, isoDate: string): boolean {
+  const guide = path.startsWith('/guide/') ? getGuideBySlug(path.slice('/guide/'.length)) : undefined;
+  return !guide || isGuideInSeason(guide, isoDate);
 }
 
 export function getGuidesSortedByDate(): Guide[] {

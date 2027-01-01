@@ -69,7 +69,7 @@
         <p v-for="paragraph in section.paragraphs" :key="paragraph" class="section-text">{{ paragraph }}</p>
         <p v-if="section.links?.length" class="section-text section-links">
           <router-link
-            v-for="link in section.links"
+            v-for="link in section.links.filter((item) => isLinkInSeason(item.to, today))"
             :key="link.to"
             :to="link.to"
             class="text-accent text-weight-bold"
@@ -152,10 +152,11 @@
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useToday } from 'src/composables/useToday';
 import FrequencyTable from 'src/components/FrequencyTable.vue';
 import PriceTable from 'src/components/PriceTable.vue';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
-import { getGuideBySlug } from 'src/data/guides';
+import { getGuideBySlug, isGuideInSeason, isLinkInSeason } from 'src/data/guides';
 import { heroImagesFor } from 'src/data/site-pages';
 
 export default defineComponent({
@@ -163,6 +164,7 @@ export default defineComponent({
   components: { FrequencyTable, PriceTable },
   setup() {
     const route = useRoute();
+    const today = useToday();
 
     // Unknown slugs never reach this component: the route guard renders the
     // 404 page instead (see src/router/routes.ts).
@@ -173,7 +175,7 @@ export default defineComponent({
     const relatedGuides = computed(() =>
       (service.value?.guides ?? [])
         .map((slug) => getGuideBySlug(slug))
-        .filter((guide): guide is NonNullable<typeof guide> => !!guide),
+        .filter((guide): guide is NonNullable<typeof guide> => !!guide && isGuideInSeason(guide, today.value)),
     );
 
     const relatedAreas = computed(() =>
@@ -184,6 +186,8 @@ export default defineComponent({
 
     return {
       service,
+      today,
+      isLinkInSeason,
       hero,
       relatedGuides,
       relatedAreas,

@@ -375,15 +375,16 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from 'vue';
 import WorkPhoto from 'src/components/WorkPhoto.vue';
+import { useToday } from 'src/composables/useToday';
 import { featuredAreas } from 'src/data/areas';
 import { activeSeason, homeSeo } from 'src/data/seo';
 import { heroImagesFor } from 'src/data/site-pages';
 import { reviewsData } from 'src/data/reviews';
-import { getGuidesSortedByDate } from 'src/data/guides';
+import { getGuidesSortedByDate, isGuideInSeason } from 'src/data/guides';
 import { formatAmount, formatRange, getPriceRow, MIN_PRICE } from 'src/data/prices';
 
 const homeFaqs = homeSeo.faq ?? [];
-const guides = getGuidesSortedByDate();
+const allGuides = getGuidesSortedByDate();
 
 
 const house = getPriceRow('house');
@@ -614,15 +615,9 @@ export default defineComponent({
       transform: `translate3d(0, ${parallaxOffset.value}px, 0) scale(1.08)`,
     }));
 
-    // Rendered from the build date so the prerendered HTML and hydration
-    // agree; re-checked against today's date once mounted, so an old deploy
-    // does not keep showing a season that is over.
-    const seasonal = ref(activeSeason(homeSeo.seasonal, process.env.BUILD_DATE));
-    onMounted(() => {
-      const today = new Date();
-      const isoToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-      seasonal.value = activeSeason(homeSeo.seasonal, isoToday);
-    });
+    const today = useToday();
+    const seasonal = computed(() => activeSeason(homeSeo.seasonal, today.value));
+    const guides = computed(() => allGuides.filter((guide) => isGuideInSeason(guide, today.value)));
 
     return {
       featuredAreas,

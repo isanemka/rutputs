@@ -215,10 +215,11 @@
 <script lang="ts">
 import { defineComponent, computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useToday } from 'src/composables/useToday';
 import PriceTable from 'src/components/PriceTable.vue';
 import WorkPhoto from 'src/components/WorkPhoto.vue';
 import { getAreaBySlug, getServiceBySlug } from 'src/data/seo';
-import { getGuideBySlug } from 'src/data/guides';
+import { getGuideBySlug, isGuideInSeason } from 'src/data/guides';
 import { areaLocative, heroImagesFor } from 'src/data/site-pages';
 import { formatRange, getPriceRow } from 'src/data/prices';
 
@@ -227,6 +228,7 @@ export default defineComponent({
   components: { PriceTable, WorkPhoto },
   setup() {
     const route = useRoute();
+    const today = useToday();
 
     // Unknown slugs never reach this component: the route guard renders the
     // 404 page instead (see src/router/routes.ts).
@@ -266,7 +268,7 @@ export default defineComponent({
     const relatedGuides = computed(() =>
       (area.value?.guides ?? [])
         .map((slug) => getGuideBySlug(slug))
-        .filter((guide): guide is NonNullable<typeof guide> => !!guide),
+        .filter((guide): guide is NonNullable<typeof guide> => !!guide && isGuideInSeason(guide, today.value)),
     );
 
     return {
