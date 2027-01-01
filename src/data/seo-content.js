@@ -26,7 +26,7 @@ const siteSeoContent = {
       {
         to: '/guide/fonsterputs-infor-jul-och-vinter',
         from: '11-15',
-        until: '01-06',
+        until: '12-31',
         kicker: 'Inför jul och nyår',
         heading: 'Rena fönster till advent, jul och nyår',
         linkLabel: 'Fönsterputs inför jul och nyår',

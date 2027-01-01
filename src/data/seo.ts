@@ -127,7 +127,7 @@ export interface ServiceSeo {
 export interface SeasonalHighlight {
   /** Path of the page to feature, e.g. a guide or /tjanst/varputs. */
   to: string;
-  /** Month-day window, inclusive, e.g. '11-15' until '01-06' (may wrap over new year). */
+  /** Month-day window, inclusive, e.g. '11-15' until '12-31' (may wrap over new year). */
   from: string;
   until: string;
   kicker: string;
